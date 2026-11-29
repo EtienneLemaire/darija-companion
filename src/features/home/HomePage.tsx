@@ -1,0 +1,118 @@
+import { formatLongDate, formatShortDate, lessonNumberLabel } from '../../domain/dates';
+import type { ItemType } from '../../domain/types';
+import { useBackupReminder, useLessonSummaries, useSituations, useWeekReviewDays } from '../../hooks/data';
+import {
+  Callout,
+  ChipLink,
+  EmptyState,
+  Icon,
+  IconLink,
+  LessonCard,
+  LinkButton,
+  Page,
+  PageTitle,
+  QuickAddGrid,
+  QuickAddTile,
+  Section,
+  WeekDots,
+} from '../../ui';
+import { useQuickAdd } from '../capture/QuickAddContext';
+import { ReviewHero } from './ReviewHero';
+import s from './HomePage.module.css';
+
+export function HomePage() {
+  const summaries = useLessonSummaries();
+  const situations = useSituations();
+  const week = useWeekReviewDays();
+  const backup = useBackupReminder();
+  const quickAdd = useQuickAdd();
+
+  const latest = summaries?.[0];
+  // From Home, new items go to the latest lesson if it is still in progress.
+  const defaultLessonId = latest?.lesson.status === 'in_progress' ? latest.lesson.id : null;
+  const add = (type: ItemType) => quickAdd.open({ type, lessonId: defaultLessonId });
+
+  return (
+    <Page>
+      <div className={s.top}>
+        <div className={s.greeting}>
+          <div className={s.date}>{formatLongDate(new Date())}</div>
+          <PageTitle large>Ahlan.</PageTitle>
+        </div>
+        <IconLink to="/bibliotheque" label="Rechercher">
+          <Icon name="search" size={20} />
+        </IconLink>
+      </div>
+
+      <ReviewHero />
+
+      {backup?.due && (
+        <Callout
+          tone="accent"
+          row
+          actions={
+            <LinkButton to="/reglages" variant="accentOutline" size="sm">
+              Sauvegarder
+            </LinkButton>
+          }
+        >
+          {backup.lastBackupAt
+            ? 'Dernière sauvegarde il y a plus de deux semaines.'
+            : 'Pas encore de sauvegarde.'}
+          <br />
+          <span className="muted">Un export JSON, et tes leçons sont à l’abri.</span>
+        </Callout>
+      )}
+
+      <Section title="Continuer">
+        {summaries === undefined ? null : latest ? (
+          <LessonCard
+            to={`/lecons/${latest.lesson.id}`}
+            number={lessonNumberLabel(latest.lesson.number)}
+            title={latest.lesson.title}
+            meta={[
+              formatShortDate(latest.lesson.date),
+              `${latest.itemCount} élément${latest.itemCount > 1 ? 's' : ''}`,
+              latest.incompleteCount ? `${latest.incompleteCount} à compléter` : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          />
+        ) : (
+          <EmptyState
+            title="Pas encore de leçon"
+            action={
+              <LinkButton to="/lecons/nouvelle" size="sm">
+                Créer ma première leçon
+              </LinkButton>
+            }
+          >
+            Crée la leçon de la semaine, puis ajoute les mots vus en cours.
+          </EmptyState>
+        )}
+      </Section>
+
+      <Section title="Ajout rapide">
+        <QuickAddGrid>
+          <QuickAddTile label="Mot" onClick={() => add('word')} />
+          <QuickAddTile label="Verbe" onClick={() => add('verb')} />
+          <QuickAddTile label="Phrase" onClick={() => add('sentence')} />
+        </QuickAddGrid>
+      </Section>
+
+      {situations && situations.length > 0 && (
+        <Section title="Se préparer à une situation">
+          <div className={s.chips}>
+            {situations.slice(0, 4).map((c, i) => (
+              <ChipLink key={c.id} to={`/pratiquer/situation/${c.id}`} accent={i === 0}>
+                {c.name}
+              </ChipLink>
+            ))}
+          </div>
+        </Section>
+      )}
+
+      {week && <WeekDots days={week} />}
+    </Page>
+  );
+}

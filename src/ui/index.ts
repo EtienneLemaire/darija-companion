@@ -1,0 +1,31 @@
+// Presentational components from the Claude Design screens (plan §1). No data access here.
+export { Icon, type IconName } from './Icon';
+export { Button, LinkButton, IconButton, IconLink } from './Button';
+export { ChipLink, FilterChip, TypeTag, Badge, VerifiedBadge, MissingChip, LessonChip } from './Chip';
+export { ListGroup, ItemRow, StatusDot, StatusLegend } from './ListGroup';
+export { BottomNav, Sidebar, NAV_ENTRIES } from './Navigation';
+export { Page, PageHeader, ActionPill, PageTitle, SectionTitle, Section } from './Page';
+export { HeroCard } from './HeroCard';
+export { Tabs, Segmented, type Option } from './Tabs';
+export { ArabicSuggestion } from './ArabicSuggestion';
+export { ArabicForms, type FormCell } from './ArabicForms';
+export { TextField, ArabicField, TextArea, SearchField, Checkbox } from './Field';
+export { BottomSheet } from './BottomSheet';
+export { Callout } from './Callout';
+export {
+  LessonCard,
+  QuickAddGrid,
+  QuickAddTile,
+  ExampleCard,
+  RelatedChip,
+  WordChip,
+  StatTile,
+  InfoTile,
+  WeekDots,
+  AudioPlaceholder,
+  EmptyState,
+} from './Cards';
+export { ConjugationTable, conjugationRows } from './ConjugationTable';
+export { ProgressBar, ReviewCard, RatingBar } from './Review';
+export { ToastProvider, useToast } from './Toast';
+export { cx } from './cx';

@@ -1,0 +1,26 @@
+.region {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: calc(12px + var(--safe-top));
+  z-index: 100;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.toast {
+  background: var(--text);
+  color: #fff;
+  font: 500 14px var(--font-ui);
+  padding: 10px 16px;
+  border-radius: 20px;
+  box-shadow: 0 6px 20px rgba(23, 34, 33, 0.25);
+  max-width: calc(100% - 40px);
+  animation: in 0.2s ease-out;
+}
+@keyframes in {
+  from {
+    transform: translateY(-8px);
+    opacity: 0;
+  }
+}

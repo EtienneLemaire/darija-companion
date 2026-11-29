@@ -1,0 +1,51 @@
+.table {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  overflow: hidden;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 14px;
+  min-height: 46px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.row:last-child {
+  border-bottom: 0;
+}
+.person {
+  width: 74px;
+  font-size: 13px;
+  color: var(--muted);
+  flex: none;
+}
+.form {
+  flex: 1;
+  font-weight: 600;
+  font-size: 15px;
+}
+.ar {
+  font-size: 18px;
+}
+.missing {
+  flex: 1;
+  font-size: 13px;
+  color: var(--muted);
+  font-style: italic;
+}
+.add {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-sm);
+  border: 1px dashed var(--border-dashed);
+  background: transparent;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+}
+.note {
+  font-size: 13px;
+  color: var(--muted);
+}

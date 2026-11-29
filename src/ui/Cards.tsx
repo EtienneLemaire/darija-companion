@@ -1,0 +1,184 @@
+import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { Badge, VerifiedBadge } from './Chip';
+import s from './Cards.module.css';
+import { cx } from './cx';
+import { Icon } from './Icon';
+
+export function LessonCard({
+  to,
+  number,
+  title,
+  meta,
+  badge,
+}: {
+  to: string;
+  number: string;
+  title: ReactNode;
+  meta: ReactNode;
+  badge?: string;
+}) {
+  return (
+    <Link to={to} className={s.lessonCard}>
+      <div className={s.lessonNum}>{number}</div>
+      <div className={s.lessonMain}>
+        <div className={s.lessonTitle}>
+          {title}
+          {badge && <Badge>{badge}</Badge>}
+        </div>
+        <div className={s.lessonMeta}>{meta}</div>
+      </div>
+      <Icon name="chevronRight" size={18} strokeWidth={2} className={s.chev} />
+    </Link>
+  );
+}
+
+export function QuickAddGrid({ children }: { children: ReactNode }) {
+  return <div className={s.quickGrid}>{children}</div>;
+}
+
+export function QuickAddTile({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button type="button" className={s.quickTile} onClick={onClick}>
+      <Icon name="plus" size={16} strokeWidth={2.2} />
+      {label}
+    </button>
+  );
+}
+
+export function ExampleCard({
+  darija,
+  arabic,
+  french,
+  verified,
+  to,
+}: {
+  darija: string;
+  arabic?: string;
+  french: string;
+  verified?: boolean;
+  to?: string;
+}) {
+  const body = (
+    <>
+      {verified && <VerifiedBadge />}
+      <div className={s.exampleDj}>{darija}</div>
+      {arabic && (
+        <div className={cx('ar', s.exampleAr)} lang="ar">
+          {arabic}
+        </div>
+      )}
+      <div className={s.exampleFr}>{french}</div>
+    </>
+  );
+  return to ? (
+    <Link to={to} className={s.example}>
+      {body}
+    </Link>
+  ) : (
+    <div className={s.example}>{body}</div>
+  );
+}
+
+export function RelatedChip({ darija, french, to }: { darija: string; french: string; to: string }) {
+  return (
+    <Link to={to} className={s.related}>
+      <b>{darija}</b>
+      {french}
+    </Link>
+  );
+}
+
+export function WordChip({ darija, french, to }: { darija: string; french: string; to?: string }) {
+  const body = (
+    <>
+      <b>{darija}</b>
+      <span>{french}</span>
+    </>
+  );
+  return to ? (
+    <Link to={to} className={s.word}>
+      {body}
+    </Link>
+  ) : (
+    <div className={s.word}>{body}</div>
+  );
+}
+
+export function StatTile({
+  value,
+  label,
+  tone = 'primary',
+}: {
+  value: ReactNode;
+  label: ReactNode;
+  tone?: 'primary' | 'accent' | 'danger';
+}) {
+  return (
+    <div className={s.stat}>
+      <div className={cx(s.statValue, s[`tone_${tone}`])}>{value}</div>
+      <div className={s.statLabel}>{label}</div>
+    </div>
+  );
+}
+
+export function InfoTile({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className={s.info}>
+      <div className={s.infoLabel}>{label}</div>
+      <div className={s.infoValue}>{children}</div>
+    </div>
+  );
+}
+
+const DAY_NAMES = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+
+/** Seven dots, Monday → Sunday; filled = at least one review that day. */
+export function WeekDots({ days }: { days: boolean[] }) {
+  const count = days.filter(Boolean).length;
+  const done = DAY_NAMES.filter((_, i) => days[i]);
+  return (
+    <section className={s.week}>
+      <div className={s.weekLabel}>
+        Cette semaine :{' '}
+        {count === 0 ? 'pas encore de révision' : `${count} jour${count > 1 ? 's' : ''} de révision`}
+      </div>
+      <div
+        className={s.dots}
+        role="img"
+        aria-label={done.length ? `Révisions faites : ${done.join(', ')}` : 'Aucune révision cette semaine'}
+      >
+        {days.map((on, i) => (
+          <div key={i} className={cx(s.wdot, on && s.wdotOn)} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function AudioPlaceholder() {
+  return (
+    <button type="button" className={s.audio} disabled>
+      <Icon name="audio" size={16} />
+      Audio · bientôt
+    </button>
+  );
+}
+
+export function EmptyState({
+  title,
+  children,
+  action,
+}: {
+  title: string;
+  children?: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <div className={s.empty}>
+      <div className={s.emptyTitle}>{title}</div>
+      {children && <div className={s.emptyText}>{children}</div>}
+      {action && <div className={s.emptyAction}>{action}</div>}
+    </div>
+  );
+}

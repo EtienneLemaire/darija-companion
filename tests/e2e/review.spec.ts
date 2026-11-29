@@ -1,0 +1,71 @@
+import { expect, test } from '@playwright/test';
+import { finishSession, loadSample } from './helpers';
+
+// Journey B (spec §12): daily review.
+test('daily review: reveal, "Je ne sais pas", ratings, resume after reload, summary', async ({ page }) => {
+  await loadSample(page);
+
+  await page.goto('/');
+  const main = page.getByRole('main');
+  await expect(main.getByText('5 cartes à revoir')).toBeVisible();
+  await expect(main.getByText(/Environ 3 minutes · dont 5 nouvelles/)).toBeVisible();
+  await page.getByRole('button', { name: 'Commencer la révision' }).click();
+
+  // No navigation bar in a session; progress "1 / 5".
+  await expect(page.getByText('1 / 5')).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Navigation principale' })).toBeHidden();
+  await expect(page.getByText('Dis-le à voix haute')).toBeVisible();
+
+  // "Je ne sais pas": shows the answer, then "Continuer" re-queues the card at the end.
+  await page.getByRole('button', { name: 'Je ne sais pas' }).click();
+  await expect(page.getByRole('button', { name: /^Bien/ })).toBeHidden();
+  await page.getByRole('button', { name: 'Continuer' }).click();
+  await expect(page.getByText('2 / 6')).toBeVisible();
+
+  // Real interval previews on the rating buttons.
+  await page.getByRole('button', { name: 'Afficher la réponse' }).click();
+  await expect(page.getByRole('button', { name: /^Encore\s*\d+ min/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Facile\s*\d+ j/ })).toBeVisible();
+  await page.getByRole('button', { name: /^Bien/ }).click();
+  await expect(page.getByText('3 / 6')).toBeVisible();
+
+  // The app is killed mid-session: ratings are saved, the session resumes where it stopped.
+  await page.reload();
+  await expect(page.getByText('3 / 6')).toBeVisible();
+
+  await finishSession(page);
+  await expect(page.getByText('Révision du jour', { exact: true })).toBeVisible();
+  await expect(page.getByText('5 cartes · 1 min')).toBeVisible();
+  const tiles = page.getByRole('main');
+  await expect(tiles.getByText('Bien ou facile')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'À retravailler' })).toBeVisible();
+  // New cards are never added automatically, only on request.
+  await expect(page.getByRole('button', { name: 'Ajouter 5 nouvelles cartes' })).toBeVisible();
+  await page.getByRole('button', { name: 'Terminer' }).click();
+
+  await expect(page.getByText('Révision du jour faite')).toBeVisible();
+  await expect(page.getByText('Cette semaine : 1 jour de révision')).toBeVisible();
+
+  // The library shows review status dots.
+  await page.goto('/bibliotheque');
+  await expect(page.getByText('En apprentissage').first()).toBeVisible();
+});
+
+test('opt-in extra cards and the review status / reset on a fiche', async ({ page }) => {
+  await loadSample(page);
+  await page.goto('/revision');
+  await finishSession(page, /^Facile/);
+  await page.getByRole('button', { name: 'Ajouter 5 nouvelles cartes' }).click();
+  await expect(page.getByText('1 / 5')).toBeVisible();
+  await page.getByRole('button', { name: 'Quitter la révision' }).click();
+  await expect(page.getByText('Ahlan.')).toBeVisible();
+
+  // A reviewed word: status callout, then reset.
+  await page.goto('/bibliotheque?statut=learning');
+  const first = page.getByRole('main').getByRole('link').first();
+  await first.click();
+  await expect(page.getByText(/1 révision · prochaine/)).toBeVisible();
+  page.once('dialog', (d) => void d.accept());
+  await page.getByRole('button', { name: 'Réinitialiser' }).click();
+  await expect(page.getByText('Pas encore révisé.')).toBeVisible();
+});

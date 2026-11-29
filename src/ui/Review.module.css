@@ -1,0 +1,138 @@
+.progressRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.track {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border);
+  overflow: hidden;
+}
+.fill {
+  height: 100%;
+  background: var(--primary);
+  border-radius: 3px;
+  transition: width 0.25s;
+}
+.count {
+  min-width: 52px;
+  text-align: right;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  padding-right: 8px;
+}
+
+.card {
+  flex: 1;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-3xl);
+  padding: 28px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 24px;
+}
+.prompt {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: center;
+}
+.promptLabel {
+  font-size: 13px;
+  color: var(--muted);
+}
+.promptText {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 32px;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.hidden {
+  border-top: 1px dashed var(--border-input);
+  padding-top: 20px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.answer {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+.answerText {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 34px;
+  color: var(--primary);
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+.answerAr {
+  font-size: 28px;
+  font-weight: 600;
+}
+.answerNote {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.45;
+  max-width: 260px;
+}
+
+.ratingWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ratingQ {
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+}
+.ratings {
+  display: flex;
+  gap: 6px;
+}
+.rate {
+  flex: 1;
+  height: 64px;
+  border-radius: var(--r-lg);
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font: 600 15px var(--font-ui);
+}
+.rate span {
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.85;
+}
+.again {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+.hard {
+  background: var(--accent-bg);
+  color: var(--accent-text-2);
+}
+.good {
+  background: var(--primary);
+  color: #fff;
+}
+.easy {
+  background: var(--primary-tint);
+  color: var(--primary-strong);
+}

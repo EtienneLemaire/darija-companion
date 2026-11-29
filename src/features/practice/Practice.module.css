@@ -1,0 +1,155 @@
+.chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.soon {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.meta {
+  font-size: 14px;
+  color: var(--muted);
+}
+.eyebrow {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--primary);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--muted);
+  flex: none;
+}
+.qa {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.answer {
+  margin-left: 20px;
+  padding: 12px 14px;
+  border-left: 3px solid var(--primary-tint-2);
+  background: var(--surface);
+  border-radius: 0 var(--r-lg) var(--r-lg) 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-decoration: none;
+  color: var(--text);
+}
+.answer:hover {
+  color: var(--text);
+  background: var(--row-selected);
+}
+.answer b {
+  color: var(--primary);
+  font-weight: 600;
+}
+.answerLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.answerFr {
+  font-size: 13px;
+  color: var(--muted);
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.grow {
+  flex: 1;
+}
+.askForm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px dashed var(--border-dashed);
+  border-radius: var(--r-xl);
+  padding: 14px;
+}
+.askList {
+  list-style: none;
+  margin: 0;
+  padding: 0 4px 0 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+}
+.askList li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.askList li:last-child {
+  border-bottom: 0;
+}
+.askList li > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.askDone {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.askRemove {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 20px;
+  flex: none;
+}
+.intention {
+  background: var(--primary);
+  color: #fff;
+  border-radius: var(--r-2xl);
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.intentionLabel {
+  font-size: 13px;
+  opacity: 0.85;
+}
+.intentionText {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 26px;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.mine {
+  background: var(--accent-bg);
+  color: var(--accent-text-strong);
+  border-radius: var(--r-lg);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.unverified {
+  font-size: 12px;
+  color: var(--accent-text);
+}

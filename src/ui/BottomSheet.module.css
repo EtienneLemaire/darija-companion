@@ -1,0 +1,122 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(23, 34, 33, 0.92);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  animation: fade 0.18s ease-out;
+}
+
+.sheet {
+  margin-top: calc(36px + var(--safe-top));
+  flex: 1;
+  min-height: 0;
+  background: var(--bg);
+  border-radius: var(--r-3xl) var(--r-3xl) 0 0;
+  display: flex;
+  flex-direction: column;
+  animation: rise 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  outline: none;
+}
+.auto {
+  flex: none;
+  max-height: calc(100% - 36px - var(--safe-top));
+}
+
+@media (min-width: 900px) {
+  .backdrop {
+    justify-content: center;
+    align-items: center;
+    padding: 32px;
+  }
+  .sheet {
+    margin: 0;
+    flex: none;
+    width: 100%;
+    max-width: 520px;
+    max-height: min(860px, 100%);
+    border-radius: var(--r-3xl);
+  }
+}
+
+.handleRow {
+  display: flex;
+  justify-content: center;
+  padding-top: 8px;
+  flex: none;
+}
+.handle {
+  width: 40px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--border-input);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 12px 0 var(--gutter);
+  flex: none;
+}
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 24px;
+  letter-spacing: -0.01em;
+}
+.close {
+  height: 44px;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  font: 500 15px var(--font-ui);
+  color: var(--primary);
+  background: none;
+  border: 0;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px var(--gutter) 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.footer {
+  flex: none;
+  padding: 12px var(--gutter) calc(20px + var(--safe-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--bg);
+  border-top: 1px solid transparent;
+}
+.footerRaised {
+  border-top-color: var(--border);
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(40px);
+    opacity: 0.6;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .backdrop,
+  .sheet {
+    animation: none;
+  }
+}

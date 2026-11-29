@@ -1,0 +1,162 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.auto {
+  font-size: 12px;
+  color: var(--muted);
+}
+.help {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+.chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.none {
+  font-size: 13px;
+  color: var(--muted);
+  align-self: center;
+}
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.grow {
+  flex: 1;
+}
+
+/* Variants */
+.list {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  overflow: hidden;
+}
+.variantRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.variantRow:last-child {
+  border-bottom: 0;
+}
+.radio {
+  width: 32px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.radio input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--primary);
+}
+.variantMain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.variantDj {
+  font-weight: 600;
+  color: var(--primary);
+  overflow-wrap: anywhere;
+}
+.variantMeta {
+  font-size: 13px;
+  color: var(--muted);
+}
+.subForm {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Conjugation grid (same look as the quick-add sheet) */
+.forms {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  overflow: hidden;
+}
+.formRowWrap {
+  border-bottom: 1px solid var(--border-subtle);
+}
+.formRowWrap:last-child {
+  border-bottom: 0;
+}
+.formRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px 0 14px;
+  min-height: 48px;
+}
+.formSuggestion {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 10px 8px 14px;
+}
+.person {
+  width: 58px;
+  flex: none;
+  font-size: 13px;
+  color: var(--muted);
+}
+.formInput {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  background: var(--bg);
+  padding: 0 10px;
+  font: 600 15px var(--font-ui);
+  color: var(--text);
+  outline: none;
+}
+.formInput::placeholder {
+  font-weight: 400;
+  font-style: italic;
+  color: var(--muted);
+}
+.formInput:focus {
+  border-color: var(--primary);
+  background: var(--surface);
+}
+.formAr {
+  font-family: var(--font-ar);
+  font-size: 17px;
+  font-weight: 400;
+  text-align: right;
+  max-width: 40%;
+}
+
+.danger {
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}

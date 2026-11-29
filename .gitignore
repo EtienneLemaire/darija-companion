@@ -1,0 +1,25 @@
+node_modules
+dist
+coverage
+playwright-report
+test-results
+*.log
+.DS_Store
+
+# Android
+android/.gradle
+android/app/build
+android/build
+android/local.properties
+android/capacitor-cordova-android-plugins/build
+android/.idea
+*.iml
+
+# Signing — NEVER commit. Back these up outside the PC (password manager + cloud).
+android/keystore.properties
+keystore/
+*.jks
+*.keystore
+
+# DODa download cache (npm run lexicon)
+.cache

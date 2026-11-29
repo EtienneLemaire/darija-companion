@@ -1,0 +1,221 @@
+import { z } from 'zod';
+
+/** Epoch milliseconds. */
+const timestamp = z.number().int().nonnegative();
+const id = z.string().min(1);
+const requiredText = z.string().trim().min(1, 'Champ obligatoire');
+const optionalText = z
+  .string()
+  .trim()
+  .optional()
+  .transform((v) => (v ? v : undefined));
+
+export const ITEM_TYPES = ['word', 'verb', 'sentence'] as const;
+export const itemTypeSchema = z.enum(ITEM_TYPES);
+
+export const LESSON_STATUSES = ['in_progress', 'completed'] as const;
+export const lessonStatusSchema = z.enum(LESSON_STATUSES);
+
+export const TENSES = ['accompli', 'inaccompli'] as const;
+export const tenseSchema = z.enum(TENSES);
+
+export const PERSONS = ['ana', 'nta', 'nti', 'howa', 'hiya', '7na', 'ntouma', 'homa'] as const;
+export const personSchema = z.enum(PERSONS);
+
+export const DIRECTIONS = ['fr_dj', 'dj_fr', 'cloze'] as const;
+export const directionSchema = z.enum(DIRECTIONS);
+/** Directions every item gets. `cloze` (sentence completion) is opt-in, sentences only. */
+export const BASE_DIRECTIONS = ['fr_dj', 'dj_fr'] as const;
+
+export const CARD_STATES = ['new', 'learning', 'review', 'relearning'] as const;
+export const cardStateSchema = z.enum(CARD_STATES);
+
+export const RATINGS = ['again', 'hard', 'good', 'easy'] as const;
+export const ratingSchema = z.enum(RATINGS);
+
+export const LINK_KINDS = ['example', 'related'] as const;
+export const linkKindSchema = z.enum(LINK_KINDS);
+
+/** YYYY-MM-DD, a calendar date in the learner's local time. */
+/**
+ * Arabic that came from a suggestion (ARABIC_TRANSLITERATION_PLAN.md §6). Absent = typed or
+ * confirmed by the user. Never used as an answer key while set. Not indexed (no Dexie bump).
+ */
+export const arabicOriginSchema = z.literal('suggested');
+
+export const isoDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date invalide');
+
+// ---------------------------------------------------------------------------
+// Stored records
+
+export const lessonSchema = z.object({
+  id,
+  number: z.number().int().positive(),
+  title: requiredText,
+  date: isoDateSchema,
+  reference: optionalText,
+  notes: optionalText,
+  status: lessonStatusSchema,
+  createdAt: timestamp,
+  updatedAt: timestamp,
+});
+
+const itemBase = {
+  id,
+  french: requiredText,
+  darijaLatin: requiredText,
+  darijaArabic: optionalText,
+  arabicOrigin: arabicOriginSchema.optional(),
+  notes: optionalText,
+  searchTokens: z.array(z.string()),
+  createdAt: timestamp,
+  updatedAt: timestamp,
+  archivedAt: timestamp.optional(),
+};
+
+export const wordSchema = z.object({ ...itemBase, type: z.literal('word') });
+export const verbSchema = z.object({ ...itemBase, type: z.literal('verb') });
+export const sentenceSchema = z.object({
+  ...itemBase,
+  type: z.literal('sentence'),
+  verified: z.boolean().optional(),
+  /** This sentence is a question you might hear; replyToId is the suggested answer. */
+  replyToId: id.optional(),
+});
+export const itemSchema = z.discriminatedUnion('type', [wordSchema, verbSchema, sentenceSchema]);
+
+export const verbFormSchema = z.object({
+  id,
+  verbId: id,
+  tense: tenseSchema,
+  person: personSchema,
+  darijaLatin: requiredText,
+  darijaArabic: optionalText,
+  arabicOrigin: arabicOriginSchema.optional(),
+  notes: optionalText,
+  createdAt: timestamp,
+  updatedAt: timestamp,
+});
+
+export const variantSchema = z.object({
+  id,
+  itemId: id,
+  darijaLatin: requiredText,
+  darijaArabic: optionalText,
+  arabicOrigin: arabicOriginSchema.optional(),
+  /** 'prof' | 'manuel' | free text (region, speaker…) */
+  source: requiredText,
+  notes: optionalText,
+  isPreferred: z.boolean(),
+  createdAt: timestamp,
+});
+
+export const categorySchema = z.object({
+  id,
+  name: requiredText,
+  description: optionalText,
+  isSituation: z.boolean(),
+  createdAt: timestamp,
+});
+
+export const itemCategorySchema = z.object({ itemId: id, categoryId: id });
+export const lessonItemSchema = z.object({ lessonId: id, itemId: id, addedAt: timestamp });
+export const linkSchema = z.object({ fromId: id, toId: id, kind: linkKindSchema, createdAt: timestamp });
+
+export const cardSchema = z.object({
+  id,
+  itemId: id,
+  direction: directionSchema,
+  state: cardStateSchema,
+  due: timestamp,
+  reps: z.number().int().nonnegative(),
+  lapses: z.number().int().nonnegative(),
+  lastReviewedAt: timestamp.optional(),
+  /** Scheduler-specific JSON (ts-fsrs card state, Phase 6). */
+  schedulerState: z.unknown().optional(),
+  createdAt: timestamp,
+  updatedAt: timestamp,
+});
+
+export const reviewLogSchema = z.object({
+  id,
+  cardId: id,
+  itemId: id,
+  rating: ratingSchema,
+  reviewedAt: timestamp,
+  elapsedMs: z.number().int().nonnegative().optional(),
+  /** Card state before this rating ('new' = the day the card was introduced). */
+  previousState: cardStateSchema.optional(),
+  /** Practice-mode rating (situation test on a card that was not due): scheduling untouched. */
+  practice: z.boolean().optional(),
+});
+
+export const toAskSchema = z.object({
+  id,
+  text: requiredText,
+  categoryId: id.optional(),
+  createdAt: timestamp,
+  doneAt: timestamp.optional(),
+});
+
+export const settingsSchema = z.object({
+  showArabicByDefault: z.boolean(),
+  dailyNewLimit: z.number().int().min(0).max(100),
+  sessionSize: z.number().int().min(1).max(200),
+  /** Sentence-completion cards (third direction), off by default. */
+  enableCloze: z.boolean(),
+  /** Propose the Arabic script from the Latin (notebook + DODa), on by default. */
+  suggestArabic: z.boolean(),
+});
+
+export const metaSchema = z.object({ key: z.string(), value: z.unknown() });
+
+// ---------------------------------------------------------------------------
+// Inputs (forms, repository API)
+
+export const lessonInputSchema = z.object({
+  number: z.coerce.number().int().positive('Numéro invalide'),
+  title: requiredText,
+  date: isoDateSchema,
+  reference: optionalText,
+  notes: optionalText,
+  status: lessonStatusSchema.default('in_progress'),
+});
+
+export const verbFormInputSchema = z.object({
+  tense: tenseSchema,
+  person: personSchema,
+  darijaLatin: requiredText,
+  darijaArabic: optionalText,
+  arabicOrigin: arabicOriginSchema.optional(),
+});
+
+export const itemInputSchema = z.object({
+  type: itemTypeSchema,
+  french: requiredText,
+  darijaLatin: requiredText,
+  darijaArabic: optionalText,
+  arabicOrigin: arabicOriginSchema.optional(),
+  notes: optionalText,
+  categoryIds: z.array(id).default([]),
+  /** Verb only. */
+  verbForms: z.array(verbFormInputSchema).default([]),
+  /** Sentence only: words / verbs used in the sentence. */
+  linkedItemIds: z.array(id).default([]),
+  /** Sentence only. */
+  verified: z.boolean().optional(),
+  replyToId: id.optional(),
+});
+
+export const itemPatchSchema = z
+  .object({
+    french: requiredText,
+    darijaLatin: requiredText,
+    darijaArabic: z.string().trim(),
+    /** 'suggested' marks a tapped suggestion; null confirms it. Omitted: editing the Arabic confirms it. */
+    arabicOrigin: arabicOriginSchema.nullable(),
+    notes: z.string().trim(),
+    verified: z.boolean(),
+    replyToId: z.string(),
+  })
+  .partial();

@@ -1,0 +1,140 @@
+/* Full-screen focus mode: no navigation bar during a review. */
+.screen {
+  min-height: 100dvh;
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: calc(8px + var(--safe-top)) var(--gutter) calc(16px + var(--safe-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+}
+.progress {
+  flex: 1;
+}
+.modeLine {
+  font-size: 13px;
+  color: var(--muted);
+  background: var(--primary-tint);
+  border-radius: var(--r-md);
+  padding: 8px 12px;
+}
+.cardArea {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+.kind {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  text-align: center;
+}
+.promptAr {
+  font-size: 26px;
+  font-weight: 600;
+  margin-top: 8px;
+  font-family: var(--font-ar);
+  letter-spacing: 0;
+}
+.clozeText {
+  display: block;
+}
+.blank {
+  display: inline-block;
+  min-width: 3ch;
+  border-bottom: 3px solid var(--accent-dot);
+  color: transparent;
+  margin: 0 0.15em;
+}
+.clozeFr {
+  display: block;
+  margin-top: 10px;
+  font-family: var(--font-ui);
+  font-weight: 500;
+  font-size: 16px;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+.answerMark {
+  background: var(--accent-bg);
+  color: var(--accent-text-strong);
+  border-radius: 6px;
+  padding: 0 4px;
+}
+.hint {
+  align-self: center;
+}
+.actions {
+  position: sticky;
+  bottom: calc(8px + var(--safe-bottom));
+  background: var(--bg);
+  padding-top: 4px;
+}
+.row {
+  display: flex;
+  gap: 8px;
+}
+.grow {
+  flex: 1;
+}
+.gaveUp {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.gaveUpText {
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+}
+.emptyActions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Fin de séance */
+.summary {
+  min-height: 100dvh;
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: calc(48px + var(--safe-top)) var(--gutter) calc(24px + var(--safe-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.summaryHead {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.summaryEyebrow {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--primary);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.summaryMeta {
+  font-size: 14px;
+  color: var(--muted);
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.summaryActions {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

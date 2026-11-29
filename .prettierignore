@@ -1,0 +1,6 @@
+dist
+android
+node_modules
+*.html
+*.md
+src/data/lexicon/darija-lexicon.json

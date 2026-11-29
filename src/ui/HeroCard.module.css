@@ -1,0 +1,45 @@
+.hero {
+  background: var(--primary);
+  color: #fff;
+  border-radius: var(--r-2xl);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.eyebrow {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--primary-tint-2);
+}
+.title {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+.detail {
+  font-size: 14px;
+  color: var(--primary-tint);
+}
+
+.compact {
+  padding: 14px 12px;
+  border-radius: var(--r-md);
+  gap: 8px;
+}
+.compact .title {
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: 16px;
+  letter-spacing: 0;
+}
+.compact .eyebrow {
+  font-weight: 400;
+}

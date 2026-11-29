@@ -1,0 +1,63 @@
+import type { ItemType, Person, Tense } from '../../domain/types';
+
+/**
+ * Quick-add draft. Kept in localStorage rather than sessionStorage: Android may kill the
+ * backgrounded WebView, which also wipes sessionStorage, and the point is to survive that.
+ */
+export interface Draft {
+  open: boolean;
+  type: ItemType;
+  lessonId: string | null;
+  french: string;
+  darijaLatin: string;
+  darijaArabic: string;
+  /** The suggestion the user tapped; the Arabic is saved as "suggested" while it still matches. */
+  arabicSuggested?: string;
+  notes: string;
+  categoryIds: string[];
+  forms: Record<Tense, Partial<Record<Person, { latin: string; arabic: string; suggested?: string }>>>;
+  linkedItemIds: string[];
+  verified: boolean;
+}
+
+const KEY = 'darija.quickAddDraft';
+
+export const emptyForms = (): Draft['forms'] => ({ accompli: {}, inaccompli: {} });
+
+export function readDraft(): Draft | null {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return null;
+    const d = JSON.parse(raw) as Draft;
+    return typeof d === 'object' && d && typeof d.type === 'string' ? d : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeDraft(d: Draft): void {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(d));
+  } catch {
+    /* storage full / disabled: drafts are best-effort */
+  }
+}
+
+export function clearDraft(): void {
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+export function draftHasContent(d: Draft): boolean {
+  return !!(
+    d.french.trim() ||
+    d.darijaLatin.trim() ||
+    d.darijaArabic.trim() ||
+    d.notes.trim() ||
+    d.linkedItemIds.length ||
+    Object.values(d.forms).some((t) => Object.values(t).some((f) => f && (f.latin.trim() || f.arabic.trim())))
+  );
+}

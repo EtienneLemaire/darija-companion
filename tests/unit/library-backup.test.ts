@@ -1,0 +1,307 @@
+import { describe, expect, it } from 'vitest';
+import { db } from '../../src/data/db';
+import {
+  backupRepo,
+  cardsRepo,
+  categoriesRepo,
+  itemsRepo,
+  lessonsRepo,
+  settingsRepo,
+  toAskRepo,
+  validateBackup,
+  type Backup,
+} from '../../src/data';
+import { loadBulkData, loadSampleData } from '../../src/data/devSeed';
+
+const lesson = (n = 8, title = 'Au marché') => lessonsRepo.create({ number: n, title, date: '2026-11-24' });
+const word = (french: string, darijaLatin: string, extra = {}) => ({
+  type: 'word' as const,
+  french,
+  darijaLatin,
+  ...extra,
+});
+const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
+
+describe('variants', () => {
+  it('marking a variant preferred changes the shown form, keeps every variant and the prof form', async () => {
+    const item = await itemsRepo.create(word("l'argent", 'l-flous', { darijaArabic: 'الفلوس' }));
+    const v = await itemsRepo.addVariant(item.id, { darijaLatin: 'flouss', source: 'manuel' });
+    await itemsRepo.setPreferredVariant(v.id);
+    let d = (await itemsRepo.detail(item.id))!;
+    expect(d.item.darijaLatin).toBe('flouss');
+    expect(d.item.darijaArabic).toBe('الفلوس');
+    expect(d.variants.find((x) => x.source === 'prof')).toMatchObject({
+      darijaLatin: 'l-flous',
+      isPreferred: false,
+    });
+    expect(d.variants.find((x) => x.id === v.id)!.isPreferred).toBe(true);
+    // Still findable by both spellings.
+    expect((await itemsRepo.search('lflous')).map((i) => i.id)).toEqual([item.id]);
+
+    const prof = d.variants.find((x) => x.source === 'prof')!;
+    await itemsRepo.setPreferredVariant(prof.id);
+    d = (await itemsRepo.detail(item.id))!;
+    expect(d.item.darijaLatin).toBe('l-flous');
+    expect(d.variants).toHaveLength(2);
+  });
+
+  it('never deletes or respells the teacher form', async () => {
+    const item = await itemsRepo.create(word('cher', 'ghali'));
+    const prof = (await itemsRepo.detail(item.id))!.variants[0];
+    await expect(itemsRepo.deleteVariant(prof.id)).rejects.toThrow(/prof/);
+    await itemsRepo.updateVariant(prof.id, { darijaLatin: 'ghaali', darijaArabic: 'غالي' });
+    const after = (await itemsRepo.detail(item.id))!.variants[0];
+    expect(after).toMatchObject({ darijaLatin: 'ghali', darijaArabic: 'غالي', source: 'prof' });
+  });
+
+  it('editing the main Darija keeps the prof variant and moves the preferred flag', async () => {
+    const item = await itemsRepo.create(word('cher', 'ghali'));
+    await itemsRepo.update(item.id, { darijaLatin: 'ghaali' });
+    const d = (await itemsRepo.detail(item.id))!;
+    expect(d.item.darijaLatin).toBe('ghaali');
+    expect(d.variants).toEqual([
+      expect.objectContaining({ source: 'prof', darijaLatin: 'ghali', isPreferred: false }),
+    ]);
+  });
+});
+
+describe('items — lessons, links, deletion', () => {
+  it('an item can belong to several lessons and themes', async () => {
+    const l5 = await lesson(5, 'Courses');
+    const l8 = await lesson(8);
+    const item = await itemsRepo.create(word('cher', 'ghali'), { lessonId: l5.id });
+    await itemsRepo.setLessons(item.id, [l5.id, l8.id]);
+    const topics = await categoriesRepo.topics();
+    await itemsRepo.setCategories(item.id, [topics[0].id, topics[1].id]);
+    const d = (await itemsRepo.detail(item.id))!;
+    expect(d.lessons.map((l) => l.number)).toEqual([5, 8]);
+    expect(d.categories).toHaveLength(2);
+    await itemsRepo.setLessons(item.id, [l8.id]);
+    expect((await itemsRepo.detail(item.id))!.lessons.map((l) => l.number)).toEqual([8]);
+  });
+
+  it('related links work both ways and can be removed', async () => {
+    const a = await itemsRepo.create(word("l'argent", 'l-flous'));
+    const b = await itemsRepo.create(word('payer', 'khlles'));
+    await itemsRepo.linkRelated(a.id, b.id);
+    expect((await itemsRepo.detail(b.id))!.related.map((i) => i.id)).toEqual([a.id]);
+    await itemsRepo.unlinkRelated(b.id, a.id);
+    expect((await itemsRepo.detail(a.id))!.related).toEqual([]);
+  });
+
+  it('permanent deletion removes the item and everything attached', async () => {
+    const l = await lesson();
+    const w = await itemsRepo.create(word('le thé', 'atay'), { lessonId: l.id });
+    const s = await itemsRepo.create({
+      type: 'sentence',
+      french: 'Un thé',
+      darijaLatin: 'Wa7d atay',
+      linkedItemIds: [w.id],
+    });
+    const q = await itemsRepo.create({
+      type: 'sentence',
+      french: 'Tu veux ?',
+      darijaLatin: 'Bghiti ?',
+      replyToId: s.id,
+    });
+    for (const c of await cardsRepo.of(w.id)) await cardsRepo.rate(c.id, 'good');
+    await itemsRepo.deletePermanently(w.id);
+    expect(await itemsRepo.get(w.id)).toBeUndefined();
+    expect(await db.cards.where('itemId').equals(w.id).count()).toBe(0);
+    expect(await db.reviewLog.count()).toBe(0);
+    expect(await db.links.count()).toBe(0);
+    expect(await lessonsRepo.itemsOf(l.id)).toEqual([]);
+    await itemsRepo.deletePermanently(s.id);
+    const question = await itemsRepo.get(q.id);
+    expect(question && question.type === 'sentence' && question.replyToId).toBeFalsy();
+  });
+});
+
+describe('library()', () => {
+  it('returns rows with status, lesson numbers and chip counts', async () => {
+    const l = await lesson(8);
+    const a = await itemsRepo.create(word('cher', 'ghali', { darijaArabic: 'غالي' }), { lessonId: l.id });
+    const b = await itemsRepo.create(word('bon marché', 'rkhis'), { lessonId: l.id });
+    for (const c of await cardsRepo.of(a.id))
+      await cardsRepo.rate(c.id, 'good', { now: Date.now() - 400 * 86_400_000 });
+    const all = await itemsRepo.library('', { type: 'word' });
+    expect(all.counts).toEqual({ due: 1, incomplete: 1 });
+    expect(all.statuses.get(a.id)).toBe('due');
+    expect(all.statuses.get(b.id)).toBe('new');
+    expect(all.lessonNumbers.get(a.id)).toEqual([8]);
+    expect((await itemsRepo.library('', { type: 'word', status: 'due' })).items.map((i) => i.id)).toEqual([
+      a.id,
+    ]);
+    expect((await itemsRepo.library('', { type: 'word', incomplete: true })).items.map((i) => i.id)).toEqual([
+      b.id,
+    ]);
+    await itemsRepo.archive(b.id);
+    expect(
+      (await itemsRepo.library('', { type: 'word', archivedOnly: true })).items.map((i) => i.id),
+    ).toEqual([b.id]);
+  });
+
+  it('stays fast with ~2 000 items (performance check)', async () => {
+    await loadBulkData(2000);
+    expect(await db.items.count()).toBe(2000);
+    let t = performance.now();
+    const r = await itemsRepo.library('', { type: 'word', limit: 100 });
+    const listMs = performance.now() - t;
+    expect(r.items).toHaveLength(100);
+    expect(r.total).toBe(1200);
+    t = performance.now();
+    const found = await itemsRepo.search('marche 1');
+    const searchMs = performance.now() - t;
+    expect(found.length).toBeGreaterThan(0);
+    // Generous bounds for fake-indexeddb in CI; the WebView is much faster.
+    expect(listMs).toBeLessThan(5000);
+    expect(searchMs).toBeLessThan(2000);
+  }, 30_000);
+});
+
+describe('situation view', () => {
+  it('lists words, verbs, useful sentences (verified first) and questions with their answer', async () => {
+    await loadSampleData();
+    const cafe = (await categoriesRepo.situations()).find((c) => c.name === 'Au café')!;
+    const v = await itemsRepo.situation(cafe.id);
+    expect(v.words.map((w) => w.darijaLatin)).toContain('atay');
+    expect(v.verbs.map((w) => w.darijaLatin)).toEqual(expect.arrayContaining(['bgha', 'jab']));
+    expect(v.questions.map((q) => [q.question.darijaLatin, q.answer?.darijaLatin])).toEqual(
+      expect.arrayContaining([['Shnou bghiti ?', 'Bghit atay b n-na3na3.']]),
+    );
+    expect(v.sentences.every((s) => !(s.type === 'sentence' && s.replyToId))).toBe(true);
+    const firstUnverified = v.sentences.findIndex((s) => !(s.type === 'sentence' && s.verified));
+    if (firstUnverified >= 0)
+      expect(v.sentences.slice(firstUnverified).every((s) => !(s.type === 'sentence' && s.verified))).toBe(
+        true,
+      );
+  });
+
+  it('finds saved examples for a sentence-builder template', async () => {
+    await loadSampleData();
+    const atay = (await itemsRepo.search('atay', { type: 'word' }))[0];
+    const ex = await itemsRepo.templateExamples('want', atay.id);
+    expect(ex.length).toBeGreaterThanOrEqual(2);
+    expect(ex[0].usesItem).toBe(true);
+    expect(ex.every(({ sentence }) => /^je (veux|voudrais)/i.test(sentence.french))).toBe(true);
+  });
+});
+
+describe('backup', () => {
+  async function fixture() {
+    const l = await lesson();
+    const w = await itemsRepo.create(word("l'argent", 'l-flous', { darijaArabic: 'الفلوس' }), {
+      lessonId: l.id,
+    });
+    await itemsRepo.addVariant(w.id, { darijaLatin: 'flouss', source: 'manuel' });
+    const v = await itemsRepo.create({
+      type: 'verb',
+      french: 'vouloir',
+      darijaLatin: 'bgha',
+      verbForms: [{ tense: 'accompli', person: 'ana', darijaLatin: 'bghit' }],
+    });
+    await itemsRepo.linkRelated(w.id, v.id);
+    for (const c of await cardsRepo.of(w.id)) await cardsRepo.rate(c.id, 'good');
+    await toAskRepo.add('Comment dit-on « la monnaie » ?');
+    await settingsRepo.set({ dailyNewLimit: 7 });
+    return { l, w, v };
+  }
+
+  it('export → wipe → replace import restores content and review state', async () => {
+    const { w } = await fixture();
+    const before = {
+      cards: await db.cards.orderBy('id').toArray(),
+      items: await db.items.orderBy('id').toArray(),
+      logs: await db.reviewLog.count(),
+    };
+    const backup = clone(await backupRepo.exportAll());
+    expect(await backupRepo.lastBackupAt()).toBe(backup.exportedAt);
+
+    db.close();
+    await db.delete();
+    await db.open();
+    expect(await db.items.count()).toBe(0);
+
+    const report = validateBackup(backup);
+    expect(report.ok).toBe(true);
+    await backupRepo.importReplace(report.backup!);
+
+    expect(await db.items.orderBy('id').toArray()).toEqual(before.items);
+    expect(await db.cards.orderBy('id').toArray()).toEqual(before.cards);
+    expect(await db.reviewLog.count()).toBe(before.logs);
+    expect(await cardsRepo.statusOf(w.id)).toBe('learning');
+    expect((await itemsRepo.detail(w.id))!.variants).toHaveLength(2);
+    expect((await settingsRepo.get()).dailyNewLimit).toBe(7);
+    expect(await toAskRepo.open()).toHaveLength(1);
+    // Starter categories come from the backup, not duplicated.
+    expect(await db.categories.count()).toBe(backup.data.categories.length);
+  });
+
+  it('merge adds what is missing and keeps the newest version of each row', async () => {
+    const { w } = await fixture();
+    const backup = clone(await backupRepo.exportAll());
+    // After the export: one item edited here, another added here.
+    await itemsRepo.update(w.id, { notes: 'note locale, plus récente' });
+    const local = await itemsRepo.create(word('cher', 'ghali'));
+    // In the backup: an item that doesn't exist here.
+    const extra = clone(backup.data.items[0]);
+    extra.id = 'from-backup';
+    extra.french = 'depuis la sauvegarde';
+    backup.data.items.push(extra);
+
+    const report = validateBackup(backup);
+    await backupRepo.importMerge(report.backup!);
+    expect((await itemsRepo.get(w.id))!.notes).toBe('note locale, plus récente');
+    expect(await itemsRepo.get(local.id)).toBeDefined();
+    expect((await itemsRepo.get('from-backup'))!.french).toBe('depuis la sauvegarde');
+  });
+
+  it('merge maps categories with the same name onto the existing ones', async () => {
+    await fixture();
+    const backup = clone(await backupRepo.exportAll());
+    const cafeHere = (await categoriesRepo.situations()).find((c) => c.name === 'Au café')!;
+    const cafeThere = backup.data.categories.find((c) => c.name === 'Au café')!;
+    cafeThere.id = 'other-device-cafe';
+    const item = clone(backup.data.items[0]);
+    item.id = 'tagged';
+    backup.data.items.push(item);
+    backup.data.itemCategories.push({ itemId: 'tagged', categoryId: 'other-device-cafe' });
+
+    await backupRepo.importMerge(validateBackup(backup).backup!);
+    expect(await db.categories.where('name').equals('Au café').count()).toBe(1);
+    expect((await itemsRepo.detail('tagged'))!.categories.map((c) => c.id)).toEqual([cafeHere.id]);
+  });
+
+  it('rejects files that are not valid backups, with a readable report', () => {
+    expect(validateBackup({ hello: 'world' }).ok).toBe(false);
+    expect(validateBackup(null).errors[0].message).toMatch(/racine|attendu|Expected|Required/i);
+    const bad: Backup = {
+      app: 'darija-companion',
+      schemaVersion: 1,
+      exportedAt: 1,
+      data: { items: [{ id: 'x', type: 'word', french: '', darijaLatin: 'a' }] } as never,
+    };
+    const r = validateBackup(bad);
+    expect(r.ok).toBe(false);
+    expect(r.errors[0]).toMatchObject({ table: 'items', index: 0 });
+    expect(validateBackup({ ...bad, schemaVersion: 99 }).errors[0].message).toMatch(/plus récente/);
+  });
+
+  it('drops dangling links with a warning instead of importing them', async () => {
+    await fixture();
+    const backup = clone(await backupRepo.exportAll());
+    backup.data.lessonItems.push({ lessonId: backup.data.lessons[0].id, itemId: 'ghost', addedAt: 1 });
+    const r = validateBackup(backup);
+    expect(r.ok).toBe(true);
+    expect(r.warnings).toHaveLength(1);
+    expect(r.backup!.data.lessonItems.some((l) => l.itemId === 'ghost')).toBe(false);
+  });
+
+  it('reminds after 14 days without a backup', async () => {
+    await fixture();
+    expect((await backupRepo.needsReminder(Date.now())).due).toBe(false);
+    expect((await backupRepo.needsReminder(Date.now() + 15 * 86_400_000)).due).toBe(true);
+    await backupRepo.exportAll(Date.now() + 15 * 86_400_000);
+    expect((await backupRepo.needsReminder(Date.now() + 16 * 86_400_000)).due).toBe(false);
+  });
+});

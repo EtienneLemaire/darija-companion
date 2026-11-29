@@ -1,0 +1,509 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import { useRef, useState } from 'react';
+import {
+  backupFileName,
+  backupRepo,
+  bumpPersistenceProbe,
+  cardsRepo,
+  categoriesRepo,
+  getPersistenceProbe,
+  loadBulkData,
+  loadSampleData,
+  settingsRepo,
+  TABLE_LABEL,
+  wipeAllData,
+  type ImportResult,
+  type TableName,
+  type ValidationReport,
+} from '../../data';
+import type { Settings } from '../../domain/types';
+import { useCategories, useLastBackupAt, useSettings } from '../../hooks/data';
+import { isNative } from '../../platform/native';
+import { readFileAsText, shareTextFile } from '../../platform/files';
+import {
+  Button,
+  Callout,
+  Checkbox,
+  FilterChip,
+  LinkButton,
+  Page,
+  PageTitle,
+  Section,
+  TextField,
+  useToast,
+} from '../../ui';
+import s from './Settings.module.css';
+
+const DEVTOOLS_KEY = 'darija.devtools';
+
+const formatDate = (t: number) =>
+  new Intl.DateTimeFormat('fr-FR', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(t);
+
+function ago(t: number, now = Date.now()): string {
+  const days = Math.floor((now - t) / 86_400_000);
+  if (days <= 0) return "aujourd'hui";
+  if (days === 1) return 'hier';
+  return `il y a ${days} jours`;
+}
+
+/** Réglages: backup (export / import), review and display options, themes, version. */
+export function SettingsPage() {
+  const settings = useSettings();
+  const toast = useToast();
+  const [devtools, setDevtools] = useState(
+    () => import.meta.env.DEV || localStorage.getItem(DEVTOOLS_KEY) === '1',
+  );
+  const [taps, setTaps] = useState(0);
+
+  const tapVersion = () => {
+    const n = taps + 1;
+    setTaps(n);
+    if (n >= 5 && !devtools) {
+      localStorage.setItem(DEVTOOLS_KEY, '1');
+      setDevtools(true);
+      toast('Outils de développement activés');
+    }
+  };
+
+  return (
+    <Page>
+      <PageTitle>Réglages</PageTitle>
+
+      <BackupSection />
+
+      {settings && <ReviewSettings settings={settings} />}
+
+      {settings && (
+        <Section title="Écriture arabe">
+          <div className={s.card}>
+            <Checkbox
+              label="Suggérer l'écriture arabe"
+              checked={settings.suggestArabic}
+              onChange={(v) => void settingsRepo.set({ suggestArabic: v })}
+            />
+            <p className={s.text}>
+              Quand tu saisis la darija en lettres latines, l'application propose l'arabe : d'abord tes
+              propres mots, puis un dictionnaire hors ligne. Rien n'est enregistré sans que tu touches la
+              suggestion, et l'arabe reste marqué « suggéré » jusqu'à ce que tu le confirmes.
+            </p>
+          </div>
+        </Section>
+      )}
+
+      <ThemesSection />
+
+      <Section title="À propos">
+        <button type="button" className={s.version} onClick={tapVersion}>
+          Darija Companion · version {__APP_VERSION__}
+          {isNative() ? ' · Android' : ' · navigateur'}
+        </button>
+        <p className={s.text}>
+          Tes données restent uniquement sur ce téléphone. La sauvegarde JSON est ta copie de secours.
+        </p>
+        <p className={s.text}>
+          Suggestions d'écriture arabe :{' '}
+          <a href="https://github.com/darija-open-dataset/dataset" target="_blank" rel="noreferrer">
+            Darija Open Dataset
+          </a>
+          , CC BY-NC 4.0 (© 2024 Aissam &amp; Hamza).
+        </p>
+      </Section>
+
+      {devtools && <DevTools />}
+    </Page>
+  );
+}
+
+function BackupSection() {
+  const toast = useToast();
+  const last = useLastBackupAt();
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [report, setReport] = useState<(ValidationReport & { fileName: string }) | null>(null);
+  const [result, setResult] = useState<ImportResult | null>(null);
+
+  const exportNow = async () => {
+    setBusy(true);
+    try {
+      const backup = await backupRepo.exportAll();
+      const shared = await shareTextFile(backupFileName(), JSON.stringify(backup));
+      toast(shared ? 'Sauvegarde exportée' : 'Export annulé');
+    } catch (e) {
+      toast(e instanceof Error ? `Export impossible : ${e.message}` : 'Export impossible');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const pick = async (file: File | undefined) => {
+    setResult(null);
+    if (!file) return;
+    try {
+      const text = await readFileAsText(file);
+      let json: unknown;
+      try {
+        json = JSON.parse(text);
+      } catch {
+        setReport({
+          ok: false,
+          counts: {},
+          errors: [{ message: "Ce fichier n'est pas du JSON valide." }],
+          warnings: [],
+          fileName: file.name,
+        });
+        return;
+      }
+      setReport({ ...backupRepo.validate(json), fileName: file.name });
+    } finally {
+      if (fileInput.current) fileInput.current.value = '';
+    }
+  };
+
+  const runImport = async (mode: 'merge' | 'replace') => {
+    if (!report?.backup) return;
+    if (
+      mode === 'replace' &&
+      !window.confirm(
+        'Remplacer toutes les données de ce téléphone par celles de la sauvegarde ?\n\nTout ce qui n’est pas dans le fichier sera effacé.',
+      )
+    )
+      return;
+    setBusy(true);
+    try {
+      const r =
+        mode === 'merge'
+          ? await backupRepo.importMerge(report.backup)
+          : await backupRepo.importReplace(report.backup);
+      setResult(r);
+      setReport(null);
+      toast(mode === 'merge' ? 'Sauvegarde fusionnée' : 'Sauvegarde restaurée');
+    } catch (e) {
+      toast(e instanceof Error ? `Import impossible : ${e.message}` : 'Import impossible');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const mainTables: TableName[] = [
+    'lessons',
+    'items',
+    'verbForms',
+    'variants',
+    'cards',
+    'reviewLog',
+    'toAsk',
+  ];
+
+  return (
+    <Section title="Sauvegarde">
+      <div className={s.card}>
+        <p className={s.text}>
+          <span className={s.strong}>Dernière sauvegarde : </span>
+          {last === undefined ? 'jamais' : `${formatDate(last)} (${ago(last)})`}
+        </p>
+        <Button block disabled={busy} onClick={() => void exportNow()}>
+          Exporter une sauvegarde
+        </Button>
+        <p className={s.text}>
+          {isNative()
+            ? 'Le fichier s’ouvre dans le menu de partage : choisis Drive, Fichiers ou un e-mail.'
+            : 'Le fichier JSON est téléchargé.'}
+        </p>
+      </div>
+
+      <div className={s.card}>
+        <label className={s.fileLabel}>
+          <span className={s.strong}>Importer une sauvegarde</span>
+          <input
+            ref={fileInput}
+            type="file"
+            accept="application/json,.json"
+            className={s.file}
+            aria-label="Choisir un fichier de sauvegarde"
+            onChange={(e) => void pick(e.target.files?.[0])}
+          />
+        </label>
+
+        {report && (
+          <div className={s.report} aria-live="polite">
+            <div className={s.strong}>{report.fileName}</div>
+            {report.exportedAt !== undefined && (
+              <div className={s.text}>Exportée le {formatDate(report.exportedAt)}</div>
+            )}
+            {report.ok ? (
+              <>
+                <ul className={s.counts}>
+                  {mainTables.map((t) => (
+                    <li key={t}>
+                      {TABLE_LABEL[t]} : <b>{report.backup!.data[t].length}</b>
+                    </li>
+                  ))}
+                </ul>
+                {report.warnings.map((w, i) => (
+                  <div key={i} className={s.warning}>
+                    {w.message}
+                  </div>
+                ))}
+                <Button block disabled={busy} onClick={() => void runImport('merge')}>
+                  Fusionner avec mes données
+                </Button>
+                <p className={s.text}>
+                  Ajoute ce qui manque ; pour un même élément, la version la plus récente gagne.
+                </p>
+                <Button variant="danger" block disabled={busy} onClick={() => void runImport('replace')}>
+                  Tout remplacer par la sauvegarde
+                </Button>
+              </>
+            ) : (
+              <Callout tone="accent" role="alert">
+                <div className={s.strong}>Fichier refusé, rien n'a été importé.</div>
+                <ul className={s.errors}>
+                  {report.errors.map((e, i) => (
+                    <li key={i}>{e.message}</li>
+                  ))}
+                </ul>
+              </Callout>
+            )}
+          </div>
+        )}
+
+        {result && (
+          <div className={s.report} role="status">
+            <div className={s.strong}>
+              {result.mode === 'merge' ? 'Fusion terminée' : 'Restauration terminée'}
+            </div>
+            <ul className={s.counts}>
+              {mainTables
+                .filter((t) => result.written[t] !== undefined)
+                .map((t) => (
+                  <li key={t}>
+                    {TABLE_LABEL[t]} : {result.written[t]}{' '}
+                    {result.mode === 'merge' ? 'ajouté(s) ou mis à jour' : ''}
+                  </li>
+                ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </Section>
+  );
+}
+
+function ReviewSettings({ settings }: { settings: Settings }) {
+  const toast = useToast();
+  const [newLimit, setNewLimit] = useState(String(settings.dailyNewLimit));
+  const [size, setSize] = useState(String(settings.sessionSize));
+
+  const saveNumber = async (key: 'dailyNewLimit' | 'sessionSize', raw: string, min: number, max: number) => {
+    const n = Math.round(Number(raw));
+    if (!Number.isFinite(n) || n < min || n > max) {
+      toast(`Choisis un nombre entre ${min} et ${max}`);
+      return;
+    }
+    await settingsRepo.set({ [key]: n });
+  };
+
+  return (
+    <Section title="Révision">
+      <div className={s.card}>
+        <div className={s.twoCols}>
+          <TextField
+            label="Nouvelles cartes par jour"
+            inputMode="numeric"
+            compact
+            value={newLimit}
+            onChange={(v) => setNewLimit(v.replace(/\D/g, ''))}
+            onBlur={() => void saveNumber('dailyNewLimit', newLimit, 0, 100)}
+          />
+          <TextField
+            label="Cartes par séance"
+            inputMode="numeric"
+            compact
+            value={size}
+            onChange={(v) => setSize(v.replace(/\D/g, ''))}
+            onBlur={() => void saveNumber('sessionSize', size, 1, 200)}
+          />
+        </div>
+        <Checkbox
+          label="Afficher l'arabe par défaut en révision"
+          checked={settings.showArabicByDefault}
+          onChange={(v) => void settingsRepo.set({ showArabicByDefault: v })}
+        />
+        <Checkbox
+          label="Cartes « phrase à compléter » (un mot caché dans tes phrases)"
+          checked={settings.enableCloze}
+          onChange={(v) =>
+            void settingsRepo.set({ enableCloze: v }).then(async () => {
+              if (v) {
+                const n = await cardsRepo.ensureClozeCards();
+                toast(n ? `${n} carte${n > 1 ? 's' : ''} à compléter créée${n > 1 ? 's' : ''}` : 'Activé');
+              }
+            })
+          }
+        />
+      </div>
+    </Section>
+  );
+}
+
+function ThemesSection() {
+  const categories = useCategories();
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState('');
+  const [situation, setSituation] = useState(false);
+  const counts = useLiveQuery(
+    async () =>
+      new Map(
+        await Promise.all(
+          (categories ?? []).map(async (c) => [c.id, await categoriesRepo.itemCount(c.id)] as const),
+        ),
+      ),
+    [categories],
+  );
+
+  return (
+    <Section title="Thèmes et situations">
+      <div className={s.card}>
+        {!open ? (
+          <Button variant="secondary" size="sm" block onClick={() => setOpen(true)}>
+            Gérer les thèmes et situations ({categories?.length ?? 0})
+          </Button>
+        ) : (
+          <>
+            <ul className={s.themes}>
+              {categories?.map((c) => (
+                <li key={c.id} className={s.themeRow}>
+                  <span className={s.themeName}>
+                    {c.name}
+                    {c.isSituation && <span className={s.themeTag}>situation</span>}
+                    <span className={s.themeCount}>{counts?.get(c.id) ?? 0}</span>
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    onClick={() => {
+                      const next = window.prompt('Nouveau nom', c.name);
+                      if (next && next.trim() && next.trim() !== c.name)
+                        void categoriesRepo.rename(c.id, next).catch(() => toast('Ce nom existe déjà'));
+                    }}
+                  >
+                    Renommer
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          `Supprimer « ${c.name} » ? Les éléments sont gardés, seul le thème disparaît.`,
+                        )
+                      )
+                        void categoriesRepo.delete(c.id);
+                    }}
+                  >
+                    Supprimer
+                  </Button>
+                </li>
+              ))}
+            </ul>
+            <form
+              className={s.addTheme}
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!name.trim()) return;
+                void categoriesRepo.create(name, { isSituation: situation }).then(() => {
+                  setName('');
+                  toast(situation ? 'Situation ajoutée' : 'Thème ajouté');
+                });
+              }}
+            >
+              <TextField label="Nouveau thème ou situation" compact value={name} onChange={setName} />
+              <div className={s.chips}>
+                <FilterChip selected={!situation} onClick={() => setSituation(false)}>
+                  Thème
+                </FilterChip>
+                <FilterChip selected={situation} onClick={() => setSituation(true)}>
+                  Situation
+                </FilterChip>
+                <Button type="submit" size="sm" disabled={!name.trim()}>
+                  Ajouter
+                </Button>
+              </div>
+            </form>
+          </>
+        )}
+      </div>
+    </Section>
+  );
+}
+
+function DevTools() {
+  const toast = useToast();
+  const probe = useLiveQuery(() => getPersistenceProbe(), []);
+
+  return (
+    <Section title="Développement">
+      <div className={s.card}>
+        <div className={s.row}>
+          <div>
+            <div className={s.strong}>Test de persistance : {probe ?? '…'}</div>
+            <div className={s.text}>
+              Augmente la valeur, installe un nouvel APK par-dessus, vérifie qu'elle est restée.
+            </div>
+          </div>
+          <Button size="sm" variant="secondary" onClick={() => void bumpPersistenceProbe()}>
+            +1
+          </Button>
+        </div>
+        <LinkButton to="/dev/ui" variant="secondary" size="sm" block>
+          Galerie des composants
+        </LinkButton>
+        <Button
+          variant="secondary"
+          size="sm"
+          block
+          onClick={() =>
+            void loadSampleData()
+              .then(() => toast('Données d’exemple chargées'))
+              .catch((e: Error) => toast(e.message))
+          }
+        >
+          Charger les données d'exemple
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
+          block
+          onClick={() => {
+            const t = performance.now();
+            void loadBulkData(2000).then(() =>
+              toast(`2 000 éléments ajoutés en ${Math.round(performance.now() - t)} ms`),
+            );
+          }}
+        >
+          Charger 2 000 éléments (performance)
+        </Button>
+        <Button
+          variant="danger"
+          size="sm"
+          block
+          onClick={() => {
+            if (
+              window.confirm('Tout effacer ? Leçons, éléments et révisions seront supprimés définitivement.')
+            )
+              void wipeAllData().then(() => toast('Données effacées'));
+          }}
+        >
+          Tout effacer
+        </Button>
+      </div>
+    </Section>
+  );
+}

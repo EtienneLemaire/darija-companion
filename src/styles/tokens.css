@@ -1,0 +1,56 @@
+:root {
+  /* surfaces */
+  --bg: #f3f5f4;
+  --surface: #ffffff;
+  --surface-sunken: #e4e9e7;
+  --row-selected: #eef5f5;
+  --sheet-backdrop: #172221;
+  /* lines */
+  --border: #dce2e0;
+  --border-subtle: #ecefee;
+  --border-input: #c9d2d0;
+  --border-dashed: #9aa8a5;
+  /* text */
+  --text: #172221;
+  --text-2: #2d3937;
+  --muted: #56635f;
+  /* primary (teal) */
+  --primary: #0e5e63;
+  --primary-strong: #0a4549;
+  --primary-tint: #e1eeee;
+  --primary-tint-2: #cde5e5;
+  /* accent (sand) — "due", "in progress", duplicate warning */
+  --accent-bg: #fbebd9;
+  --accent-text: #7a3f07;
+  --accent-text-strong: #3f2204;
+  --accent-text-2: #5c3005;
+  --accent-border: #c9a27a;
+  --accent-dot: #c26a12;
+  /* danger (rating "Encore") */
+  --danger-bg: #f6dcd3;
+  --danger-text: #6e1f0b;
+  --danger-num: #8a2a12;
+  /* status dots */
+  --dot-due: var(--accent-dot);
+  --dot-learning: var(--primary);
+  --dot-known: #b9c4c1;
+  --dot-new: transparent;
+  /* type */
+  --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+  --font-ui: Inter, system-ui, sans-serif;
+  --font-ar: 'Noto Naskh Arabic', 'Geeza Pro', serif;
+  /* radii */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 14px;
+  --r-xl: 16px;
+  --r-2xl: 20px;
+  --r-3xl: 24px;
+  /* layout */
+  --nav-h: 78px;
+  --gutter: 20px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --sidebar-w: 248px;
+  --content-max: 640px;
+}

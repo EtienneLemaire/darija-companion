@@ -1,0 +1,80 @@
+import type { z } from 'zod';
+import type * as s from './schemas';
+
+export type ItemType = z.infer<typeof s.itemTypeSchema>;
+export type LessonStatus = z.infer<typeof s.lessonStatusSchema>;
+export type Tense = z.infer<typeof s.tenseSchema>;
+export type Person = z.infer<typeof s.personSchema>;
+export type Direction = z.infer<typeof s.directionSchema>;
+export type CardState = z.infer<typeof s.cardStateSchema>;
+export type Rating = z.infer<typeof s.ratingSchema>;
+export type LinkKind = z.infer<typeof s.linkKindSchema>;
+export type ArabicOrigin = z.infer<typeof s.arabicOriginSchema>;
+
+export type Lesson = z.infer<typeof s.lessonSchema>;
+export type Item = z.infer<typeof s.itemSchema>;
+export type Word = z.infer<typeof s.wordSchema>;
+export type Verb = z.infer<typeof s.verbSchema>;
+export type Sentence = z.infer<typeof s.sentenceSchema>;
+export type VerbForm = z.infer<typeof s.verbFormSchema>;
+export type Variant = z.infer<typeof s.variantSchema>;
+export type Category = z.infer<typeof s.categorySchema>;
+export type ItemCategory = z.infer<typeof s.itemCategorySchema>;
+export type LessonItem = z.infer<typeof s.lessonItemSchema>;
+export type Link = z.infer<typeof s.linkSchema>;
+export type Card = z.infer<typeof s.cardSchema>;
+export type ReviewLog = z.infer<typeof s.reviewLogSchema>;
+export type ToAsk = z.infer<typeof s.toAskSchema>;
+export type Settings = z.infer<typeof s.settingsSchema>;
+export type Meta = z.infer<typeof s.metaSchema>;
+
+export type LessonInput = z.input<typeof s.lessonInputSchema>;
+export type ItemInput = z.input<typeof s.itemInputSchema>;
+export type ItemPatch = z.infer<typeof s.itemPatchSchema>;
+export type VerbFormInput = z.input<typeof s.verbFormInputSchema>;
+
+/** Item-level review status derived from its cards (library dots). */
+export type ItemStatus = 'new' | 'learning' | 'due' | 'known';
+
+export const ITEM_TYPE_LABEL: Record<ItemType, string> = {
+  word: 'Mot',
+  verb: 'Verbe',
+  sentence: 'Phrase',
+};
+
+export const ITEM_TYPE_TAG: Record<ItemType, string | null> = {
+  word: null,
+  verb: 'VERBE',
+  sentence: 'PHRASE',
+};
+
+export const LESSON_STATUS_LABEL: Record<LessonStatus, string> = {
+  in_progress: 'En cours',
+  completed: 'Terminée',
+};
+
+export const TENSE_LABEL: Record<Tense, string> = {
+  accompli: 'Accompli',
+  inaccompli: 'Inaccompli',
+};
+
+export const STATUS_LABEL: Record<ItemStatus, string> = {
+  new: 'Nouveau',
+  due: 'À réviser',
+  learning: 'En apprentissage',
+  known: 'Acquis',
+};
+
+export const DEFAULT_SETTINGS: Settings = {
+  showArabicByDefault: false,
+  dailyNewLimit: 5,
+  sessionSize: 20,
+  enableCloze: false,
+  suggestArabic: true,
+};
+
+export const DIRECTION_LABEL: Record<Direction, string> = {
+  fr_dj: 'Français → Darija',
+  dj_fr: 'Darija → Français',
+  cloze: 'Phrase à compléter',
+};

@@ -1,0 +1,48 @@
+.callout {
+  border-radius: var(--r-lg);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.accent {
+  background: var(--accent-bg);
+  color: var(--accent-text-strong);
+}
+.dashed {
+  border: 1px dashed var(--border-dashed);
+  color: var(--text-2);
+  padding: 12px 14px;
+}
+.note {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  padding: 12px 14px;
+}
+.row {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.title {
+  font-weight: 600;
+}
+.sub {
+  font-size: 13px;
+}
+.accent .sub {
+  color: var(--accent-text-2);
+}
+.dashed .sub {
+  color: var(--muted);
+}

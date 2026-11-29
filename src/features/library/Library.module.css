@@ -1,0 +1,140 @@
+.titleRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* Desktop: table + side panel */
+.desktopPage {
+  max-width: 1280px;
+}
+.desktop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+  gap: 24px;
+  align-items: start;
+}
+.listCol {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.table {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.thead,
+.tr {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) minmax(0, 1fr) 80px 24px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.thead {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background: var(--bg);
+}
+.tr {
+  background: none;
+  border-left: 0;
+  border-right: 0;
+  border-top: 0;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: var(--text);
+  min-height: 48px;
+}
+.tr:last-child {
+  border-bottom: 0;
+}
+.tr:hover,
+.trSelected {
+  background: var(--row-selected);
+}
+.trSelected {
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+.cellDj {
+  font-weight: 600;
+  color: var(--primary);
+  overflow-wrap: anywhere;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tag {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0 4px;
+}
+.cellFr {
+  font-size: 14px;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+.colAr {
+  text-align: right;
+}
+.cellAr {
+  font-size: 17px;
+}
+.missing {
+  font-size: 12px;
+  color: var(--muted);
+  border: 1px dashed var(--border-dashed);
+  border-radius: 10px;
+  padding: 1px 6px;
+}
+.cellLesson {
+  font-size: 13px;
+  color: var(--muted);
+}
+.cellDot {
+  display: flex;
+  justify-content: center;
+}
+
+.panel {
+  position: sticky;
+  top: 24px;
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  border-left: 1px solid var(--border);
+  padding-left: 24px;
+}
+.panelInner {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.panelHead {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.panelEmpty {
+  color: var(--muted);
+  font-size: 14px;
+  padding: 24px 0;
+}

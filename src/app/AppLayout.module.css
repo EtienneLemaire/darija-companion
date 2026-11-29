@@ -1,0 +1,11 @@
+.shell {
+  min-height: 100dvh;
+}
+.content {
+  min-height: 100dvh;
+}
+@media (min-width: 900px) {
+  .content {
+    margin-left: var(--sidebar-w);
+  }
+}

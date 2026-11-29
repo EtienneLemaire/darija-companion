@@ -1,0 +1,118 @@
+.titleRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Lesson detail */
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.number {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+.meta {
+  font-size: 14px;
+  color: var(--muted);
+}
+.note {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text-2);
+  white-space: pre-line;
+}
+.note b {
+  font-weight: 600;
+}
+.statusToggle {
+  align-self: center;
+}
+
+/* Sticky "Ajouter à cette leçon" bar, above the bottom nav */
+.addBar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--nav-h) + var(--safe-bottom));
+  padding: 12px var(--gutter);
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+  z-index: 15;
+}
+.addInner {
+  max-width: calc(var(--content-max) - 2 * var(--gutter));
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.addLabel {
+  font-size: 13px;
+  color: var(--muted);
+  flex: 1;
+  min-width: 0;
+}
+/* Room for the fixed bar at the end of the page. */
+.spacer {
+  height: 52px;
+  flex: none;
+}
+@media (min-width: 900px) {
+  .addBar {
+    left: var(--sidebar-w);
+    bottom: 0;
+  }
+}
+
+/* Form */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.twoCols {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 12px;
+}
+.formActions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+.danger {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.fieldBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}

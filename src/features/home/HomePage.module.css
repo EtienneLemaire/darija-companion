@@ -1,0 +1,19 @@
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.greeting {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.date {
+  font-size: 13px;
+  color: var(--muted);
+}
+.chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}

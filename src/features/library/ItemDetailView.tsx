@@ -1,0 +1,359 @@
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { cardsRepo, itemsRepo, type ItemDetail } from '../../data';
+import { lessonNumberLabel } from '../../domain/dates';
+import { TENSES } from '../../domain/schemas';
+import { ITEM_TYPE_LABEL, STATUS_LABEL, TENSE_LABEL, type Person, type Tense } from '../../domain/types';
+import { useItemCards } from '../../hooks/data';
+import { useArabicSources, useArabicSuggestion } from '../../hooks/useArabicSuggestion';
+import { suggestArabic } from '../../domain/translit/suggest';
+import { formatDueRelative } from '../../scheduler/format';
+import {
+  ArabicField,
+  ArabicSuggestion,
+  AudioPlaceholder,
+  Badge,
+  Button,
+  Callout,
+  ConjugationTable,
+  ExampleCard,
+  InfoTile,
+  RelatedChip,
+  Section,
+  Segmented,
+  StatusDot,
+  TextField,
+  VerifiedBadge,
+  useToast,
+} from '../../ui';
+import s from './ItemDetail.module.css';
+
+/**
+ * Fiche (word / verb / sentence). Shown full page on the phone and in the side panel of the
+ * desktop library.
+ */
+export function ItemDetailView({ detail }: { detail: ItemDetail }) {
+  const { item, variants, verbForms, lessons, categories, examples, usedItems, related, replyTo } = detail;
+  const toast = useToast();
+  const profVariant = variants.find((v) => v.source === 'prof');
+  const otherVariants = variants.filter((v) => v !== profVariant);
+  const isProfForm = profVariant?.darijaLatin === item.darijaLatin;
+  const arabicSources = useArabicSources(!item.darijaArabic || item.type === 'verb');
+  const suggestion = useArabicSuggestion(item.darijaArabic ? '' : item.darijaLatin, arabicSources);
+  const navigate = useNavigate();
+
+  return (
+    <>
+      <section className={s.hero}>
+        <div className={s.typeLine}>
+          <span className={s.fr}>{item.french}</span>
+          <span className={s.type}>{ITEM_TYPE_LABEL[item.type]}</span>
+        </div>
+        <div className={s.forms}>
+          <div className={item.type === 'sentence' ? s.djSentence : s.dj}>{item.darijaLatin}</div>
+          {item.darijaArabic && (
+            <div className={`ar ${item.type === 'sentence' ? s.arSentence : s.ar}`} lang="ar">
+              {item.darijaArabic}
+            </div>
+          )}
+        </div>
+        {!item.darijaArabic && suggestion && (
+          <button
+            type="button"
+            className={s.arabicSuggest}
+            onClick={() =>
+              navigate(`/element/${item.id}/modifier`, { state: { suggestedArabic: suggestion.text } })
+            }
+          >
+            + arabe · suggestion :{' '}
+            <span className="ar" lang="ar" dir="rtl">
+              {suggestion.text}
+            </span>
+          </button>
+        )}
+        <div className={s.badges}>
+          <AudioPlaceholder />
+          {isProfForm && (
+            <Badge tone="tint" large>
+              Forme du prof
+            </Badge>
+          )}
+          {item.darijaArabic && item.arabicOrigin === 'suggested' && (
+            <>
+              <Badge tone="neutral">arabe suggéré</Badge>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => void itemsRepo.confirmArabic(item.id).then(() => toast('Arabe confirmé'))}
+              >
+                Confirmer
+              </Button>
+            </>
+          )}
+          {item.type === 'sentence' && item.verified && <VerifiedBadge />}
+          {item.archivedAt && <Badge tone="neutral">Archivé</Badge>}
+        </div>
+        {!isProfForm && profVariant && (
+          <div className={s.variant}>
+            Forme du prof : <b>{profVariant.darijaLatin}</b>
+            {profVariant.darijaArabic && (
+              <>
+                {' '}
+                <span className="ar" lang="ar">
+                  {profVariant.darijaArabic}
+                </span>
+              </>
+            )}
+          </div>
+        )}
+        {otherVariants
+          .filter((v) => v.darijaLatin !== item.darijaLatin)
+          .map((v) => (
+            <div key={v.id} className={s.variant}>
+              Variante : <b>{v.darijaLatin}</b> — {v.source}
+              {v.notes ? ` · ${v.notes}` : ''}
+            </div>
+          ))}
+      </section>
+
+      {item.archivedAt && (
+        <Callout
+          tone="note"
+          row
+          actions={
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => void itemsRepo.unarchive(item.id).then(() => toast('Désarchivé'))}
+            >
+              Désarchiver
+            </Button>
+          }
+        >
+          Archivé : absent des listes et des révisions. Ses cartes sont conservées.
+        </Callout>
+      )}
+
+      {item.type === 'verb' && <Conjugation verbId={item.id} forms={verbForms} sources={arabicSources} />}
+
+      {item.notes && (
+        <Section title={item.type === 'sentence' ? 'Contexte' : 'Note du prof'} small>
+          <div className={s.note}>{item.notes}</div>
+        </Section>
+      )}
+
+      {replyTo && (
+        <Section title="Réponse possible" small>
+          <ExampleCard
+            to={`/element/${replyTo.id}`}
+            darija={replyTo.darijaLatin}
+            arabic={replyTo.darijaArabic}
+            french={replyTo.french}
+            verified={replyTo.type === 'sentence' && replyTo.verified}
+          />
+        </Section>
+      )}
+
+      {item.type === 'sentence' && usedItems.length > 0 && (
+        <Section title="Mots et verbes utilisés" small>
+          <div className={s.chips}>
+            {usedItems.map((r) => (
+              <RelatedChip key={r.id} to={`/element/${r.id}`} darija={r.darijaLatin} french={r.french} />
+            ))}
+          </div>
+        </Section>
+      )}
+
+      {examples.length > 0 && (
+        <Section title={examples.length > 1 ? 'Exemples' : 'Exemple'} small>
+          {examples.map((e) => (
+            <ExampleCard
+              key={e.id}
+              to={`/element/${e.id}`}
+              darija={e.darijaLatin}
+              arabic={e.darijaArabic}
+              french={e.french}
+              verified={e.type === 'sentence' && e.verified}
+            />
+          ))}
+        </Section>
+      )}
+
+      {(related.length > 0 || (item.type !== 'sentence' && usedItems.length > 0)) && (
+        <Section title="Liés" small>
+          <div className={s.chips}>
+            {[...(item.type !== 'sentence' ? usedItems : []), ...related].map((r) => (
+              <RelatedChip key={r.id} to={`/element/${r.id}`} darija={r.darijaLatin} french={r.french} />
+            ))}
+          </div>
+        </Section>
+      )}
+
+      <section className={s.tiles}>
+        <InfoTile label="Source">
+          {lessons.length
+            ? lessons.map((l, i) => (
+                <span key={l.id}>
+                  {i > 0 && ', '}
+                  <Link to={`/lecons/${l.id}`}>
+                    Leçon {lessonNumberLabel(l.number)} · {l.title}
+                  </Link>
+                </span>
+              ))
+            : '—'}
+        </InfoTile>
+        <InfoTile label="Thème">
+          {categories.length ? categories.map((c) => c.name).join(', ') : '—'}
+        </InfoTile>
+      </section>
+
+      <ReviewStatus itemId={item.id} />
+    </>
+  );
+}
+
+function ReviewStatus({ itemId }: { itemId: string }) {
+  const data = useItemCards(itemId);
+  const toast = useToast();
+  if (!data) return null;
+  const { cards, status, reviews } = data;
+  const now = Date.now();
+  const scheduled = cards.filter((c) => c.state !== 'new' && c.direction !== 'cloze');
+  const nextDue = scheduled.length ? Math.min(...scheduled.map((c) => c.due)) : undefined;
+  const text =
+    status === 'new'
+      ? 'Pas encore révisé.'
+      : [
+          `${reviews} révision${reviews > 1 ? 's' : ''}`,
+          nextDue !== undefined && status !== 'due' ? `prochaine ${formatDueRelative(nextDue, now)}` : null,
+        ]
+          .filter(Boolean)
+          .join(' · ');
+
+  return (
+    <Callout
+      tone="accent"
+      row
+      actions={
+        status !== 'new' ? (
+          <Button
+            variant="accentOutline"
+            size="sm"
+            onClick={() => {
+              if (
+                !window.confirm(
+                  'Réinitialiser la révision de cet élément ? Il repartira comme nouveau (l’historique est gardé).',
+                )
+              )
+                return;
+              void cardsRepo.reset(itemId).then(() => toast('Révision réinitialisée'));
+            }}
+          >
+            Réinitialiser
+          </Button>
+        ) : undefined
+      }
+    >
+      <div className={s.statusTitle}>
+        <StatusDot status={status} />
+        {STATUS_LABEL[status]}
+      </div>
+      <div>{text}</div>
+    </Callout>
+  );
+}
+
+/** Segmented Accompli / Inaccompli + table; "+" on a missing person adds it inline. */
+function Conjugation({
+  verbId,
+  forms,
+  sources,
+}: {
+  verbId: string;
+  forms: ItemDetail['verbForms'];
+  sources: ReturnType<typeof useArabicSources>;
+}) {
+  const [tense, setTense] = useState<Tense>(() =>
+    forms.some((f) => f.tense === 'inaccompli') || !forms.length ? 'inaccompli' : 'accompli',
+  );
+  const [adding, setAdding] = useState<Person | null>(null);
+  const [latin, setLatin] = useState('');
+  const [arabic, setArabic] = useState('');
+  const [suggested, setSuggested] = useState<string | undefined>();
+  const toast = useToast();
+  const formSuggestion =
+    adding && sources && latin.trim() && !arabic.trim() ? suggestArabic(latin, sources) : null;
+
+  const save = async () => {
+    if (!adding || !latin.trim()) return;
+    await itemsRepo.setVerbForm(verbId, {
+      tense,
+      person: adding,
+      darijaLatin: latin,
+      darijaArabic: arabic,
+      arabicOrigin: suggested && arabic.trim() === suggested.trim() ? 'suggested' : undefined,
+    });
+    toast(`Ajouté : ${latin.trim()}`);
+    setAdding(null);
+    setLatin('');
+    setArabic('');
+    setSuggested(undefined);
+  };
+
+  return (
+    <Section title="Conjugaison" small>
+      <Segmented<Tense>
+        variant="sunken"
+        label="Temps"
+        value={tense}
+        onChange={(t) => {
+          setTense(t);
+          setAdding(null);
+        }}
+        options={TENSES.map((t) => ({ value: t, label: TENSE_LABEL[t] }))}
+      />
+      <ConjugationTable forms={forms.filter((f) => f.tense === tense)} onAdd={(p) => setAdding(p)} />
+      {adding && (
+        <form
+          className={s.inlineForm}
+          onSubmit={(e) => {
+            e.preventDefault();
+            void save();
+          }}
+        >
+          <div className={s.inlineTitle}>
+            {TENSE_LABEL[tense]} · {adding}
+          </div>
+          <TextField
+            label="Forme (lettres latines)"
+            latinDarija
+            compact
+            autoFocus
+            value={latin}
+            onChange={setLatin}
+          />
+          {formSuggestion && (
+            <ArabicSuggestion
+              compact
+              suggestion={formSuggestion}
+              onApply={(a) => {
+                setArabic(a);
+                setSuggested(a);
+              }}
+            />
+          )}
+          <ArabicField label="Écriture arabe (facultatif)" compact value={arabic} onChange={setArabic} />
+          <div className={s.inlineActions}>
+            <Button type="submit" size="sm" disabled={!latin.trim()}>
+              Ajouter
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setAdding(null)}>
+              Annuler
+            </Button>
+          </div>
+        </form>
+      )}
+      <div className={s.hint}>Seules les formes vues en cours sont affichées. « + » pour en ajouter une.</div>
+    </Section>
+  );
+}

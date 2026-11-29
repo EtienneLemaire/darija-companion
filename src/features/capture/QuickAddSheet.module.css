@@ -1,0 +1,149 @@
+.lessonRow {
+  display: flex;
+  margin-bottom: -4px;
+}
+.chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.restored {
+  font-size: 13px;
+  color: var(--muted);
+}
+.restored button {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.dupLead {
+  font-weight: 600;
+}
+.dupMore {
+  color: var(--accent-text-2);
+}
+
+.details {
+  border-top: 1px solid var(--border);
+  padding-top: 4px;
+}
+.detailsToggle {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: 600 15px var(--font-ui);
+  color: var(--text);
+  text-align: left;
+}
+.detailsHint {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  text-align: right;
+}
+.detailsBody {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-bottom: 8px;
+}
+
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.none {
+  font-size: 13px;
+  color: var(--muted);
+  align-self: center;
+}
+
+.forms {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  overflow: hidden;
+}
+.formRowWrap {
+  border-bottom: 1px solid var(--border-subtle);
+}
+.formRowWrap:last-child {
+  border-bottom: 0;
+}
+.formRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px 0 14px;
+  min-height: 48px;
+}
+.formSuggestion {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 10px 8px 14px;
+}
+.person {
+  width: 58px;
+  flex: none;
+  font-size: 13px;
+  color: var(--muted);
+}
+.formInput {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  background: var(--bg);
+  padding: 0 10px;
+  font: 600 15px var(--font-ui);
+  color: var(--text);
+  outline: none;
+}
+.formInput::placeholder {
+  font-weight: 400;
+  font-style: italic;
+  color: var(--muted);
+}
+.formInput:focus {
+  border-color: var(--primary);
+  background: var(--surface);
+}
+.formAr {
+  font-family: var(--font-ar);
+  font-size: 17px;
+  font-weight: 400;
+  text-align: right;
+  max-width: 40%;
+}
+
+.newTheme {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.newTheme > :first-child {
+  flex: 1;
+}
+
+.requiredHint {
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+}

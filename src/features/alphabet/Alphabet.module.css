@@ -1,0 +1,356 @@
+/* ---------- Grid page ---------- */
+.gridCol {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.switch {
+  margin-top: 4px;
+}
+@media (min-width: 900px) {
+  .gridCol {
+    gap: 12px;
+  }
+  .switch {
+    max-width: 420px;
+  }
+}
+
+.hint {
+  min-height: 36px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--muted);
+}
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.swatch {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  border-radius: 3px;
+}
+.swatchSame {
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-input);
+}
+.swatchDots {
+  border: 2px solid var(--primary);
+}
+
+.letters {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sectionHead {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 12px;
+}
+.sectionTitle {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.sectionNote {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+/* Right to left: alif top right. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  direction: rtl;
+}
+@media (min-width: 600px) {
+  .grid {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+}
+
+.tile {
+  height: 76px;
+  min-width: 0;
+  padding: 0;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-ui);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.tile:hover {
+  background: var(--row-selected);
+}
+.tileSame {
+  background: var(--surface-sunken);
+}
+.tileDots {
+  border: 2px solid var(--primary);
+}
+.tileOn,
+.tileOn:hover {
+  background: var(--primary-tint);
+  border: 2px solid var(--primary);
+}
+.tileGlyph {
+  display: block;
+  height: 48px;
+  font-size: 30px;
+  line-height: 48px;
+  white-space: nowrap;
+}
+.tileLabel {
+  direction: ltr;
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  color: var(--muted);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 2px;
+}
+.tileLabel strong {
+  font-weight: 600;
+  color: var(--primary);
+}
+@media (min-width: 900px) {
+  .tile {
+    height: 84px;
+  }
+  .tileGlyph {
+    height: 52px;
+    font-size: 32px;
+    line-height: 52px;
+  }
+}
+
+/* Desktop: grid + panel */
+.desktopPage {
+  max-width: 1280px;
+}
+.desktop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 440px);
+  gap: 24px;
+  align-items: start;
+}
+.panel {
+  position: sticky;
+  top: 24px;
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-3xl);
+}
+
+/* ---------- Letter fiche ---------- */
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.familyBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.family {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  direction: rtl;
+}
+.familyChip {
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 20px;
+}
+.familyChip span {
+  font-size: 20px;
+  line-height: 28px;
+}
+.small {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
+}
+
+.hero {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.heroGlyph {
+  width: 88px;
+  height: 88px;
+  flex: none;
+  border-radius: var(--r-xl);
+  background: var(--primary-tint);
+  color: var(--primary-strong);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 52px;
+  line-height: 80px;
+  white-space: nowrap;
+}
+.heroText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.heroNames {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 10px;
+}
+.heroName {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.heroNameAr {
+  font-size: 18px;
+  line-height: 28px;
+  color: var(--muted);
+}
+.writes {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 24px;
+  color: var(--muted);
+}
+.writes strong {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--primary);
+}
+.sound {
+  font-size: 14px;
+  line-height: 20px;
+}
+.note {
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-2);
+}
+/* The sheet sits on --bg, the desktop panel on white: the note takes the other one. */
+.panel .note {
+  background: var(--bg);
+}
+
+.forms {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rule {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.blockHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+}
+
+.hl {
+  color: var(--primary);
+  background: var(--primary-tint-2);
+  border-radius: 3px;
+}
+
+.empty {
+  padding: 14px;
+  border: 1px dashed var(--border-dashed);
+  border-radius: var(--r-xl);
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+/* Hamza seats */
+.seat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.seat:last-child {
+  border-bottom: 0;
+}
+.seatChar {
+  width: 36px;
+  flex: none;
+  text-align: center;
+  font-size: 30px;
+  line-height: 48px;
+  color: var(--primary);
+}
+.seatMain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.seatTitle {
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--primary);
+}
+.seatEx {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex: none;
+}
+.seatEx :global(.ar) {
+  font-size: 20px;
+  line-height: 32px;
+}

@@ -1,0 +1,103 @@
+import { expect, test } from '@playwright/test';
+
+// Visual check against the Claude Design screens: loads the dev sample data and screenshots
+// each designed screen (written to test-results/screens/). Run with: npx playwright test screens
+test('screenshots of the designed screens with sample data', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/reglages');
+  await page.getByRole('button', { name: "Charger les données d'exemple" }).click();
+  await expect(page.getByText('Données d’exemple chargées')).toBeVisible();
+
+  const shot = async (name: string) => {
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: `test-results/screens/${name}.png`, fullPage: true });
+  };
+
+  await page.goto('/');
+  await expect(page.getByText('Ahlan.')).toBeVisible();
+  await shot('01-accueil');
+
+  await page.goto('/lecons');
+  await shot('02-lecons');
+  await page.getByRole('link', { name: /Au marché/ }).click();
+  await expect(page.getByText('LEÇON 08')).toBeVisible();
+  await shot('03-lecon');
+
+  await page.getByRole('button', { name: '+ Mot' }).click();
+  await page.getByLabel('Sens en français').fill("l'argent");
+  await page.getByLabel('Darija (lettres latines)').fill('flous');
+  await page.getByRole('button', { name: /Ajouter des détails/ }).click();
+  await expect(page.getByText('Déjà dans ta bibliothèque')).toBeVisible();
+  await shot('04-ajout-rapide');
+  await page.getByRole('button', { name: 'Fermer' }).click();
+
+  await page.goto('/bibliotheque');
+  await shot('05-bibliotheque');
+
+  await page.getByLabel('Rechercher').fill('lflous');
+  await page
+    .getByRole('link', { name: /l-flous/ })
+    .first()
+    .click();
+  await shot('06-fiche-mot');
+
+  await page.goto('/bibliotheque');
+  await page.getByRole('tab', { name: /Verbes/ }).click();
+  await page.getByRole('link', { name: /bgha/ }).click();
+  await shot('07-fiche-verbe');
+
+  await page.goto('/pratiquer');
+  await page.getByRole('link', { name: 'Au café' }).click();
+  await shot('08-situation');
+
+  await page.goto('/revision');
+  await expect(page.getByText('1 / 5')).toBeVisible();
+  await shot('11-revision-question');
+  await page.getByRole('button', { name: 'Afficher la réponse' }).click();
+  await expect(page.getByRole('button', { name: /^Bien/ })).toBeVisible();
+  await shot('12-revision-reponse');
+  for (let i = 0; i < 5; i++) {
+    if (i > 0) await page.getByRole('button', { name: 'Afficher la réponse' }).click();
+    await page.getByRole('button', { name: i === 0 ? /^Difficile/ : /^Bien/ }).click();
+  }
+  await expect(page.getByRole('heading', { name: 'Séance terminée' })).toBeVisible();
+  await shot('13-fin-de-seance');
+  await page.getByRole('button', { name: 'Terminer' }).click();
+
+  await page.goto('/bibliotheque');
+  await page.getByLabel('Rechercher').fill('ghali');
+  await page.getByRole('link', { name: /ghali/ }).first().click();
+  await page.getByRole('link', { name: 'Modifier' }).click();
+  await shot('14-modifier');
+
+  await page.goto('/pratiquer');
+  await shot('15-pratiquer');
+  await page.goto('/pratiquer/constructeur');
+  await page.getByRole('button', { name: 'le thé' }).click();
+  await page.getByRole('button', { name: 'Voir les exemples enregistrés' }).click();
+  await shot('16-constructeur');
+
+  await page.goto('/reglages');
+  await shot('17-reglages');
+
+  await page.goto('/pratiquer/alphabet');
+  await shot('19-alphabet');
+  await page.getByRole('radio', { name: 'Milieu' }).click();
+  await shot('20-alphabet-milieu');
+  await page.goto('/pratiquer/alphabet?lettre=ayn');
+  await expect(page.getByRole('dialog', { name: 'ʿayn' })).toBeVisible();
+  await page.waitForTimeout(400); // let the sheet finish rising
+  await page.screenshot({ path: 'test-results/screens/21-alphabet-fiche.png' });
+
+  await page.goto('/dev/ui');
+  await shot('09-galerie');
+
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await page.goto('/lecons');
+  await shot('10-bureau');
+  await page.goto('/bibliotheque');
+  await page.getByRole('row', { name: /ghali/ }).click();
+  await shot('18-bibliotheque-bureau');
+  await page.goto('/pratiquer/alphabet');
+  await shot('22-alphabet-bureau');
+});
