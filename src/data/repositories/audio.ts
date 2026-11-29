@@ -2,7 +2,21 @@ import Dexie from 'dexie';
 import { db } from '../db';
 import { newId } from '../../domain/ids';
 import { audioInputSchema, MAX_AUDIO_BYTES } from '../../domain/schemas';
-import type { AudioClip, AudioInput } from '../../domain/types';
+import type { AudioClip, AudioInput, ItemType } from '../../domain/types';
+import { lessonsRepo } from './lessons';
+
+/** An item the pronunciation game can use (PRONUNCIATION_PLAN.md §5). Never carries the audio. */
+export interface PronunciationItem {
+  id: string;
+  type: ItemType;
+  darijaLatin: string;
+  darijaArabic?: string;
+  french: string;
+  /** Verbs: the muḍāriʿ (inaccompli / howa), shown as `kteb / ykteb`. */
+  mudari?: string;
+  updatedAt: number;
+  lessonIds: string[];
+}
 
 /**
  * Write (or replace) an item's recording. Call inside a transaction that covers `audioClips`.
@@ -77,5 +91,37 @@ export const audioRepo = {
 
   count(): Promise<number> {
     return db.audioClips.count();
+  },
+
+  /** Non-archived items with a recording, and the latest lesson (pronunciation game pool). */
+  async practicePool(): Promise<{ items: PronunciationItem[]; latestLessonId?: string }> {
+    const ids = [...(await this.itemIdsWithAudio())];
+    const [items, links, forms, latest] = await Promise.all([
+      db.items.bulkGet(ids),
+      db.lessonItems.where('itemId').anyOf(ids).toArray(),
+      db.verbForms.where('verbId').anyOf(ids).toArray(),
+      lessonsRepo.latest(),
+    ]);
+    const lessonsOf = new Map<string, string[]>();
+    for (const l of links) lessonsOf.set(l.itemId, [...(lessonsOf.get(l.itemId) ?? []), l.lessonId]);
+    const mudari = new Map(
+      forms.filter((f) => f.tense === 'inaccompli' && f.person === 'howa').map((f) => [f.verbId, f.darijaLatin]),
+    );
+    return {
+      items: items
+        .filter((i): i is NonNullable<typeof i> => !!i && i.archivedAt === undefined)
+        .map((i) => ({
+          id: i.id,
+          type: i.type,
+          darijaLatin: i.darijaLatin,
+          darijaArabic: i.darijaArabic,
+          french: i.french,
+          ...(i.type === 'verb' && mudari.get(i.id) ? { mudari: mudari.get(i.id) } : {}),
+          updatedAt: i.updatedAt,
+          lessonIds: lessonsOf.get(i.id) ?? [],
+        }))
+        .sort((a, b) => a.darijaLatin.localeCompare(b.darijaLatin)),
+      latestLessonId: latest?.id,
+    };
   },
 };

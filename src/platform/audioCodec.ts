@@ -27,15 +27,51 @@ export interface ProcessedTake {
 
 export type ProcessResult = { ok: true; take: ProcessedTake } | { ok: false; reason: 'silent' };
 
-async function decode(data: ArrayBuffer): Promise<Float32Array> {
+/** Decode to mono at `rate` (decodeAudioData resamples to the context's rate). */
+async function decode(data: ArrayBuffer, rate = RATE): Promise<Float32Array> {
   const Ctx =
     window.OfflineAudioContext ??
     (window as unknown as { webkitOfflineAudioContext?: typeof OfflineAudioContext }).webkitOfflineAudioContext;
-  const ctx = new Ctx(1, 1, RATE);
+  const ctx = new Ctx(1, 1, rate);
   // decodeAudioData detaches its input: give it a copy.
   const buffer = await ctx.decodeAudioData(data.slice(0));
   const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i));
   return toMono(channels);
+}
+
+const ANALYSIS_RATE = 16000;
+
+/** 48 kHz → 16 kHz: 7-tap low-pass, keep every third sample. */
+function decimateBy3(x: Float32Array): Float32Array {
+  const taps = [0.03, 0.12, 0.2, 0.3, 0.2, 0.12, 0.03];
+  const out = new Float32Array(Math.floor(x.length / 3));
+  for (let o = 0; o < out.length; o++) {
+    let s = 0;
+    for (let k = 0; k < taps.length; k++) s += taps[k] * (x[o * 3 + k - 3] ?? 0);
+    out[o] = s;
+  }
+  return out;
+}
+
+/**
+ * A clip or a take as mono 16 kHz samples for the pronunciation analysis (PRONUNCIATION_PLAN.md
+ * §4.1). Fallback clips play their kept part only, so the trim offsets are honoured here too.
+ */
+export async function decodeForAnalysis(clip: {
+  data: ArrayBuffer;
+  trimStartMs?: number;
+  trimEndMs?: number;
+}): Promise<Float32Array> {
+  let samples: Float32Array;
+  try {
+    samples = await decode(clip.data, ANALYSIS_RATE);
+  } catch {
+    // Some WebViews refuse a 16 kHz context: decode at 48 kHz and downsample (§11).
+    samples = decimateBy3(await decode(clip.data, RATE));
+  }
+  if (clip.trimStartMs === undefined) return samples;
+  const at = (ms: number) => Math.max(0, Math.min(samples.length, Math.round((ms / 1000) * ANALYSIS_RATE)));
+  return samples.slice(at(clip.trimStartMs), clip.trimEndMs !== undefined ? at(clip.trimEndMs) : samples.length);
 }
 
 async function canEncode(): Promise<boolean> {

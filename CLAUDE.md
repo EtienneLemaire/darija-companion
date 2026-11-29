@@ -43,7 +43,15 @@ Layers, with dependencies pointing down:
 - `src/scheduler` — `Scheduler` interface + ts-fsrs adapter. It is the only module that imports `ts-fsrs`.
 - `src/platform` — Capacitor adapters (Android back button, status bar, share/file) and audio: `recorder.ts` (the
   only code touching `getUserMedia` / `MediaRecorder`), `audioCodec.ts` (decode → trim → Opus 24 kbps via WebCodecs,
-  lazily imported), `player.ts` (one shared player app-wide).
+  lazily imported), `player.ts` (one shared player app-wide). The recorder also has a session mode
+  (`open()` / `close()`: one stream for many takes) and a dev-only scripted fake (`window.__darijaFakeRecorder`)
+  for e2e.
+- Pronunciation game ([PRONUNCIATION_PLAN.md](PRONUNCIATION_PLAN.md)): pure analysis in `src/domain/audio/analysis`
+  (16 kHz: FFT/MFCC/YIN features, syllable nuclei, DTW, `compare.ts`; every constant and check level in
+  `thresholds.ts`, still the plan's uncalibrated starting values), run in `src/platform/analysisWorker.ts`; game
+  logic in `src/domain/pronunciation` (spelling hints, session reducer, picker, French messages). History in
+  `localStorage` only. Calibration: `/dev/prononciation` → WAVs in git-ignored `fixtures-local/pronunciation/`,
+  reported by `tests/unit/pronunciation-calibration.test.ts`.
 
 Rules enforced or relied on:
 - ESLint `no-restricted-imports` forbids importing `dexie` or `data/db` outside `src/data/**` and `tests/**`.

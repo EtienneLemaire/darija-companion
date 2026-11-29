@@ -118,9 +118,12 @@ learning rules behind it:
 - **Active recall before listening.** On a card whose answer is the Darija (`fr_dj`, `cloze`), the recording
   is only available after the reveal, otherwise it gives the answer away. On a card whose prompt is the Darija
   (`dj_fr`), it may play with the prompt. Flow: say it → reveal → listen → self-rate.
-- **Nothing listens to the learner.** No speech recognition, no pronunciation score, no automatic rating. A
-  later "record myself and compare" mode is fine as long as it only plays both takes and is never stored or
-  exported.
+- **Listening to the learner is limited to what's measurable.** The *Prononciation* mode compares the
+  learner's take with the teacher's clip for rhythm, consonant length and syllable count only, by signal
+  processing (no speech recognition, no model). It gives hints and a game score; it never rates a card,
+  never touches the schedule, and self-rating on cards stays with the learner. It says plainly that it
+  doesn't judge the sounds themselves, and a check only blocks a round if it passed calibration on real
+  recordings. Learner takes stay in memory: never stored, never exported.
 - **Don't cut sounds.** Automatic trimming keeps generous margins: Darija endings are often quiet (final `h`,
   `7`, `3`, unreleased stops), and a clipped ending teaches a wrong form.
 - **Shared recordings are someone's voice.** A notebook shared with other learners carries the teacher's voice;

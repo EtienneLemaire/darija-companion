@@ -1,9 +1,13 @@
-import { useOpenQuestions, useSituationSummaries } from '../../hooks/data';
-import { Icon, ItemRow, ListGroup, Page, PageTitle, Section } from '../../ui';
+import { useOpenQuestions, usePronunciationPool, useSituationSummaries } from '../../hooks/data';
+import { isRecordingSupported } from '../../platform/recorder';
+import { FeatureRow, Icon, ItemRow, ListGroup, Page, PageTitle, Section } from '../../ui';
 import { ReviewHero } from '../home/ReviewHero';
 import s from './Practice.module.css';
 
-/** Practise hub: daily review, situations, sentence builder, questions for the next lesson, alphabet. */
+/**
+ * Practise hub: daily review, situations, sentence builder, questions for the next lesson,
+ * pronunciation, alphabet.
+ */
 export function PracticePage() {
   const situations = useSituationSummaries();
   const questions = useOpenQuestions();
@@ -68,6 +72,10 @@ export function PracticePage() {
         </ListGroup>
       </Section>
 
+      <Section title="Prononciation">
+        <PronunciationEntry />
+      </Section>
+
       <Section title="Écriture">
         <ListGroup>
           <ItemRow
@@ -79,5 +87,30 @@ export function PracticePage() {
         </ListGroup>
       </Section>
     </Page>
+  );
+}
+
+/** PRONUNCIATION_PLAN.md §2: always shown; disabled without a recording or a microphone. */
+function PronunciationEntry() {
+  const pool = usePronunciationPool();
+  const n = pool?.items.length;
+  const mic = isRecordingSupported();
+  const subtitle = !mic
+    ? 'Micro indisponible sur cet appareil.'
+    : n === undefined
+      ? undefined
+      : n === 0
+        ? 'Fais enregistrer des mots par ton prof pour commencer.'
+        : n === 1
+          ? '1 élément enregistré par ton prof'
+          : `${n} mots et phrases enregistrés par ton prof`;
+  return (
+    <FeatureRow
+      to="/pratiquer/prononciation"
+      icon={mic ? 'wave' : 'micOff'}
+      title="Écoute et répète"
+      subtitle={subtitle}
+      disabled={!mic || n === 0}
+    />
   );
 }

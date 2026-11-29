@@ -534,6 +534,9 @@ function DevTools() {
         <LinkButton to="/dev/ui" variant="secondary" size="sm" block>
           Galerie des composants
         </LinkButton>
+        <LinkButton to="/dev/prononciation" variant="secondary" size="sm" block>
+          Labo prononciation (calibrage)
+        </LinkButton>
         <Button
           variant="secondary"
           size="sm"

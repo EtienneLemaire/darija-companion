@@ -24,9 +24,19 @@ export {
   WeekDots,
   AudioButton,
   EmptyState,
+  FeatureRow,
 } from './Cards';
 export { AudioRecorderField, type RecorderViewState } from './AudioRecorderField';
 export { ConjugationTable, conjugationRows } from './ConjugationTable';
 export { ProgressBar, ReviewCard, RatingBar } from './Review';
+export {
+  TakeStrips,
+  AttemptDots,
+  SeriesProgress,
+  type StripBar,
+  type StripMark,
+  type StripLegend,
+  type AttemptDot,
+} from './TakeStrips';
 export { ToastProvider, useToast } from './Toast';
 export { cx } from './cx';

@@ -282,3 +282,62 @@ a.example:hover {
 .emptyAction {
   margin-top: 8px;
 }
+
+/* Practice mode card (Pratiquer › Prononciation) */
+.feature {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  min-height: 76px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  text-decoration: none;
+  color: var(--text);
+}
+a.feature:hover {
+  color: var(--text);
+  background: var(--row-selected);
+}
+.featureIcon {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border-radius: var(--r-md);
+  background: var(--primary-tint);
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.featureMain {
+  flex-grow: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.featureTitle {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.featureSub {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+.featureDisabled {
+  background: transparent;
+  border-style: dashed;
+  border-color: var(--border-dashed);
+}
+.featureDisabled .featureIcon {
+  background: transparent;
+  border: 1px dashed var(--border-dashed);
+  color: var(--muted);
+}
+.featureDisabled .featureTitle {
+  color: var(--muted);
+}

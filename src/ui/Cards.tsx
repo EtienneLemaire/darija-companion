@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Badge, VerifiedBadge } from './Chip';
 import s from './Cards.module.css';
 import { cx } from './cx';
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
 import { formatDuration } from '../domain/audio/format';
 
 export function LessonCard({
@@ -202,5 +202,47 @@ export function EmptyState({
       {children && <div className={s.emptyText}>{children}</div>}
       {action && <div className={s.emptyAction}>{action}</div>}
     </div>
+  );
+}
+
+/**
+ * A practice mode on its own card (Pratiquer › Prononciation): icon tile, title, subtitle, chevron.
+ * Disabled: dashed and not a link, so the learner still sees the mode exists.
+ */
+export function FeatureRow({
+  to,
+  icon,
+  title,
+  subtitle,
+  disabled,
+}: {
+  to: string;
+  icon: IconName;
+  title: string;
+  subtitle?: ReactNode;
+  disabled?: boolean;
+}) {
+  const body = (
+    <>
+      <span className={s.featureIcon}>
+        <Icon name={icon} size={24} />
+      </span>
+      <span className={s.featureMain}>
+        <span className={s.featureTitle}>{title}</span>
+        {subtitle && <span className={s.featureSub}>{subtitle}</span>}
+      </span>
+      {!disabled && <Icon name="chevronRight" size={20} className={s.chev} />}
+    </>
+  );
+  if (disabled)
+    return (
+      <div className={cx(s.feature, s.featureDisabled)} aria-disabled="true">
+        {body}
+      </div>
+    );
+  return (
+    <Link to={to} className={s.feature}>
+      {body}
+    </Link>
   );
 }

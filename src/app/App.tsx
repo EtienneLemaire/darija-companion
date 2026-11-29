@@ -1,6 +1,7 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { QuickAddProvider } from '../features/capture/QuickAddContext';
 import { AlphabetPage } from '../features/alphabet/AlphabetPage';
+import { PronunciationLab } from '../features/dev/PronunciationLab';
 import { UiGallery } from '../features/dev/UiGallery';
 import { DictionaryPage } from '../features/dictionary/DictionaryPage';
 import { HomePage } from '../features/home/HomePage';
@@ -15,6 +16,7 @@ import { PracticePage } from '../features/practice/PracticePage';
 import { SentenceBuilderPage } from '../features/practice/SentenceBuilderPage';
 import { SituationPage } from '../features/practice/SituationPage';
 import { ToAskPage } from '../features/practice/ToAskPage';
+import { PronunciationPage } from '../features/pronunciation/PronunciationPage';
 import { ReviewPage } from '../features/review/ReviewPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { ToastProvider } from '../ui';
@@ -30,6 +32,7 @@ export function App() {
           <Routes>
             <Route element={<FocusLayout />}>
               <Route path="revision" element={<ReviewPage />} />
+              <Route path="pratiquer/prononciation" element={<PronunciationPage />} />
             </Route>
             <Route element={<AppLayout />}>
               <Route index element={<HomePage />} />
@@ -49,6 +52,7 @@ export function App() {
               <Route path="dictionnaire" element={<DictionaryPage />} />
               <Route path="reglages" element={<SettingsPage />} />
               <Route path="dev/ui" element={<UiGallery />} />
+              <Route path="dev/prononciation" element={<PronunciationLab />} />
               <Route path="*" element={<NotFound />} />
             </Route>
           </Routes>

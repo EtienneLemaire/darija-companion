@@ -22,7 +22,15 @@ export class RecorderError extends Error {
   }
 }
 
+export type MicProcessing = 'default' | 'raw';
+
 export interface Recorder {
+  /**
+   * Session mode (PRONUNCIATION_PLAN.md §5): open the mic once for many takes. While open,
+   * `start()` reuses the stream and `stop()` / `cancel()` don't release it; `close()` does.
+   */
+  open(opts?: { processing?: MicProcessing }): Promise<void>;
+  close(): void;
   /** Resolves once the mic is open. Rejects with RecorderError('denied' | 'unavailable'). */
   start(opts?: { onLevel?: (rms: number) => void }): Promise<void>;
   stop(): Promise<Recording>;
@@ -31,7 +39,18 @@ export interface Recorder {
 
 const PREFERRED_MIME = 'audio/webm;codecs=opus';
 
+/** Dev-only scripted fake for e2e (§7): `window.__darijaFakeRecorder = { takes: [base64 WAV…] }`. */
+interface FakeScript {
+  takes: string[];
+}
+
+function fakeScript(): FakeScript | undefined {
+  if (!import.meta.env.DEV || typeof window === 'undefined') return undefined;
+  return (window as unknown as { __darijaFakeRecorder?: FakeScript }).__darijaFakeRecorder;
+}
+
 export function isRecordingSupported(): boolean {
+  if (fakeScript()) return true;
   return (
     typeof navigator !== 'undefined' &&
     !!navigator.mediaDevices?.getUserMedia &&
@@ -40,38 +59,67 @@ export function isRecordingSupported(): boolean {
   );
 }
 
+async function openStream(processing: MicProcessing): Promise<MediaStream> {
+  if (!isRecordingSupported())
+    throw new RecorderError('unavailable', 'Enregistrement non disponible sur cet appareil.');
+  // 'raw': no auto gain and no noise suppression, which flatten the dips between syllables.
+  const raw = processing === 'raw';
+  try {
+    return await navigator.mediaDevices.getUserMedia({
+      audio: { channelCount: 1, echoCancellation: false, noiseSuppression: !raw, autoGainControl: !raw },
+    });
+  } catch (e) {
+    const name = e instanceof DOMException ? e.name : '';
+    if (name === 'NotAllowedError' || name === 'SecurityError') throw new RecorderError('denied', 'Micro refusé.');
+    throw new RecorderError('unavailable', 'Micro indisponible.');
+  }
+}
+
 export function createRecorder(): Recorder {
+  const fake = fakeScript();
+  if (fake) return createFakeRecorder(fake);
+
   let stream: MediaStream | null = null;
+  /** Session stream (open / close): kept across takes. */
+  let session: MediaStream | null = null;
   let recorder: MediaRecorder | null = null;
   let chunks: Blob[] = [];
   let startedAt = 0;
   let ctx: AudioContext | null = null;
   let raf = 0;
 
+  const stopTracks = (s: MediaStream | null) => s?.getTracks().forEach((t) => t.stop());
+
   const release = () => {
     cancelAnimationFrame(raf);
     raf = 0;
-    // Stop the tracks, otherwise Android keeps showing the mic-in-use indicator.
-    stream?.getTracks().forEach((t) => t.stop());
+    // Stop the tracks, otherwise Android keeps showing the mic-in-use indicator (not in session mode).
+    if (stream !== session) stopTracks(stream);
     stream = null;
     void ctx?.close().catch(() => undefined);
     ctx = null;
   };
 
   return {
-    async start(opts = {}) {
-      if (!isRecordingSupported())
-        throw new RecorderError('unavailable', 'Enregistrement non disponible sur cet appareil.');
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          audio: { channelCount: 1, echoCancellation: false, noiseSuppression: true, autoGainControl: true },
-        });
-      } catch (e) {
-        const name = e instanceof DOMException ? e.name : '';
-        if (name === 'NotAllowedError' || name === 'SecurityError')
-          throw new RecorderError('denied', 'Micro refusé.');
-        throw new RecorderError('unavailable', 'Micro indisponible.');
+    async open(opts = {}) {
+      if (session) return;
+      session = await openStream(opts.processing ?? 'default');
+    },
+
+    close() {
+      if (recorder && recorder.state !== 'inactive') {
+        recorder.onstop = null;
+        recorder.stop();
       }
+      recorder = null;
+      chunks = [];
+      release();
+      stopTracks(session);
+      session = null;
+    },
+
+    async start(opts = {}) {
+      stream = session ?? (await openStream('default'));
       const mimeType = MediaRecorder.isTypeSupported(PREFERRED_MIME) ? PREFERRED_MIME : undefined;
       chunks = [];
       recorder = new MediaRecorder(stream, { ...(mimeType ? { mimeType } : {}), audioBitsPerSecond: 32000 });
@@ -133,6 +181,35 @@ export function createRecorder(): Recorder {
       recorder = null;
       chunks = [];
       release();
+    },
+  };
+}
+
+/** Each `stop()` returns the next scripted WAV (the last one repeats). Never in a production build. */
+function createFakeRecorder(script: FakeScript): Recorder {
+  let n = 0;
+  let recording = false;
+  let startedAt = 0;
+  return {
+    async open() {},
+    close() {
+      recording = false;
+    },
+    async start() {
+      recording = true;
+      startedAt = performance.now();
+    },
+    async stop() {
+      if (!recording) throw new RecorderError('unavailable', 'Aucun enregistrement en cours.');
+      recording = false;
+      const b64 = script.takes[Math.min(n++, script.takes.length - 1)] ?? '';
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return { data: bytes.buffer, mime: 'audio/wav', durationMs: Math.round(performance.now() - startedAt) };
+    },
+    cancel() {
+      recording = false;
     },
   };
 }

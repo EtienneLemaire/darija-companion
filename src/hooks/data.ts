@@ -81,6 +81,9 @@ export const useItemAudio = (itemId: string | undefined) =>
 /** Ids of the items that have a recording (library icon). Never loads the audio. */
 export const useItemIdsWithAudio = () => useLiveQuery(() => audioRepo.itemIdsWithAudio(), []);
 
+/** Items with a recording, for the pronunciation game (no audio bytes). */
+export const usePronunciationPool = () => useLiveQuery(() => audioRepo.practicePool(), []);
+
 /** Total size of the recordings (export checkbox label). */
 export const useAudioTotalBytes = () => useLiveQuery(() => audioRepo.totalBytes(), []);
 

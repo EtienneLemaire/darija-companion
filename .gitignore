@@ -23,3 +23,6 @@ keystore/
 
 # DODa download cache (npm run lexicon)
 .cache
+
+# Pronunciation calibration takes (PRONUNCIATION_PLAN.md §6): voices never go into git
+fixtures-local/
