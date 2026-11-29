@@ -58,7 +58,7 @@ test('fiche without Arabic offers the suggestion; the library proposes it in bul
   await page.getByRole('link', { name: /atay/ }).click();
   await page.getByRole('button', { name: /\+ arabe · suggestion/ }).click();
   await expect(page.getByLabel('Écriture arabe')).toHaveValue('أتاي');
-  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await expect(page.getByText('arabe suggéré')).toBeVisible();
 
   // Library bulk review: nothing saved before ✓.

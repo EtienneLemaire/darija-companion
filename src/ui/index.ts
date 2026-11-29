@@ -2,7 +2,7 @@
 export { Icon, type IconName } from './Icon';
 export { Button, LinkButton, IconButton, IconLink } from './Button';
 export { ChipLink, FilterChip, TypeTag, Badge, VerifiedBadge, MissingChip, LessonChip } from './Chip';
-export { ListGroup, ItemRow, StatusDot, StatusLegend } from './ListGroup';
+export { ListGroup, ItemRow, StatusDot, StatusLegend, AudioMark } from './ListGroup';
 export { BottomNav, Sidebar, NAV_ENTRIES } from './Navigation';
 export { Page, PageHeader, ActionPill, PageTitle, SectionTitle, Section } from './Page';
 export { HeroCard } from './HeroCard';
@@ -22,9 +22,10 @@ export {
   StatTile,
   InfoTile,
   WeekDots,
-  AudioPlaceholder,
+  AudioButton,
   EmptyState,
 } from './Cards';
+export { AudioRecorderField, type RecorderViewState } from './AudioRecorderField';
 export { ConjugationTable, conjugationRows } from './ConjugationTable';
 export { ProgressBar, ReviewCard, RatingBar } from './Review';
 export { ToastProvider, useToast } from './Toast';

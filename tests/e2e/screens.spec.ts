@@ -101,6 +101,10 @@ test('screenshots of the designed screens with sample data', async ({ page }) =>
 
   await page.goto('/dev/ui');
   await shot('09-galerie');
+  // Recording states of the pronunciation field (AUDIO_PLAN.md §3.1), from the gallery.
+  await page
+    .locator('section', { has: page.getByRole('heading', { name: 'Prononciation (enregistrement)' }) })
+    .screenshot({ path: 'test-results/screens/25-prononciation.png' });
 
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('/lecons');

@@ -100,3 +100,9 @@ button.row:hover {
   align-items: center;
   gap: 5px;
 }
+
+.audioMark {
+  display: inline-flex;
+  color: var(--muted);
+  flex: none;
+}

@@ -3,8 +3,8 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { categoriesRepo, itemsRepo, type ItemDetail } from '../../data';
 import { lessonNumberLabel } from '../../domain/dates';
 import { PERSONS, TENSES } from '../../domain/schemas';
-import { TENSE_LABEL, type Item, type Person, type Tense, type Variant } from '../../domain/types';
-import { useCategories, useItemDetail, useLessons } from '../../hooks/data';
+import { TENSE_LABEL, type AudioClip, type Item, type Person, type Tense, type Variant } from '../../domain/types';
+import { useCategories, useItemAudio, useItemDetail, useLessons } from '../../hooks/data';
 import { useArabicSources, useArabicSuggestion } from '../../hooks/useArabicSuggestion';
 import { suggestArabic } from '../../domain/translit/suggest';
 import {
@@ -25,6 +25,7 @@ import {
 } from '../../ui';
 import { NotFound } from '../../app/NotFound';
 import { ItemPicker } from './ItemPicker';
+import { AudioField, type AudioTake } from '../audio/AudioField';
 import s from './ItemEdit.module.css';
 
 const TITLE = { word: 'Modifier le mot', verb: 'Modifier le verbe', sentence: 'Modifier la phrase' } as const;
@@ -36,12 +37,22 @@ const TITLE = { word: 'Modifier le mot', verb: 'Modifier le verbe', sentence: 'M
 export function ItemEditPage() {
   const { itemId } = useParams();
   const detail = useItemDetail(itemId);
-  if (detail === undefined) return null;
+  const clip = useItemAudio(itemId);
+  if (detail === undefined || clip === undefined) return null;
   if (!detail) return <NotFound what="Cet élément" />;
-  return <EditForm key={detail.item.id} detail={detail} />;
+  return <EditForm key={detail.item.id} detail={detail} savedClip={clip} />;
 }
 
-function EditForm({ detail }: { detail: ItemDetail }) {
+/** The recording in the form: unchanged, a new take (saved with the button), or removed. */
+type AudioChange = { kind: 'keep' } | { kind: 'set'; take: AudioTake } | { kind: 'remove' };
+
+function EditForm({
+  detail,
+  savedClip,
+}: {
+  detail: ItemDetail;
+  savedClip: AudioClip | null;
+}) {
   const { item } = detail;
   const navigate = useNavigate();
   const toast = useToast();
@@ -60,6 +71,11 @@ function EditForm({ detail }: { detail: ItemDetail }) {
   const [notes, setNotes] = useState(item.notes ?? '');
   const [verified, setVerified] = useState(item.type === 'sentence' && !!item.verified);
   const [errors, setErrors] = useState<{ french?: string; darijaLatin?: string }>({});
+  // Read once: Refaire replaces the clip on save; the old one stays until then.
+  const [initialClip] = useState(savedClip);
+  const [audio, setAudio] = useState<AudioChange>({ kind: 'keep' });
+  const shownAudio: AudioTake | null =
+    audio.kind === 'set' ? audio.take : audio.kind === 'remove' ? null : initialClip;
   const prof = detail.variants.find((v) => v.source === 'prof');
 
   const dirty =
@@ -67,7 +83,9 @@ function EditForm({ detail }: { detail: ItemDetail }) {
     darijaLatin !== item.darijaLatin ||
     darijaArabic !== (item.darijaArabic ?? '') ||
     notes !== (item.notes ?? '') ||
-    (item.type === 'sentence' && verified !== !!item.verified);
+    (item.type === 'sentence' && verified !== !!item.verified) ||
+    audio.kind === 'set' ||
+    (audio.kind === 'remove' && !!initialClip);
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
@@ -76,7 +94,15 @@ function EditForm({ detail }: { detail: ItemDetail }) {
     if (!darijaLatin.trim()) errs.darijaLatin = 'Champ obligatoire';
     setErrors(errs);
     if (Object.keys(errs).length) return;
-    await itemsRepo.update(item.id, {
+    const audioOpt =
+      audio.kind === 'set'
+        ? { audio: audio.take }
+        : audio.kind === 'remove' && initialClip
+          ? { audio: null }
+          : {};
+    await itemsRepo.update(
+      item.id,
+      {
       french,
       darijaLatin,
       darijaArabic,
@@ -84,7 +110,9 @@ function EditForm({ detail }: { detail: ItemDetail }) {
       arabicOrigin: suggested && darijaArabic.trim() === suggested.trim() ? 'suggested' : null,
       notes,
       ...(item.type === 'sentence' ? { verified } : {}),
-    });
+      },
+      audioOpt,
+    );
     toast('Enregistré');
     navigate(`/element/${item.id}`, { replace: true });
   };
@@ -126,6 +154,11 @@ function EditForm({ detail }: { detail: ItemDetail }) {
               ? 'Suggestion : vérifie-la, elle reste marquée « suggérée » tant que tu ne la modifies pas.'
               : undefined
           }
+        />
+        <AudioField
+          itemType={item.type}
+          value={shownAudio}
+          onChange={(take) => setAudio(take ? { kind: 'set', take } : { kind: 'remove' })}
         />
         <TextArea
           label={item.type === 'sentence' ? 'Contexte / note' : 'Notes du prof'}

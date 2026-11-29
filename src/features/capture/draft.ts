@@ -22,6 +22,19 @@ export interface Draft {
   darijaOrigin?: DarijaOrigin;
   /** The English looked up, shown in the sheet ("Anglais : dog"). */
   dictionaryEn?: string;
+  /** The recorded take, base64 (a few KB), so it survives Android killing the WebView too. */
+  audio?: DraftAudio;
+}
+
+export interface DraftAudio {
+  b64: string;
+  mime: string;
+  durationMs: number;
+  trimStartMs?: number;
+  trimEndMs?: number;
+  bytes: number;
+  wave?: number[];
+  kept?: [number, number];
 }
 
 /** What the dictionary hands to Quick Add (DICTIONARY_PLAN.md §5.1). */
@@ -74,6 +87,7 @@ export function draftHasContent(d: Draft): boolean {
     d.darijaArabic.trim() ||
     d.notes.trim() ||
     d.linkedItemIds.length ||
+    d.audio ||
     Object.values(d.forms).some((t) => Object.values(t).some((f) => f && (f.latin.trim() || f.arabic.trim())))
   );
 }

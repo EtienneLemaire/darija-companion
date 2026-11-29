@@ -28,6 +28,9 @@ export type ReviewLog = z.infer<typeof s.reviewLogSchema>;
 export type ToAsk = z.infer<typeof s.toAskSchema>;
 export type Settings = z.infer<typeof s.settingsSchema>;
 export type Meta = z.infer<typeof s.metaSchema>;
+export type AudioClip = z.infer<typeof s.audioClipSchema>;
+export type AudioClipFileRow = z.infer<typeof s.audioClipFileSchema>;
+export type AudioInput = z.infer<typeof s.audioInputSchema>;
 
 export type LessonInput = z.input<typeof s.lessonInputSchema>;
 export type ItemInput = z.input<typeof s.itemInputSchema>;
@@ -72,6 +75,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sessionSize: 20,
   enableCloze: false,
   suggestArabic: true,
+  autoPlayAudio: true,
 };
 
 export const DIRECTION_LABEL: Record<Direction, string> = {

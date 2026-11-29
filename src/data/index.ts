@@ -12,14 +12,19 @@ export {
 } from './repositories/items';
 export { cardsRepo, type ReviewEntry, type SessionPlan, type RateResult } from './repositories/cards';
 export { categoriesRepo } from './repositories/categories';
+export { audioRepo } from './repositories/audio';
 export { settingsRepo } from './repositories/settings';
 export { toAskRepo } from './repositories/toAsk';
 export {
   backupRepo,
   backupFileName,
+  carnetFileName,
   validateBackup,
   TABLE_LABEL,
   type Backup,
+  type BackupFile,
+  type BackupKind,
+  type CarnetFile,
   type ValidationReport,
   type ImportResult,
   type TableName,

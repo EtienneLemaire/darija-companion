@@ -141,7 +141,7 @@ describe('backup round-trip with arabicOrigin', () => {
 
   it('an old backup without the field still imports', async () => {
     const now = Date.now();
-    const old: Backup = {
+    const old: Omit<Backup, 'data'> & { data: Omit<Backup['data'], 'audioClips'> } = {
       app: 'darija-companion',
       schemaVersion: 1,
       exportedAt: now,

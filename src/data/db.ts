@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable, type Table } from 'dexie';
 import type {
+  AudioClip,
   Card,
   Category,
   Item,
@@ -16,6 +17,8 @@ import type {
 import { starterCategories } from './seed';
 
 export const DB_NAME = 'darija-companion';
+/** Current Dexie schema version (kept in meta.schemaVersion). */
+export const SCHEMA_VERSION = 2;
 
 export class DarijaDb extends Dexie {
   lessons!: EntityTable<Lesson, 'id'>;
@@ -30,6 +33,7 @@ export class DarijaDb extends Dexie {
   reviewLog!: EntityTable<ReviewLog, 'id'>;
   toAsk!: EntityTable<ToAsk, 'id'>;
   meta!: EntityTable<Meta, 'key'>;
+  audioClips!: EntityTable<AudioClip, 'id'>;
 
   constructor(name = DB_NAME) {
     super(name);
@@ -51,11 +55,19 @@ export class DarijaDb extends Dexie {
       meta: 'key',
     });
 
+    // v2 — audio recordings (AUDIO_PLAN.md §5.2). New table only, no data migration. `bytes` is
+    // indexed so the total size can be read from the index without loading the recordings.
+    this.version(2)
+      .stores({ audioClips: 'id, &[ownerType+ownerId], updatedAt, bytes' })
+      .upgrade(async (tx) => {
+        await tx.table('meta').put({ key: 'schemaVersion', value: 2 });
+      });
+
     // First launch: starter topics (spec §7) and situations (spec §6).
     this.on('populate', (tx) => {
       const now = Date.now();
       tx.table('categories').bulkAdd(starterCategories(now));
-      tx.table('meta').add({ key: 'schemaVersion', value: 1 });
+      tx.table('meta').add({ key: 'schemaVersion', value: SCHEMA_VERSION });
     });
   }
 }

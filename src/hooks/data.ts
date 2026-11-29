@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import {
+  audioRepo,
   backupRepo,
   cardsRepo,
   categoriesRepo,
@@ -73,7 +74,17 @@ export const useStatusMap = (ids: string[]) => useLiveQuery(() => cardsRepo.stat
 
 export const useWeekReviewDays = () => useLiveQuery(() => cardsRepo.reviewDaysOfWeek(startOfWeek()), []);
 
-export const useSettings = () => useLiveQuery(() => settingsRepo.get(), []);
+/** The item's recording; null = none. */
+export const useItemAudio = (itemId: string | undefined) =>
+  useLiveQuery(async () => (itemId ? ((await audioRepo.forItem(itemId)) ?? null) : null), [itemId]);
+
+/** Ids of the items that have a recording (library icon). Never loads the audio. */
+export const useItemIdsWithAudio = () => useLiveQuery(() => audioRepo.itemIdsWithAudio(), []);
+
+/** Total size of the recordings (export checkbox label). */
+export const useAudioTotalBytes = () => useLiveQuery(() => audioRepo.totalBytes(), []);
+
+export const useSettings =() => useLiveQuery(() => settingsRepo.get(), []);
 
 export const useOpenQuestions = () => useLiveQuery(() => toAskRepo.open(), []);
 export const useAllQuestions = () => useLiveQuery(() => toAskRepo.all(), []);

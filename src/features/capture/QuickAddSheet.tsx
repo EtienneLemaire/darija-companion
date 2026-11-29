@@ -6,6 +6,7 @@ import { TENSE_LABEL, type ItemType, type Tense, type VerbFormInput } from '../.
 import { useCategories, useLessons, useSearch } from '../../hooks/data';
 import { useArabicSources, useArabicSuggestion } from '../../hooks/useArabicSuggestion';
 import { suggestArabic } from '../../domain/translit/suggest';
+import { base64ToBytes, bytesToBase64 } from '../../domain/base64';
 import type { SuggestSources } from '../../domain/translit/types';
 import {
   ArabicField,
@@ -31,6 +32,7 @@ import {
   type Draft,
   type DraftPrefill,
 } from './draft';
+import { AudioField, type AudioTake } from '../audio/AudioField';
 import s from './QuickAddSheet.module.css';
 
 const COPY: Record<ItemType, { title: string; fr: string; dj: string; ar: string; djHint?: string }> = {
@@ -169,6 +171,22 @@ export function QuickAddSheet({ initialType, initialLessonId, prefill, onClose }
 
   const update = (patch: Partial<Draft>) => setState((st) => ({ ...st, draft: { ...st.draft, ...patch } }));
 
+  // The take lives in the draft as base64; decoded once per take.
+  const audioTake = useMemo<AudioTake | null>(() => {
+    if (!d.audio) return null;
+    const { b64, ...rest } = d.audio;
+    try {
+      return { ...rest, data: base64ToBytes(b64) };
+    } catch {
+      return null;
+    }
+  }, [d.audio]);
+  const setAudio = (take: AudioTake | null) => {
+    if (!take) return update({ audio: undefined });
+    const { data, ...rest } = take;
+    update({ audio: { ...rest, b64: bytesToBase64(data) } });
+  };
+
   // Persist the draft on every change so a killed app doesn't lose input.
   useEffect(() => {
     writeDraft(d);
@@ -231,7 +249,7 @@ export function QuickAddSheet({ initialType, initialLessonId, prefill, onClose }
           linkedItemIds: d.type === 'sentence' ? d.linkedItemIds : [],
           verified: d.type === 'sentence' ? d.verified : undefined,
         },
-        { lessonId: d.lessonId ?? undefined },
+        { lessonId: d.lessonId ?? undefined, audio: audioTake ?? undefined },
       );
       toast(`Enregistré : ${item.darijaLatin}`);
       if (another) resetForNext();
@@ -413,6 +431,8 @@ export function QuickAddSheet({ initialType, initialLessonId, prefill, onClose }
           }
         }}
       />
+
+      <AudioField itemType={d.type} value={audioTake} onChange={setAudio} />
 
       {showDup && (
         <Callout

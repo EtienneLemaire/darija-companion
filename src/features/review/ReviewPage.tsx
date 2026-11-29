@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { cardsRepo, type ReviewEntry } from '../../data';
 import { lessonNumberLabel, todayIso } from '../../domain/dates';
 import { DIRECTION_LABEL, ITEM_TYPE_LABEL, type Rating } from '../../domain/types';
-import { useCategory, useSettings } from '../../hooks/data';
+import { useCategory, useItemAudio, useSettings } from '../../hooks/data';
 import {
   Button,
   EmptyState,
@@ -25,6 +25,7 @@ import {
   type StoredSession,
 } from './session';
 import { ReviewSummary } from './ReviewSummary';
+import { ItemAudioButton } from '../audio/ItemAudioButton';
 import s from './Review.module.css';
 
 /**
@@ -210,6 +211,7 @@ function CardView({
   const [arabicShown, setArabicShown] = useState(false);
   const [busy, setBusy] = useState(false);
   const shownAt = useRef(Date.now());
+  const hasAudio = !!useItemAudio(entry?.item.id);
 
   useEffect(() => {
     let cancelled = false;
@@ -307,6 +309,14 @@ await cardsRepo.rate(cardId, rating, { elapsedMs: Date.now() - shownAt.current, 
     .filter(Boolean)
     .join(' ');
   const hasHiddenArabic = !!item.darijaArabic && !showArabic && card.direction !== 'dj_fr';
+  // AUDIO_PLAN.md §3.3: a Darija prompt may play with the prompt; a Darija answer only after the reveal.
+  const autoPlay = !!settings?.autoPlayAudio;
+  const promptAudio =
+    hasAudio && card.direction === 'dj_fr' ? <ItemAudioButton itemId={item.id} autoPlay={autoPlay} /> : undefined;
+  const answerAudio =
+    hasAudio && card.direction !== 'dj_fr' && revealed ? (
+      <ItemAudioButton itemId={item.id} autoPlay={autoPlay} />
+    ) : undefined;
 
   return (
     <>
@@ -315,6 +325,8 @@ await cardsRepo.rate(cardId, rating, { elapsedMs: Date.now() - shownAt.current, 
         <ReviewCard
           promptLabel={PROMPT_LABEL[card.direction]}
           prompt={prompt}
+          promptAudio={promptAudio}
+          answerAudio={answerAudio}
           revealed={revealed}
           answer={answer}
           answerArabic={showArabic ? answerArabic : undefined}

@@ -4,6 +4,7 @@ import { Badge, VerifiedBadge } from './Chip';
 import s from './Cards.module.css';
 import { cx } from './cx';
 import { Icon } from './Icon';
+import { formatDuration } from '../domain/audio/format';
 
 export function LessonCard({
   to,
@@ -156,11 +157,32 @@ export function WeekDots({ days }: { days: boolean[] }) {
   );
 }
 
-export function AudioPlaceholder() {
+/** ▶ / ⏸ for a recording, with its duration. Presentational: the caller plays it. */
+export function AudioButton({
+  playing,
+  durationMs,
+  onClick,
+  label = 'Écouter',
+  disabled,
+}: {
+  playing: boolean;
+  durationMs?: number;
+  onClick: () => void;
+  label?: string;
+  disabled?: boolean;
+}) {
   return (
-    <button type="button" className={s.audio} disabled>
-      <Icon name="audio" size={16} />
-      Audio · bientôt
+    <button
+      type="button"
+      className={cx(s.audio, playing && s.audioPlaying)}
+      onClick={onClick}
+      disabled={disabled}
+      aria-pressed={playing}
+      aria-label={playing ? 'Arrêter la lecture' : label}
+    >
+      <Icon name={playing ? 'pause' : 'play'} size={15} strokeWidth={2} />
+      {label}
+      {durationMs !== undefined && <span className={s.audioTime}>{formatDuration(durationMs)}</span>}
     </button>
   );
 }

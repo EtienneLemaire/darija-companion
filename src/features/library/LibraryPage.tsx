@@ -7,6 +7,7 @@ import {
   useCategories,
   useItemCounts,
   useItemDetail,
+  useItemIdsWithAudio,
   useLessons,
   useLibrary,
   useMediaQuery,
@@ -14,6 +15,7 @@ import {
 } from '../../hooks/data';
 import {
   ActionPill,
+  AudioMark,
   BottomSheet,
   Button,
   EmptyState,
@@ -51,6 +53,7 @@ export function LibraryPage() {
   const quickAdd = useQuickAdd();
   const [picker, setPicker] = useState<Picker>(null);
   const [shown, setShown] = useState(PAGE);
+  const withAudio = useItemIdsWithAudio();
 
   const q = params.get('q') ?? '';
   const type = (TYPES.includes(params.get('type') as ItemType) ? params.get('type') : 'word') as ItemType;
@@ -274,6 +277,7 @@ export function LibraryPage() {
                     key={i.id}
                     item={i}
                     status={lib?.statuses.get(i.id)}
+                    audio={!!withAudio?.has(i.id)}
                     lessons={lib?.lessonNumbers.get(i.id) ?? []}
                     tag={i.type !== type ? ITEM_TYPE_TAG[i.type] : null}
                     selected={i.id === selected}
@@ -317,6 +321,7 @@ export function LibraryPage() {
                 arabic={i.darijaArabic}
                 showMissingArabic={incomplete}
                 tag={i.type !== type ? ITEM_TYPE_TAG[i.type] : null}
+                audio={!!withAudio?.has(i.id)}
                 status={lib?.statuses.get(i.id)}
               />
             );
@@ -334,6 +339,7 @@ export function LibraryPage() {
 function TableRow({
   item,
   status,
+  audio,
   lessons,
   tag,
   selected,
@@ -341,6 +347,7 @@ function TableRow({
 }: {
   item: Item;
   status?: ItemStatus;
+  audio: boolean;
   lessons: number[];
   tag: string | null;
   selected: boolean;
@@ -357,6 +364,7 @@ function TableRow({
       <span role="cell" className={s.cellDj}>
         {item.darijaLatin}
         {tag && <span className={s.tag}>{tag}</span>}
+        {audio && <AudioMark />}
       </span>
       <span role="cell" className={s.cellFr}>
         {item.french}

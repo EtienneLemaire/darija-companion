@@ -3,7 +3,8 @@ import type { Rating, Tense } from '../../domain/types';
 import {
   ActionPill,
   ArabicField,
-  AudioPlaceholder,
+  AudioButton,
+  AudioRecorderField,
   Badge,
   BottomSheet,
   Button,
@@ -38,6 +39,8 @@ import {
   WordChip,
 } from '../../ui';
 import s from './UiGallery.module.css';
+
+const WAVE = [0.0,0.03,0.05,0.07,0.08,0.08,0.07,0.06,0.04,0.01,0.02,0.04,0.06,0.07,0.08,0.86,0.73,0.52,0.25,0.05,0.34,0.59,0.78,0.88,0.89,0.8,0.62,0.37,0.08,0.22,0.49,0.71,0.85,0.9,0.85,0.7,0.48,0.21,0.09,0.38,0.62,0.8,0.89,0.88,0.07,0.05,0.03,0.0,0.02,0.05,0.07,0.08,0.08,0.07,0.06,0.04,0.01,0.01,0.04,0.06,0.07,0.08,0.08,0.07];
 
 /** Throwaway gallery (plan Phase 1) to compare components with the Claude Design screens on the phone. */
 export function UiGallery() {
@@ -187,9 +190,30 @@ export function UiGallery() {
         <StatusLegend />
       </Demo>
 
+      <Demo name="Prononciation (enregistrement)">
+        {(
+          [
+            { kind: 'empty' },
+            { kind: 'recording', elapsedMs: 1400, maxMs: 15000, level: 0.6 },
+            { kind: 'processing' },
+            { kind: 'take', durationMs: 1100, bytes: 4100, playing: false, kept: [0.22, 0.7], wave: WAVE },
+          ] as const
+        ).map((state, i) => (
+          <AudioRecorderField
+            key={i}
+            state={state.kind === 'take' ? { ...state, wave: [...state.wave], kept: [...state.kept] } : state}
+            onRecord={() => undefined}
+            onStop={() => undefined}
+            onPlay={() => undefined}
+            onRedo={() => undefined}
+            onDelete={() => undefined}
+          />
+        ))}
+      </Demo>
+
       <Demo name="Fiche mot">
         <div className={s.row}>
-          <AudioPlaceholder />
+          <AudioButton playing={false} durationMs={1100} onClick={() => undefined} />
           <Badge tone="tint" large>
             Forme du prof
           </Badge>

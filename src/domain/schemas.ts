@@ -173,6 +173,49 @@ export const settingsSchema = z.object({
   enableCloze: z.boolean(),
   /** Propose the Arabic script from the Latin (notebook + DODa), on by default. */
   suggestArabic: z.boolean(),
+  /** Play the item's recording at reveal (or with a Darija prompt), on by default. */
+  autoPlayAudio: z.boolean(),
+});
+
+// ---------------------------------------------------------------------------
+// Audio recordings (AUDIO_PLAN.md §5)
+
+/** A recording is at most 512 KB (a 30 s sentence at 24 kbps is ~90 KB). */
+export const MAX_AUDIO_BYTES = 512 * 1024;
+const audioMime = z.string().regex(/^audio\//, 'Type audio attendu');
+const isArrayBuffer = (v: unknown): v is ArrayBuffer =>
+  v instanceof ArrayBuffer || Object.prototype.toString.call(v) === '[object ArrayBuffer]';
+
+const audioClipBase = {
+  id,
+  /** v1: always 'item'. Later: 'verbForm' | 'variant'. */
+  ownerType: z.literal('item'),
+  ownerId: id,
+  mime: audioMime,
+  durationMs: z.number().int().positive(),
+  bytes: z.number().int().positive().max(MAX_AUDIO_BYTES, 'Enregistrement trop lourd'),
+  /** Fallback path only (no AudioEncoder): the original take is kept with its trim offsets. */
+  trimStartMs: z.number().int().nonnegative().optional(),
+  trimEndMs: z.number().int().positive().optional(),
+  createdAt: timestamp,
+  updatedAt: timestamp,
+};
+
+export const audioClipSchema = z.object({
+  ...audioClipBase,
+  data: z.custom<ArrayBuffer>(isArrayBuffer, 'Données audio attendues'),
+});
+
+/** In a backup file the bytes are a base64 string; `bytes` must match the decoded length. */
+export const audioClipFileSchema = z.object({ ...audioClipBase, data: z.string().base64() });
+
+/** What a form hands to the repository to save with an item. */
+export const audioInputSchema = z.object({
+  data: z.custom<ArrayBuffer>(isArrayBuffer, 'Données audio attendues'),
+  mime: audioMime,
+  durationMs: z.number().int().positive(),
+  trimStartMs: z.number().int().nonnegative().optional(),
+  trimEndMs: z.number().int().positive().optional(),
 });
 
 export const metaSchema = z.object({ key: z.string(), value: z.unknown() });

@@ -231,18 +231,31 @@ a.example:hover {
   border-color: var(--primary);
 }
 
-/* Audio placeholder */
+/* Audio button (recording of the pronunciation) */
 .audio {
   height: 36px;
-  padding: 0 12px;
+  padding: 0 14px 0 12px;
   border-radius: 18px;
-  border: 1px dashed var(--border-dashed);
-  background: transparent;
-  font: 500 13px var(--font-ui);
-  color: var(--muted);
+  border: 1px solid var(--primary);
+  background: var(--surface);
+  font: 600 13px var(--font-ui);
+  color: var(--primary);
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  cursor: pointer;
+}
+.audio:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.audioPlaying {
+  background: var(--primary);
+  color: var(--surface);
+}
+.audioTime {
+  font-weight: 500;
+  opacity: 0.75;
 }
 
 /* Empty state */

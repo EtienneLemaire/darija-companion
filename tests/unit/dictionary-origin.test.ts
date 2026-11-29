@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { db } from '../../src/data/db';
-import { backupRepo, itemsRepo, validateBackup, type Backup } from '../../src/data';
+import { backupRepo, itemsRepo, validateBackup, type BackupFile } from '../../src/data';
 
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 
@@ -64,7 +64,7 @@ describe('darijaOrigin: dictionary items to check (DICTIONARY_PLAN.md §5.2)', (
 
   it('a backup from before the field still imports', async () => {
     const item = await itemsRepo.create({ type: 'word', french: 'chat', darijaLatin: 'mech' });
-    const backup = clone(await backupRepo.exportAll()) as Backup;
+    const backup = clone(await backupRepo.exportAll()) as BackupFile;
     expect('darijaOrigin' in backup.data.items[0]).toBe(false);
     const report = validateBackup(backup);
     expect(report.ok).toBe(true);
@@ -74,7 +74,7 @@ describe('darijaOrigin: dictionary items to check (DICTIONARY_PLAN.md §5.2)', (
 
   it('rejects an unknown origin in a backup', async () => {
     await fromDictionary();
-    const backup = clone(await backupRepo.exportAll()) as Backup;
+    const backup = clone(await backupRepo.exportAll()) as BackupFile;
     (backup.data.items[0] as { darijaOrigin?: string }).darijaOrigin = 'internet';
     expect(validateBackup(backup).ok).toBe(false);
   });

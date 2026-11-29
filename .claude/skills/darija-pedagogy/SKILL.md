@@ -1,6 +1,6 @@
 ---
 name: darija-pedagogy
-description: Learning-design rules for building teaching features in the Darija Companion app — how Darija is shown (Latin first, Arabic optional, French gloss without article), how verbs are presented (māḍī / muḍāriʿ dictionary form), how repetition is scheduled (hour / day / week), and which exercise types and content fit a French speaker who has one lesson a week with a teacher. Use this skill whenever you add or change a feature meant to help the user learn or remember: review cards and their directions, exercises (quiz, cloze, sentence builder, situations, writing, keyboard, alphabet), how items, verbs or sentences are displayed, sample/seed content, lesson flows, the "À demander" list, review settings or scheduling — even if the request doesn't mention pedagogy.
+description: Learning-design rules for building teaching features in the Darija Companion app — how Darija is shown (Latin first, Arabic optional, French gloss without article), how verbs are presented (māḍī / muḍāriʿ dictionary form), how repetition is scheduled (hour / day / week), and which exercise types and content fit a French speaker who has one lesson a week with a teacher. Use this skill whenever you add or change a feature meant to help the user learn or remember: review cards and their directions, exercises (quiz, cloze, sentence builder, situations, writing, keyboard, alphabet), how items, verbs or sentences are displayed, pronunciation and audio recordings, sample/seed content, lesson flows, the "À demander" list, review settings or scheduling — even if the request doesn't mention pedagogy.
 ---
 
 # Darija pedagogy for app features
@@ -93,15 +93,39 @@ Guidelines for any new exercise:
   content is a fallback (and a seed for an empty base).
 - **Phrases and chunks matter** (`3afak`, `bshal hadi?`, `ma fhemtsh`). Sentences deserve to be first-class,
   not an afterthought to words.
-- **Say it aloud.** There is no audio in the app (no TTS, no recordings), so prompts like
-  *« Dis-le à voix haute »* stand in for pronunciation practice. Don't add features that pretend to judge
-  pronunciation.
+- **Say it aloud.** Prompts like *« Dis-le à voix haute »* stay, with or without a recording: the learner
+  speaks first, then listens to the reference (see *Pronunciation and audio* below). Don't add features that
+  pretend to judge pronunciation.
 - **Feedback is short, kind and in French.** Show the right form, what differed, and bring the item back
   later rather than lecturing.
 - **Self-rating stays with the learner** (Encore / Difficile / Bien / Facile). Automatic checks can inform,
   not decide.
 - **Every exercise has an exit to *À demander*** when the learner meets a doubt ("je ne sais pas comment on
   dit…"), so the doubt reaches the teacher.
+
+## Pronunciation and audio
+
+Items can carry one recording of the right pronunciation ([AUDIO_PLAN.md](../../../AUDIO_PLAN.md)). The
+learning rules behind it:
+
+- **The teacher's voice is the reference**, like the teacher's spelling. The intended use is handing the phone
+  to the teacher during the lesson. Encourage that in the UI (*« Idéalement, fais-la enregistrer par ton
+  prof. »*); never present the learner's own take as the model.
+- **No generated audio.** No text-to-speech, no audio downloaded or bundled for the learner's items: it would
+  be MSA-flavoured or from another region, and it would compete with the teacher's version.
+- **Audio is optional everywhere.** An item without a recording works exactly as before; no exercise or card may
+  require one, and features that use audio hide themselves when there is none.
+- **Active recall before listening.** On a card whose answer is the Darija (`fr_dj`, `cloze`), the recording
+  is only available after the reveal, otherwise it gives the answer away. On a card whose prompt is the Darija
+  (`dj_fr`), it may play with the prompt. Flow: say it → reveal → listen → self-rate.
+- **Nothing listens to the learner.** No speech recognition, no pronunciation score, no automatic rating. A
+  later "record myself and compare" mode is fine as long as it only plays both takes and is never stored or
+  exported.
+- **Don't cut sounds.** Automatic trimming keeps generous margins: Darija endings are often quiet (final `h`,
+  `7`, `3`, unreleased stops), and a clipped ending teaches a wrong form.
+- **Shared recordings are someone's voice.** A notebook shared with other learners carries the teacher's voice;
+  the UI reminds the learner to ask the teacher first. Shared content arrives as new cards through
+  `dailyNewLimit`, never with the sender's review state.
 
 ## Content written by Claude (seed, examples, templates, suggestions)
 
@@ -133,4 +157,6 @@ Worth surfacing in tips, notes or grammar callouts:
 - Active recall before reveal; learner self-rates.
 - Built on the learner's own items; the teacher's version is never overridden.
 - A path to *À demander* for doubts.
-- Works offline, with no audio and no network.
+- Audio, if any, is the teacher's recording: optional, after the reveal when it would give the answer, never
+  generated and never used to grade.
+- Works offline, with no network.

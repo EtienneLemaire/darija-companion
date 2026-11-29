@@ -9,18 +9,12 @@ Android phone. React 18 + TypeScript + Vite, packaged as a sideloaded APK with C
 network at runtime; data lives only in IndexedDB on the phone, and JSON export is the only backup. **The UI is in
 French** — keep user-facing strings French (routes too: `/reglages`, `/revision`, `/pratiquer/alphabet`).
 
-Specs and plans (read the relevant one before working on a feature):
-- [darija_companion_design_plan.md](darija_companion_design_plan.md) — product spec
-- [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) — architecture, data model, design tokens, phases
-- [ARABIC_TRANSLITERATION_PLAN.md](ARABIC_TRANSLITERATION_PLAN.md) — Latin → Arabic suggestions (DODa lexicon)
-- [ALPHABET_PLAN.md](ALPHABET_PLAN.md) → [REVIEW_WRITING_PLAN.md](REVIEW_WRITING_PLAN.md) → [ARABIC_KEYBOARD_PLAN.md](ARABIC_KEYBOARD_PLAN.md) — the three Arabic-writing plans, in order
-- `Darija Companion.html` — the Claude Design mockups (~10 MB; don't read it whole)
-
 ## Commands
 
 | | |
 |---|---|
 | `npm run dev` | Vite dev server on :5173 (also exposed on the LAN for the phone) |
+| `adb reverse tcp:5173 tcp:5173` | Then open `http://localhost:5173` on the phone: the mic (`getUserMedia`) needs a secure context, which the LAN address isn't |
 | `npm test` | Vitest unit tests (jsdom + fake-indexeddb) |
 | `npx vitest run tests/unit/queue.test.ts` / `npx vitest run -t "name"` | Single test file / test by name |
 | `npm run e2e` | Playwright, Pixel 7 emulation, starts its own Vite on :5174 |
@@ -47,7 +41,9 @@ Layers, with dependencies pointing down:
 - `src/domain` — pure logic: Zod schemas/types, search normalisation, status, review queue, cloze, sentence
   templates, `arabic/` (letter table and forms), `translit/` (Latin → Arabic suggestion engine).
 - `src/scheduler` — `Scheduler` interface + ts-fsrs adapter. It is the only module that imports `ts-fsrs`.
-- `src/platform` — Capacitor adapters (Android back button, status bar, share/file).
+- `src/platform` — Capacitor adapters (Android back button, status bar, share/file) and audio: `recorder.ts` (the
+  only code touching `getUserMedia` / `MediaRecorder`), `audioCodec.ts` (decode → trim → Opus 24 kbps via WebCodecs,
+  lazily imported), `player.ts` (one shared player app-wide).
 
 Rules enforced or relied on:
 - ESLint `no-restricted-imports` forbids importing `dexie` or `data/db` outside `src/data/**` and `tests/**`.
@@ -65,6 +61,11 @@ Rules enforced or relied on:
 - Anything that must survive Android killing the WebView (quick-add drafts, the day's review session) goes to
   `localStorage`, not `sessionStorage`.
 - All assets (fonts via `@fontsource`, lexicon) are bundled — nothing may be fetched from the network at runtime.
+- Audio ([AUDIO_PLAN.md](AUDIO_PLAN.md)): one recording per item in the `audioClips` table (Dexie v2), bytes as
+  `ArrayBuffer`, base64 in backups (format v2). Trimming / normalising is pure code in `src/domain/audio/`
+  (with a hand-written WebM muxer, no dependency). Forms save the take with the item (`itemsRepo.create/update`
+  `audio` option), never on stop. A *carnet* export (`kind: 'carnet'`) has no cards / reviewLog / toAsk / meta
+  and only merges; its items arrive as new cards.
 
 Tests: unit tests in `tests/unit` get a fresh DB before each test ([tests/unit/setup.ts](tests/unit/setup.ts)). E2E
 tests use `loadSample()` from [tests/e2e/helpers.ts](tests/e2e/helpers.ts), which loads the dev sample data via the

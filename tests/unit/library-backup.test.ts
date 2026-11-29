@@ -9,6 +9,7 @@ import {
   settingsRepo,
   toAskRepo,
   validateBackup,
+  audioRepo,
   type Backup,
 } from '../../src/data';
 import { loadBulkData, loadSampleData } from '../../src/data/devSeed';
@@ -303,5 +304,144 @@ describe('backup', () => {
     expect((await backupRepo.needsReminder(Date.now() + 15 * 86_400_000)).due).toBe(true);
     await backupRepo.exportAll(Date.now() + 15 * 86_400_000);
     expect((await backupRepo.needsReminder(Date.now() + 16 * 86_400_000)).due).toBe(false);
+  });
+});
+
+describe('backup v2 — audio recordings and shared carnet', () => {
+  const clip = (size: number, fill: number) => ({
+    data: Uint8Array.from({ length: size }, (_, i) => (i * fill) % 256).buffer,
+    mime: 'audio/webm;codecs=opus',
+    durationMs: 1200,
+  });
+  const later = () => new Promise((r) => setTimeout(r, 5));
+
+  async function withAudio() {
+    const w = await itemsRepo.create(word('cher', 'ghali'), { audio: clip(4000, 7) });
+    const s = await itemsRepo.create({ type: 'sentence', french: 'Un thé', darijaLatin: 'Wa7d atay' });
+    for (const c of await cardsRepo.of(w.id)) await cardsRepo.rate(c.id, 'good');
+    return { w, s };
+  }
+
+  it('round-trips recordings through the file (identical bytes after base64)', async () => {
+    const { w } = await withAudio();
+    const before = (await audioRepo.forItem(w.id))!;
+    const file = clone(await backupRepo.exportAll());
+    expect(file.schemaVersion).toBe(2);
+    expect(file.kind).toBe('backup');
+    expect(typeof file.data.audioClips[0].data).toBe('string');
+
+    db.close();
+    await db.delete();
+    await db.open();
+    const report = validateBackup(file);
+    expect(report.ok).toBe(true);
+    await backupRepo.importReplace(report.backup!);
+    const after = (await audioRepo.forItem(w.id))!;
+    expect(new Uint8Array(after.data)).toEqual(new Uint8Array(before.data));
+    expect(after).toMatchObject({ id: before.id, bytes: 4000, durationMs: 1200 });
+  });
+
+  it('still imports a v1 file (no recordings, no kind)', async () => {
+    await withAudio();
+    const file = clone(await backupRepo.exportAll()) as unknown as Record<string, unknown> & {
+      data: Record<string, unknown>;
+    };
+    file.schemaVersion = 1;
+    delete file.kind;
+    delete file.data.audioClips;
+    const report = validateBackup(file);
+    expect(report.ok).toBe(true);
+    expect(report.kind).toBe('backup');
+    expect(report.backup!.data.audioClips).toEqual([]);
+    await backupRepo.importReplace(report.backup!);
+    expect(await db.audioClips.count()).toBe(0);
+  });
+
+  it('drops a recording whose item is missing, with a warning', async () => {
+    await withAudio();
+    const file = clone(await backupRepo.exportAll());
+    file.data.audioClips[0].ownerId = 'ghost';
+    const report = validateBackup(file);
+    expect(report.ok).toBe(true);
+    expect(report.warnings.map((w) => w.table)).toEqual(['audioClips']);
+    expect(report.backup!.data.audioClips).toEqual([]);
+  });
+
+  it('rejects a recording whose size does not match its bytes', async () => {
+    await withAudio();
+    const file = clone(await backupRepo.exportAll());
+    file.data.audioClips[0].bytes = 3999;
+    const report = validateBackup(file);
+    expect(report.ok).toBe(false);
+    expect(report.errors[0]).toMatchObject({ table: 'audioClips', index: 0 });
+  });
+
+  it('merge keeps the newest recording of each item', async () => {
+    const { w, s } = await withAudio();
+    const file = clone(await backupRepo.exportAll());
+    await later();
+    await audioRepo.save(w.id, clip(3000, 3)); // newer here
+    await audioRepo.save(s.id, clip(2000, 5));
+    // In the file: an older one for w, and a newer one for s.
+    file.data.audioClips.push({
+      ...file.data.audioClips[0],
+      id: 'file-s',
+      ownerId: s.id,
+      updatedAt: Date.now() + 60_000,
+    });
+    await backupRepo.importMerge(validateBackup(file).backup!);
+    expect((await audioRepo.forItem(w.id))!.bytes).toBe(3000);
+    expect(await audioRepo.forItem(s.id)).toMatchObject({ id: 'file-s', bytes: 4000 });
+    expect(await db.audioClips.count()).toBe(2);
+  });
+
+  it('can export without the recordings', async () => {
+    await withAudio();
+    const file = await backupRepo.exportAll(Date.now(), { includeAudio: false });
+    expect(file.data.audioClips).toEqual([]);
+    expect(file.data.items.length).toBe(2);
+  });
+
+  it('a carnet carries content and recordings, never review state, doubts or settings', async () => {
+    const { w } = await withAudio();
+    const archived = await itemsRepo.create(word('vieux', 'qdim'));
+    await itemsRepo.archive(archived.id);
+    await toAskRepo.add('Une question perso');
+    await settingsRepo.set({ dailyNewLimit: 9 });
+    const carnet = clone(await backupRepo.exportCarnet());
+    expect(carnet.kind).toBe('carnet');
+    for (const k of ['cards', 'reviewLog', 'toAsk', 'meta']) expect(carnet.data).not.toHaveProperty(k);
+    expect(carnet.data.items.map((i) => i.id)).not.toContain(archived.id);
+    expect(carnet.data.audioClips.map((c) => c.ownerId)).toEqual([w.id]);
+    expect(carnet.data.lessons).toEqual([]);
+    expect(await backupRepo.lastBackupAt()).toBeUndefined();
+  });
+
+  it('a carnet import adds new cards and never touches existing review state', async () => {
+    const { w, s } = await withAudio();
+    const l = await lesson();
+    await itemsRepo.linkToLesson(s.id, l.id);
+    const carnet = clone(await backupRepo.exportCarnet({ includeLessons: true }));
+    // Smuggled progress in the file is ignored.
+    (carnet.data as Record<string, unknown>).cards = [{ id: 'x' }];
+    // The receiver: has `w` (with its own progress), not `s`.
+    await itemsRepo.deletePermanently(s.id);
+    const wCards = await db.cards.where('itemId').equals(w.id).sortBy('id');
+    const logs = await db.reviewLog.count();
+
+    const report = validateBackup(carnet);
+    expect(report.ok).toBe(true);
+    expect(report.kind).toBe('carnet');
+    await expect(backupRepo.importReplace(report.backup!)).rejects.toThrow(/fusionne/);
+    const result = await backupRepo.importMerge(report.backup!);
+    expect(result).toMatchObject({ kind: 'carnet', mode: 'merge', newCards: 2 });
+
+    expect(await db.cards.where('itemId').equals(w.id).sortBy('id')).toEqual(wCards);
+    expect(await db.reviewLog.count()).toBe(logs);
+    const sCards = await cardsRepo.of(s.id);
+    expect(sCards.map((c) => c.state)).toEqual(['new', 'new']);
+    expect(await cardsRepo.statusOf(s.id)).toBe('new');
+    expect((await lessonsRepo.itemsOf(l.id)).map((i) => i.id)).toEqual([s.id]);
+    expect(await audioRepo.forItem(w.id)).toBeDefined();
   });
 });

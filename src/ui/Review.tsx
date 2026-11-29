@@ -33,9 +33,15 @@ export function ReviewCard({
   arabicControl,
   note,
   badge,
+  promptAudio,
+  answerAudio,
 }: {
   promptLabel: string;
   prompt: ReactNode;
+  /** Shown with the prompt (a Darija prompt's recording). */
+  promptAudio?: ReactNode;
+  /** Shown with the answer only (the recording would give a Darija answer away before). */
+  answerAudio?: ReactNode;
   revealed: boolean;
   answer?: ReactNode;
   answerArabic?: string;
@@ -50,6 +56,7 @@ export function ReviewCard({
       <div className={s.prompt}>
         <div className={s.promptLabel}>{promptLabel}</div>
         <div className={s.promptText}>{prompt}</div>
+        {promptAudio && <div className={s.audioRow}>{promptAudio}</div>}
       </div>
       {revealed ? (
         <div className={s.answer}>
@@ -59,6 +66,7 @@ export function ReviewCard({
               {answerArabic}
             </div>
           )}
+          {answerAudio && <div className={s.audioRow}>{answerAudio}</div>}
           {arabicControl}
           {note && <div className={s.answerNote}>{note}</div>}
           {badge && <div className={s.answerBadge}>{badge}</div>}

@@ -11,7 +11,6 @@ import { formatDueRelative } from '../../scheduler/format';
 import {
   ArabicField,
   ArabicSuggestion,
-  AudioPlaceholder,
   Badge,
   Button,
   Callout,
@@ -27,6 +26,7 @@ import {
   VerifiedBadge,
   useToast,
 } from '../../ui';
+import { ItemAudioButton } from '../audio/ItemAudioButton';
 import s from './ItemDetail.module.css';
 
 /**
@@ -73,7 +73,7 @@ export function ItemDetailView({ detail }: { detail: ItemDetail }) {
           </button>
         )}
         <div className={s.badges}>
-          <AudioPlaceholder />
+          <ItemAudioButton itemId={item.id} />
           {isProfForm && (
             <Badge tone="tint" large>
               Forme du prof

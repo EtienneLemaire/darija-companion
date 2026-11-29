@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import type { ItemStatus } from '../domain/types';
 import { STATUS_LABEL } from '../domain/types';
 import { MissingChip, TypeTag } from './Chip';
+import { Icon } from './Icon';
 import s from './ListGroup.module.css';
 import { cx } from './cx';
 
@@ -27,6 +28,15 @@ export function StatusLegend() {
   );
 }
 
+/** Small speaker icon: this item has a recording of its pronunciation. */
+export function AudioMark() {
+  return (
+    <span className={s.audioMark} role="img" aria-label="Prononciation enregistrée" title="Prononciation enregistrée">
+      <Icon name="audio" size={14} />
+    </span>
+  );
+}
+
 export interface ItemRowProps {
   /** Darija Latin, shown in teal. */
   title: ReactNode;
@@ -37,6 +47,8 @@ export interface ItemRowProps {
   /** Show the dashed "+ arabe" chip when Arabic is missing. */
   showMissingArabic?: boolean;
   tag?: string | null;
+  /** The item has a recording (small speaker icon; not playable from the list). */
+  audio?: boolean;
   status?: ItemStatus;
   to?: string;
   onClick?: () => void;
@@ -51,6 +63,7 @@ export function ItemRow({
   arabic,
   showMissingArabic,
   tag,
+  audio,
   status,
   to,
   onClick,
@@ -64,6 +77,7 @@ export function ItemRow({
         <div className={s.titleLine}>
           <span className={s.title}>{title}</span>
           {tag && <TypeTag>{tag}</TypeTag>}
+          {audio && <AudioMark />}
         </div>
         {subtitle && <div className={s.subtitle}>{subtitle}</div>}
       </div>

@@ -16,6 +16,7 @@ import { lookupKey, normalizeArabic } from '../../domain/translit/key';
 import { matchesTemplate, SENTENCE_TEMPLATES } from '../../domain/templates';
 import type {
   ArabicOrigin,
+  AudioInput,
   Category,
   Item,
   ItemInput,
@@ -29,6 +30,7 @@ import type {
 } from '../../domain/types';
 import { cardsRepo } from './cards';
 import { settingsRepo } from './settings';
+import { deleteItemClip, writeItemClip } from './audio';
 
 export interface ItemDetail {
   item: Item;
@@ -182,7 +184,16 @@ const alpha = (a: Item, b: Item) =>
   normalizeChars(a.darijaLatin).localeCompare(normalizeChars(b.darijaLatin), 'fr');
 
 const ALL_TABLES = () =>
-  [db.items, db.variants, db.verbForms, db.itemCategories, db.lessonItems, db.links, db.cards] as const;
+  [
+    db.items,
+    db.variants,
+    db.verbForms,
+    db.itemCategories,
+    db.lessonItems,
+    db.links,
+    db.cards,
+    db.audioClips,
+  ] as const;
 
 export const itemsRepo = {
   get(id: string): Promise<Item | undefined> {
@@ -192,9 +203,9 @@ export const itemsRepo = {
   /**
    * Create an item with only its essential fields (plus whatever details were given).
    * The original teacher form is kept as a 'prof' variant that is never overwritten.
-   * Review cards are created at the same time.
+   * Review cards are created at the same time, and the recording if one was made in the form.
    */
-  async create(input: ItemInput, opts: { lessonId?: string } = {}): Promise<Item> {
+  async create(input: ItemInput, opts: { lessonId?: string; audio?: AudioInput } = {}): Promise<Item> {
     const data = itemInputSchema.parse(input);
     const now = Date.now();
     const id = newId();
@@ -251,6 +262,7 @@ export const itemsRepo = {
         );
       }
       if (opts.lessonId) await db.lessonItems.put({ lessonId: opts.lessonId, itemId: id, addedAt: now });
+      if (opts.audio) await writeItemClip(id, opts.audio, now);
       await cardsRepo.ensureCards(id, now);
       await refreshTokens(id);
     });
@@ -260,10 +272,13 @@ export const itemsRepo = {
     return (await db.items.get(id))!;
   },
 
-  /** Edit the main fields. The 'prof' variant keeps the original form. */
-  async update(id: string, patch: ItemPatch): Promise<Item> {
+  /**
+   * Edit the main fields. The 'prof' variant keeps the original form. `audio` saves the recording
+   * in the same transaction (null = remove it; omitted = unchanged).
+   */
+  async update(id: string, patch: ItemPatch, opts: { audio?: AudioInput | null } = {}): Promise<Item> {
     const data = itemPatchSchema.parse(patch);
-    await db.transaction('rw', db.items, db.variants, db.verbForms, async () => {
+    await db.transaction('rw', db.items, db.variants, db.verbForms, db.audioClips, async () => {
       const current = await db.items.get(id);
       if (!current) throw new Error(`Élément introuvable : ${id}`);
       let next: Item = { ...current, updatedAt: Date.now() };
@@ -281,6 +296,8 @@ export const itemsRepo = {
         if ('replyToId' in data) next.replyToId = blankToUndefined(data.replyToId);
       }
       await db.items.put(next);
+      if (opts.audio) await writeItemClip(id, opts.audio, next.updatedAt);
+      else if (opts.audio === null) await deleteItemClip(id);
       await syncPreferred(next);
       await refreshTokens(id);
     });
@@ -386,7 +403,7 @@ export const itemsRepo = {
 
   /**
    * Permanent deletion (confirmed in the UI). Removes the item with its forms, variants, tags,
-   * lesson links, links, cards and review history. Archiving is the gentle alternative.
+   * lesson links, links, recording, cards and review history. Archiving is the gentle alternative.
    */
   async deletePermanently(id: string): Promise<void> {
     await db.transaction('rw', [...ALL_TABLES(), db.reviewLog], async () => {
@@ -399,6 +416,7 @@ export const itemsRepo = {
       await db.lessonItems.where('itemId').equals(id).delete();
       await db.links.where('fromId').equals(id).delete();
       await db.links.where('toId').equals(id).delete();
+      await deleteItemClip(id);
       // A question pointing at this answer loses its answer, not its existence.
       await db.items
         .filter((i) => i.type === 'sentence' && i.replyToId === id)

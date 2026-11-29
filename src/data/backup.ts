@@ -1,7 +1,11 @@
 import { z } from 'zod';
 import { db } from './db';
 import * as s from '../domain/schemas';
+import { base64ToBytes, bytesToBase64 } from '../domain/base64';
+import { clozeFor } from '../domain/cloze';
 import type {
+  AudioClip,
+  AudioClipFileRow,
   Card,
   Category,
   Item,
@@ -15,10 +19,21 @@ import type {
   Variant,
   VerbForm,
 } from '../domain/types';
+import { cardsRepo } from './repositories/cards';
+import { settingsRepo } from './repositories/settings';
 
 export const BACKUP_APP = 'darija-companion';
-/** Bumped together with the Dexie schema version. */
-export const BACKUP_SCHEMA_VERSION = 1;
+/**
+ * Bumped together with the Dexie schema version. v2: `audioClips` (bytes in base64) and `kind`.
+ * v1 files still import (no recordings, kind = backup).
+ */
+export const BACKUP_SCHEMA_VERSION = 2;
+
+/**
+ * 'backup': the learner's own copy (everything). 'carnet': a notebook given to another learner,
+ * content + recordings without review state, doubts or settings (AUDIO_PLAN.md §6.2).
+ */
+export type BackupKind = 'backup' | 'carnet';
 
 export interface BackupData {
   lessons: Lesson[];
@@ -33,16 +48,59 @@ export interface BackupData {
   reviewLog: ReviewLog[];
   toAsk: ToAsk[];
   meta: Meta[];
+  audioClips: AudioClip[];
 }
 
+/** A validated backup, ready to import (recordings as ArrayBuffers). */
 export interface Backup {
   app: typeof BACKUP_APP;
   schemaVersion: number;
+  /** Absent in v1 files = 'backup'. */
+  kind?: BackupKind;
   exportedAt: number;
   data: BackupData;
 }
 
 export type TableName = keyof BackupData;
+
+/** The JSON written to the file: like `Backup`, with the recordings' bytes in base64. */
+export interface BackupFile {
+  app: typeof BACKUP_APP;
+  schemaVersion: number;
+  kind: BackupKind;
+  exportedAt: number;
+  data: Omit<BackupData, 'audioClips'> & { audioClips: AudioClipFileRow[] };
+}
+
+/** Tables a shared carnet carries; progress, doubts and settings stay personal. */
+export const CARNET_TABLES = [
+  'lessons',
+  'items',
+  'verbForms',
+  'variants',
+  'categories',
+  'itemCategories',
+  'lessonItems',
+  'links',
+  'audioClips',
+] as const satisfies readonly TableName[];
+type CarnetTable = (typeof CARNET_TABLES)[number];
+const PERSONAL_TABLES: readonly TableName[] = ['cards', 'reviewLog', 'toAsk', 'meta'];
+
+export interface CarnetFile extends Omit<BackupFile, 'data' | 'kind'> {
+  kind: 'carnet';
+  data: Pick<BackupFile['data'], CarnetTable>;
+}
+
+/** In the file: base64 bytes whose decoded length must match `bytes`. */
+const audioClipFromFile = s.audioClipFileSchema
+  .transform((row) => ({ ...row, data: base64ToBytes(row.data) }))
+  .refine((clip) => clip.data.byteLength === clip.bytes, {
+    message: 'taille des données audio incohérente',
+    path: ['bytes'],
+  });
+
+const toFileRow = (c: AudioClip): AudioClipFileRow => ({ ...c, data: bytesToBase64(c.data) });
 
 const TABLE_SCHEMAS: { [K in TableName]: z.ZodType<BackupData[K][number], z.ZodTypeDef, unknown> } = {
   lessons: s.lessonSchema,
@@ -57,6 +115,7 @@ const TABLE_SCHEMAS: { [K in TableName]: z.ZodType<BackupData[K][number], z.ZodT
   reviewLog: s.reviewLogSchema,
   toAsk: s.toAskSchema,
   meta: s.metaSchema,
+  audioClips: audioClipFromFile as unknown as z.ZodType<AudioClip, z.ZodTypeDef, unknown>,
 };
 
 export const TABLES = Object.keys(TABLE_SCHEMAS) as TableName[];
@@ -74,6 +133,7 @@ export const TABLE_LABEL: Record<TableName, string> = {
   reviewLog: 'Historique de révision',
   toAsk: 'À demander',
   meta: 'Réglages',
+  audioClips: 'Enregistrements audio',
 };
 
 /** Meta keys that describe this device, not the learner's data. */
@@ -92,6 +152,7 @@ const tables = () => ({
   reviewLog: db.reviewLog,
   toAsk: db.toAsk,
   meta: db.meta,
+  audioClips: db.audioClips,
 });
 
 export interface ValidationIssue {
@@ -106,6 +167,7 @@ export interface ValidationReport {
   backup?: Backup;
   counts: Partial<Record<TableName, number>>;
   exportedAt?: number;
+  kind?: BackupKind;
   /** Blocking problems (nothing is imported). */
   errors: ValidationIssue[];
   /** Harmless problems that are fixed on import (dangling links are dropped). */
@@ -130,6 +192,7 @@ export function validateBackup(json: unknown): ValidationReport {
         errorMap: () => ({ message: "Ce fichier n'est pas une sauvegarde Darija Companion" }),
       }),
       schemaVersion: z.number().int().positive(),
+      kind: z.enum(['backup', 'carnet']).optional(),
       exportedAt: z.number().int().nonnegative(),
       data: z.record(z.unknown()),
     })
@@ -139,7 +202,9 @@ export function validateBackup(json: unknown): ValidationReport {
     return report;
   }
   const env = envelope.data;
+  const kind: BackupKind = env.kind ?? 'backup';
   report.exportedAt = env.exportedAt;
+  report.kind = kind;
   if (env.schemaVersion > BACKUP_SCHEMA_VERSION) {
     report.errors.push({
       message: `Sauvegarde faite avec une version plus récente de l'application (format ${env.schemaVersion}). Mets l'application à jour.`,
@@ -149,7 +214,9 @@ export function validateBackup(json: unknown): ValidationReport {
 
   const data = {} as BackupData;
   for (const table of TABLES) {
-    const raw = env.data[table] ?? [];
+    // A carnet never brings someone else's progress, doubts or settings, whatever the file says.
+    const personal = kind === 'carnet' && PERSONAL_TABLES.includes(table);
+    const raw = personal ? [] : (env.data[table] ?? []);
     if (!Array.isArray(raw)) {
       report.errors.push({ table, message: `${TABLE_LABEL[table]} : une liste est attendue` });
       continue;
@@ -183,6 +250,7 @@ export function validateBackup(json: unknown): ValidationReport {
     'cards',
     'reviewLog',
     'toAsk',
+    'audioClips',
   ] as const) {
     const ids = new Set<string>();
     for (const row of data[table] ?? []) {
@@ -196,6 +264,15 @@ export function validateBackup(json: unknown): ValidationReport {
     if (names.has(c.name))
       report.errors.push({ table: 'categories', message: `Thème en double : ${c.name}` });
     names.add(c.name);
+  }
+  const owners = new Set<string>();
+  for (const c of data.audioClips ?? []) {
+    if (owners.has(c.ownerId))
+      report.errors.push({
+        table: 'audioClips',
+        message: `Deux enregistrements pour l'élément ${c.ownerId}`,
+      });
+    owners.add(c.ownerId);
   }
 
   if (report.errors.length) return report;
@@ -229,10 +306,17 @@ export function validateBackup(json: unknown): ValidationReport {
   data.links = drop('links', data.links, (l) => itemIds.has(l.fromId) && itemIds.has(l.toId));
   data.cards = drop('cards', data.cards, (c) => itemIds.has(c.itemId));
   data.reviewLog = drop('reviewLog', data.reviewLog, (l) => cardIds.has(l.cardId));
+  data.audioClips = drop('audioClips', data.audioClips, (c) => itemIds.has(c.ownerId));
   data.meta = data.meta.filter((m) => !LOCAL_META.has(m.key));
 
   report.ok = true;
-  report.backup = { app: BACKUP_APP, schemaVersion: env.schemaVersion, exportedAt: env.exportedAt, data };
+  report.backup = {
+    app: BACKUP_APP,
+    schemaVersion: env.schemaVersion,
+    kind,
+    exportedAt: env.exportedAt,
+    data,
+  };
   return report;
 }
 
@@ -243,29 +327,82 @@ const updatedAt = (r: unknown): number => {
 
 export interface ImportResult {
   mode: 'replace' | 'merge';
+  kind: BackupKind;
   /** Rows written per table. */
   written: Partial<Record<TableName, number>>;
+  /** Carnet: review cards created for the imported items (they arrive as new cards). */
+  newCards?: number;
 }
 
 export const backupRepo = {
-  /** Every table, as one JSON-serialisable object. Also records the backup date. */
-  async exportAll(now = Date.now()): Promise<Backup> {
+  /**
+   * Every table, as one JSON-serialisable object (recordings in base64). Also records the backup
+   * date. `includeAudio: false` leaves the recordings out (smaller file).
+   */
+  async exportAll(now = Date.now(), opts: { includeAudio?: boolean } = {}): Promise<BackupFile> {
+    const includeAudio = opts.includeAudio ?? true;
     const t = tables();
     const data = {} as BackupData;
     await db.transaction('r', Object.values(t), async () => {
       for (const table of TABLES) {
-        (data as unknown as Record<TableName, unknown[]>)[table] = await t[table].toArray();
+        if (table === 'audioClips' && !includeAudio) data.audioClips = [];
+        else (data as unknown as Record<TableName, unknown[]>)[table] = await t[table].toArray();
       }
     });
     data.meta = data.meta.filter((m) => !LOCAL_META.has(m.key));
     await db.meta.put({ key: 'lastBackupAt', value: now });
-    return { app: BACKUP_APP, schemaVersion: BACKUP_SCHEMA_VERSION, exportedAt: now, data };
+    return {
+      app: BACKUP_APP,
+      schemaVersion: BACKUP_SCHEMA_VERSION,
+      kind: 'backup',
+      exportedAt: now,
+      data: { ...data, audioClips: data.audioClips.map(toFileRow) },
+    };
+  },
+
+  /**
+   * "Partager mon carnet": the notebook for another learner. Content and recordings, never
+   * review state, doubts or settings. Archived items stay home. Not a backup (no date recorded).
+   */
+  async exportCarnet(opts: { includeLessons?: boolean; now?: number } = {}): Promise<CarnetFile> {
+    const now = opts.now ?? Date.now();
+    const t = tables();
+    const raw = {} as Pick<BackupData, CarnetTable>;
+    await db.transaction(
+      'r',
+      CARNET_TABLES.map((k) => t[k]),
+      async () => {
+        for (const table of CARNET_TABLES) {
+          (raw as unknown as Record<string, unknown[]>)[table] = await t[table].toArray();
+        }
+      },
+    );
+    const items = raw.items.filter((i) => !i.archivedAt);
+    const ids = new Set(items.map((i) => i.id));
+    return {
+      app: BACKUP_APP,
+      schemaVersion: BACKUP_SCHEMA_VERSION,
+      kind: 'carnet',
+      exportedAt: now,
+      data: {
+        lessons: opts.includeLessons ? raw.lessons : [],
+        items,
+        verbForms: raw.verbForms.filter((f) => ids.has(f.verbId)),
+        variants: raw.variants.filter((v) => ids.has(v.itemId)),
+        categories: raw.categories,
+        itemCategories: raw.itemCategories.filter((l) => ids.has(l.itemId)),
+        lessonItems: opts.includeLessons ? raw.lessonItems.filter((l) => ids.has(l.itemId)) : [],
+        links: raw.links.filter((l) => ids.has(l.fromId) && ids.has(l.toId)),
+        audioClips: raw.audioClips.filter((c) => ids.has(c.ownerId)).map(toFileRow),
+      },
+    };
   },
 
   validate: validateBackup,
 
-  /** Erase everything and load the backup, in one transaction (all or nothing). */
+  /** Erase everything and load the backup, in one transaction (all or nothing). Not for a carnet. */
   async importReplace(backup: Backup): Promise<ImportResult> {
+    if (backup.kind === 'carnet') throw new Error('Un carnet partagé se fusionne, il ne remplace rien.');
     const t = tables();
     const written: ImportResult['written'] = {};
     await db.transaction('rw', Object.values(t), async () => {
@@ -280,18 +417,22 @@ export const backupRepo = {
         written[table] = rows.length;
       }
     });
-    return { mode: 'replace', written };
+    return { mode: 'replace', kind: 'backup', written };
   },
 
   /**
    * Merge by id: rows missing here are added; for rows on both sides, the newest
    * `updatedAt` wins. Categories with the same name are treated as the same category.
-   * One transaction: all or nothing.
+   * One transaction: all or nothing. A carnet's items without cards here get new cards, so they
+   * enter review through the daily new-card limit, never as due reviews.
    */
   async importMerge(backup: Backup): Promise<ImportResult> {
     const t = tables();
     const written: ImportResult['written'] = {};
     const d = backup.data;
+    const kind: BackupKind = backup.kind ?? 'backup';
+    const settings = kind === 'carnet' ? await settingsRepo.get() : undefined;
+    let newCards = 0;
     await db.transaction('rw', Object.values(t), async () => {
       // Categories: unique by name → map incoming ids onto existing ones.
       const catMap = new Map<string, string>();
@@ -373,6 +514,17 @@ export const backupRepo = {
       await db.links.bulkPut(links);
       written.links = links.length;
 
+      // Recordings: one per item, the newest wins.
+      let clipsWritten = 0;
+      for (const c of d.audioClips) {
+        const here = await db.audioClips.where('[ownerType+ownerId]').equals([c.ownerType, c.ownerId]).first();
+        if (here && here.updatedAt >= c.updatedAt) continue;
+        if (here && here.id !== c.id) await db.audioClips.delete(here.id);
+        await db.audioClips.put(c);
+        clipsWritten++;
+      }
+      written.audioClips = clipsWritten;
+
       // Settings: only when this device has none yet.
       let metaWritten = 0;
       for (const m of d.meta) {
@@ -382,8 +534,20 @@ export const backupRepo = {
         }
       }
       written.meta = metaWritten;
+
+      // Carnet: imported items arrive as new cards (dailyNewLimit), existing cards are untouched.
+      if (kind === 'carnet') {
+        const now = Date.now();
+        for (const item of d.items) {
+          if (await db.cards.where('itemId').equals(item.id).count()) continue;
+          const local = await db.items.get(item.id);
+          if (!local || local.archivedAt) continue;
+          const cloze = !!settings?.enableCloze && local.type === 'sentence' && !!clozeFor(local, []);
+          newCards += (await cardsRepo.ensureCards(item.id, now, { cloze })).length;
+        }
+      }
     });
-    return { mode: 'merge', written };
+    return { mode: 'merge', kind, written, ...(kind === 'carnet' ? { newCards } : {}) };
   },
 
   async lastBackupAt(): Promise<number | undefined> {
@@ -402,8 +566,17 @@ export const backupRepo = {
   },
 };
 
+const fileDate = (now: Date) => {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
+};
+
 /** File name for an export: darija-companion-2026-11-28.json */
 export function backupFileName(now = new Date()): string {
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${BACKUP_APP}-${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}.json`;
+  return `${BACKUP_APP}-${fileDate(now)}.json`;
+}
+
+/** File name for a shared notebook: darija-carnet-2026-11-29.json */
+export function carnetFileName(now = new Date()): string {
+  return `darija-carnet-${fileDate(now)}.json`;
 }

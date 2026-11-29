@@ -5,6 +5,7 @@ import {
   backupRepo,
   bumpPersistenceProbe,
   cardsRepo,
+  carnetFileName,
   categoriesRepo,
   getPersistenceProbe,
   loadBulkData,
@@ -17,7 +18,8 @@ import {
   type ValidationReport,
 } from '../../data';
 import type { Settings } from '../../domain/types';
-import { useCategories, useLastBackupAt, useSettings } from '../../hooks/data';
+import { useAudioTotalBytes, useCategories, useLastBackupAt, useSettings } from '../../hooks/data';
+import { formatBytes } from '../../domain/audio/format';
 import { isNative } from '../../platform/native';
 import { readFileAsText, shareTextFile } from '../../platform/files';
 import {
@@ -127,15 +129,31 @@ function BackupSection() {
   const [busy, setBusy] = useState(false);
   const [report, setReport] = useState<(ValidationReport & { fileName: string }) | null>(null);
   const [result, setResult] = useState<ImportResult | null>(null);
+  const audioBytes = useAudioTotalBytes();
+  const [includeAudio, setIncludeAudio] = useState(true);
+  const [carnetLessons, setCarnetLessons] = useState(false);
 
   const exportNow = async () => {
     setBusy(true);
     try {
-      const backup = await backupRepo.exportAll();
+      const backup = await backupRepo.exportAll(Date.now(), { includeAudio });
       const shared = await shareTextFile(backupFileName(), JSON.stringify(backup));
       toast(shared ? 'Sauvegarde exportée' : 'Export annulé');
     } catch (e) {
       toast(e instanceof Error ? `Export impossible : ${e.message}` : 'Export impossible');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const shareCarnet = async () => {
+    setBusy(true);
+    try {
+      const carnet = await backupRepo.exportCarnet({ includeLessons: carnetLessons });
+      const shared = await shareTextFile(carnetFileName(), JSON.stringify(carnet));
+      toast(shared ? 'Carnet partagé' : 'Partage annulé');
+    } catch (e) {
+      toast(e instanceof Error ? `Partage impossible : ${e.message}` : 'Partage impossible');
     } finally {
       setBusy(false);
     }
@@ -195,10 +213,12 @@ function BackupSection() {
     'items',
     'verbForms',
     'variants',
+    'audioClips',
     'cards',
     'reviewLog',
     'toAsk',
   ];
+  const isCarnet = report?.kind === 'carnet';
 
   return (
     <Section title="Sauvegarde">
@@ -207,13 +227,36 @@ function BackupSection() {
           <span className={s.strong}>Dernière sauvegarde : </span>
           {last === undefined ? 'jamais' : `${formatDate(last)} (${ago(last)})`}
         </p>
+        {!!audioBytes && (
+          <Checkbox
+            label={`Inclure les enregistrements audio (≈ ${formatBytes(audioBytes)})`}
+            checked={includeAudio}
+            onChange={setIncludeAudio}
+          />
+        )}
         <Button block disabled={busy} onClick={() => void exportNow()}>
           Exporter une sauvegarde
         </Button>
         <p className={s.text}>
           {isNative()
             ? 'Le fichier s’ouvre dans le menu de partage : choisis Drive, Fichiers ou un e-mail.'
-            : 'Le fichier JSON est téléchargé.'}
+            : 'Le fichier JSON est téléchargé.'}{' '}
+          Les enregistrements prennent environ 3 Ko par mot.
+        </p>
+      </div>
+
+      <div className={s.card}>
+        <span className={s.strong}>Partager mon carnet</span>
+        <p className={s.text}>
+          Pour donner tes mots, phrases et enregistrements à un autre élève. Ta progression, tes questions
+          « À demander » et tes réglages restent ici.
+        </p>
+        <Checkbox label="Inclure les leçons" checked={carnetLessons} onChange={setCarnetLessons} />
+        <Button variant="secondary" block disabled={busy} onClick={() => void shareCarnet()}>
+          Partager mon carnet
+        </Button>
+        <p className={s.text}>
+          Les enregistrements contiennent la voix de ton prof : demande-lui avant de partager.
         </p>
       </div>
 
@@ -238,27 +281,37 @@ function BackupSection() {
             )}
             {report.ok ? (
               <>
-                <ul className={s.counts}>
-                  {mainTables.map((t) => (
-                    <li key={t}>
-                      {TABLE_LABEL[t]} : <b>{report.backup!.data[t].length}</b>
-                    </li>
-                  ))}
-                </ul>
+                {isCarnet ? (
+                  <p className={s.text}>
+                    Carnet partagé : <b>{report.backup!.data.items.length}</b> éléments,{' '}
+                    <b>{report.backup!.data.audioClips.length}</b> enregistrements. Ils arrivent comme
+                    nouvelles cartes ; ta progression ne change pas.
+                  </p>
+                ) : (
+                  <ul className={s.counts}>
+                    {mainTables.map((t) => (
+                      <li key={t}>
+                        {TABLE_LABEL[t]} : <b>{report.backup!.data[t].length}</b>
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 {report.warnings.map((w, i) => (
                   <div key={i} className={s.warning}>
                     {w.message}
                   </div>
                 ))}
                 <Button block disabled={busy} onClick={() => void runImport('merge')}>
-                  Fusionner avec mes données
+                  {isCarnet ? 'Ajouter ce carnet à mes données' : 'Fusionner avec mes données'}
                 </Button>
                 <p className={s.text}>
                   Ajoute ce qui manque ; pour un même élément, la version la plus récente gagne.
                 </p>
-                <Button variant="danger" block disabled={busy} onClick={() => void runImport('replace')}>
-                  Tout remplacer par la sauvegarde
-                </Button>
+                {!isCarnet && (
+                  <Button variant="danger" block disabled={busy} onClick={() => void runImport('replace')}>
+                    Tout remplacer par la sauvegarde
+                  </Button>
+                )}
               </>
             ) : (
               <Callout tone="accent" role="alert">
@@ -276,8 +329,19 @@ function BackupSection() {
         {result && (
           <div className={s.report} role="status">
             <div className={s.strong}>
-              {result.mode === 'merge' ? 'Fusion terminée' : 'Restauration terminée'}
+              {result.kind === 'carnet'
+                ? 'Carnet ajouté'
+                : result.mode === 'merge'
+                  ? 'Fusion terminée'
+                  : 'Restauration terminée'}
             </div>
+            {result.kind === 'carnet' && (
+              <p className={s.text}>
+                {result.newCards ?? 0} nouvelle{(result.newCards ?? 0) > 1 ? 's' : ''} carte
+                {(result.newCards ?? 0) > 1 ? 's' : ''} : elles entrent en révision au rythme des nouvelles
+                cartes du jour.
+              </p>
+            )}
             <ul className={s.counts}>
               {mainTables
                 .filter((t) => result.written[t] !== undefined)
@@ -334,6 +398,11 @@ function ReviewSettings({ settings }: { settings: Settings }) {
           label="Afficher l'arabe par défaut en révision"
           checked={settings.showArabicByDefault}
           onChange={(v) => void settingsRepo.set({ showArabicByDefault: v })}
+        />
+        <Checkbox
+          label="Lecture automatique de l'audio"
+          checked={settings.autoPlayAudio}
+          onChange={(v) => void settingsRepo.set({ autoPlayAudio: v })}
         />
         <Checkbox
           label="Cartes « phrase à compléter » (un mot caché dans tes phrases)"
