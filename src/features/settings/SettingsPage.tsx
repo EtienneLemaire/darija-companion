@@ -248,8 +248,8 @@ function BackupSection() {
       <div className={s.card}>
         <span className={s.strong}>Partager mon carnet</span>
         <p className={s.text}>
-          Pour donner tes mots, phrases et enregistrements à un autre élève. Ta progression, tes questions
-          « À demander » et tes réglages restent ici.
+          Pour donner tes mots, phrases et enregistrements à un autre élève. Ta progression, tes questions « À
+          demander » et tes réglages restent ici.
         </p>
         <Checkbox label="Inclure les leçons" checked={carnetLessons} onChange={setCarnetLessons} />
         <Button variant="secondary" block disabled={busy} onClick={() => void shareCarnet()}>
@@ -261,17 +261,22 @@ function BackupSection() {
       </div>
 
       <div className={s.card}>
-        <label className={s.fileLabel}>
+        <div className={s.fileLabel}>
           <span className={s.strong}>Importer une sauvegarde</span>
+          {/* The native picker reads « Choose File / No file chosen »: a styled button opens it instead. */}
+          <Button variant="secondary" block disabled={busy} onClick={() => fileInput.current?.click()}>
+            Choisir un fichier
+          </Button>
           <input
             ref={fileInput}
             type="file"
             accept="application/json,.json"
-            className={s.file}
+            className="visually-hidden"
+            tabIndex={-1}
             aria-label="Choisir un fichier de sauvegarde"
             onChange={(e) => void pick(e.target.files?.[0])}
           />
-        </label>
+        </div>
 
         {report && (
           <div className={s.report} aria-live="polite">

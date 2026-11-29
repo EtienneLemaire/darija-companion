@@ -35,15 +35,16 @@ export function Summary({
     results.length === 0
       ? 'Rien à écouter'
       : mode === 'game'
-        ? `${passed} sur ${results.length} comme le prof`
+        ? `${passed} / ${results.length}`
         : `${results.length} élément${results.length > 1 ? 's' : ''} écouté${results.length > 1 ? 's' : ''}`;
   const lead =
     results.length === 0
       ? "Aucun enregistrement n'a pu être utilisé. Fais réenregistrer ces mots par ton prof, au calme."
       : mode === 'game'
         ? [
+            `${passed} sur ${results.length} comme le prof.`,
             firstTry ? `${firstTry} du premier coup.` : null,
-            missed ? `${missed} à garder pour la prochaine leçon.` : 'Tout est comme le prof.',
+            missed ? `${missed} à garder pour la prochaine leçon.` : null,
           ]
             .filter(Boolean)
             .join(' ')

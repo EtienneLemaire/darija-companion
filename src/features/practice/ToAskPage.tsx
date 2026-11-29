@@ -19,7 +19,7 @@ export function ToAskPage() {
       <PageTitle>À demander</PageTitle>
       <p className={s.soon}>Les questions ouvertes s'affichent aussi sur la page de ta dernière leçon.</p>
       <AskBox lead="Une question pour le prof ?" />
-      {open.length === 0 && <EmptyState title="Rien à demander pour l'instant" />}
+      {open.length === 0 && <EmptyState title="Aucune question" />}
       {groups.map((g) => (
         <Section key={g || 'none'} title={name(g || undefined)} small>
           <AskList items={open.filter((t) => (t.categoryId ?? '') === g)} />

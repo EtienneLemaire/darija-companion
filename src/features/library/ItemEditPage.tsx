@@ -3,11 +3,20 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { categoriesRepo, itemsRepo, type ItemDetail } from '../../data';
 import { lessonNumberLabel } from '../../domain/dates';
 import { PERSONS, TENSES } from '../../domain/schemas';
-import { TENSE_LABEL, type AudioClip, type Item, type Person, type Tense, type Variant } from '../../domain/types';
+import {
+  TENSE_LABEL,
+  type AudioClip,
+  type Item,
+  type Person,
+  type Tense,
+  type Variant,
+} from '../../domain/types';
 import { useCategories, useItemAudio, useItemDetail, useLessons } from '../../hooks/data';
 import { useArabicSources, useArabicSuggestion } from '../../hooks/useArabicSuggestion';
 import { suggestArabic } from '../../domain/translit/suggest';
+import { useBackHandler } from '../../platform/backButton';
 import {
+  ActionPill,
   ArabicField,
   ArabicSuggestion,
   Badge,
@@ -29,10 +38,12 @@ import { AudioField, type AudioTake } from '../audio/AudioField';
 import s from './ItemEdit.module.css';
 
 const TITLE = { word: 'Modifier le mot', verb: 'Modifier le verbe', sentence: 'Modifier la phrase' } as const;
+const DISCARD =
+  'Quitter sans enregistrer ?\n\nTes modifications (sens, darija, arabe, prononciation, notes) seront perdues.';
 
 /**
- * Edit form (plan Phase 4): main fields (saved with the button), then sections that apply
- * immediately: variants, conjugation, links, themes, lessons, archive.
+ * Edit form (plan Phase 4): main fields (saved with the bar that appears once something changed),
+ * then sections that apply immediately: variants, conjugation, links, themes, lessons, archive.
  */
 export function ItemEditPage() {
   const { itemId } = useParams();
@@ -46,13 +57,7 @@ export function ItemEditPage() {
 /** The recording in the form: unchanged, a new take (saved with the button), or removed. */
 type AudioChange = { kind: 'keep' } | { kind: 'set'; take: AudioTake } | { kind: 'remove' };
 
-function EditForm({
-  detail,
-  savedClip,
-}: {
-  detail: ItemDetail;
-  savedClip: AudioClip | null;
-}) {
+function EditForm({ detail, savedClip }: { detail: ItemDetail; savedClip: AudioClip | null }) {
   const { item } = detail;
   const navigate = useNavigate();
   const toast = useToast();
@@ -77,6 +82,11 @@ function EditForm({
   const shownAudio: AudioTake | null =
     audio.kind === 'set' ? audio.take : audio.kind === 'remove' ? null : initialClip;
   const prof = detail.variants.find((v) => v.source === 'prof');
+  // Opened straight from the library (or the fiche): leave to wherever we came from.
+  const leave = () => {
+    if ((window.history.state as { idx?: number } | null)?.idx) navigate(-1);
+    else navigate(`/element/${item.id}`, { replace: true });
+  };
 
   const dirty =
     french !== item.french ||
@@ -86,6 +96,11 @@ function EditForm({
     (item.type === 'sentence' && verified !== !!item.verified) ||
     audio.kind === 'set' ||
     (audio.kind === 'remove' && !!initialClip);
+  // Unsaved main fields: ask before leaving (back link, Fiche, Android back button).
+  const confirmDiscard = () => !dirty || window.confirm(DISCARD);
+  useBackHandler(dirty, () => {
+    if (confirmDiscard()) leave();
+  });
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
@@ -103,26 +118,34 @@ function EditForm({
     await itemsRepo.update(
       item.id,
       {
-      french,
-      darijaLatin,
-      darijaArabic,
-      // Still the tapped suggestion → "suggested"; edited by hand → confirmed.
-      arabicOrigin: suggested && darijaArabic.trim() === suggested.trim() ? 'suggested' : null,
-      notes,
-      ...(item.type === 'sentence' ? { verified } : {}),
+        french,
+        darijaLatin,
+        darijaArabic,
+        // Still the tapped suggestion → "suggested"; edited by hand → confirmed.
+        arabicOrigin: suggested && darijaArabic.trim() === suggested.trim() ? 'suggested' : null,
+        notes,
+        ...(item.type === 'sentence' ? { verified } : {}),
       },
       audioOpt,
     );
     toast('Enregistré');
-    navigate(`/element/${item.id}`, { replace: true });
+    leave();
   };
 
   return (
     <Page withHeader>
-      <PageHeader backLabel="Annuler" backTo={`/element/${item.id}`} />
+      <PageHeader
+        backLabel={dirty ? 'Annuler' : 'Retour'}
+        onBack={() => confirmDiscard() && leave()}
+        action={
+          <ActionPill onClick={() => confirmDiscard() && navigate(`/element/${item.id}`, { replace: true })}>
+            Fiche
+          </ActionPill>
+        }
+      />
       <PageTitle>{TITLE[item.type]}</PageTitle>
 
-      <form className={s.form} onSubmit={(e) => void save(e)} noValidate>
+      <form id="item-edit" className={s.form} onSubmit={(e) => void save(e)} noValidate>
         <TextField label="Sens en français" value={french} onChange={setFrench} error={errors.french} />
         <TextField
           label="Darija (forme affichée)"
@@ -169,10 +192,21 @@ function EditForm({
         {item.type === 'sentence' && (
           <Checkbox label="Vérifiée par le prof" checked={verified} onChange={setVerified} />
         )}
-        <Button type="submit" size="lg" block disabled={!dirty}>
-          Enregistrer
-        </Button>
       </form>
+      {/* Only the fields above wait for this button; the sections below save at once. */}
+      {dirty && (
+        <>
+          <div className={s.saveBar}>
+            <div className={s.saveInner}>
+              <span className={s.saveLabel}>Modifications non enregistrées</span>
+              <Button type="submit" form="item-edit">
+                Enregistrer
+              </Button>
+            </div>
+          </div>
+          <div className={s.saveSpacer} aria-hidden />
+        </>
+      )}
 
       <Variants
         itemId={item.id}

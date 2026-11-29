@@ -125,7 +125,7 @@ export function LessonPage() {
           darija suffisent ; le reste peut attendre.
         </EmptyState>
       ) : visible.length === 0 ? (
-        <EmptyState title="Rien dans cette catégorie" />
+        <EmptyState title="Aucun élément" />
       ) : (
         <ListGroup>
           {visible.map((i) => (

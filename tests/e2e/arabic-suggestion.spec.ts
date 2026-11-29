@@ -30,6 +30,7 @@ test('suggests the Arabic script, fills it on tap, marks it suggested until conf
 
   await page.goto('/bibliotheque');
   await page.getByRole('link', { name: /l-flous/ }).click();
+  await page.getByRole('button', { name: 'Fiche' }).click();
   await expect(page.getByText('الفلوس')).toBeVisible();
   await expect(page.getByText('arabe suggéré')).toBeVisible();
   await page.getByRole('button', { name: 'Confirmer' }).click();
@@ -56,6 +57,7 @@ test('fiche without Arabic offers the suggestion; the library proposes it in bul
   // Fiche: "+ arabe · suggestion" → edit page pre-filled, saved only on Enregistrer.
   await page.goto('/bibliotheque');
   await page.getByRole('link', { name: /atay/ }).click();
+  await page.getByRole('button', { name: 'Fiche' }).click();
   await page.getByRole('button', { name: /\+ arabe · suggestion/ }).click();
   await expect(page.getByLabel('Écriture arabe')).toHaveValue('أتاي');
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
@@ -66,5 +68,5 @@ test('fiche without Arabic offers the suggestion; the library proposes it in bul
   await page.getByRole('link', { name: /Proposer l'arabe pour 1 élément/ }).click();
   await expect(page.getByRole('heading', { name: "Proposer l'arabe" })).toBeVisible();
   await page.getByRole('button', { name: /Accepter حليب pour 7lib/ }).click();
-  await expect(page.getByText('Tout a son écriture arabe')).toBeVisible();
+  await expect(page.getByText('Tout est complet')).toBeVisible();
 });

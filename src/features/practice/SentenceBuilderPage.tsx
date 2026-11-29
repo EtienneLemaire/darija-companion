@@ -19,6 +19,9 @@ import {
 import { ItemPicker } from '../library/ItemPicker';
 import s from './Practice.module.css';
 
+/** Known words offered as chips, the same ones in step 2 (French) and step 3 (darija). */
+const SUGGESTED = 12;
+
 /**
  * Sentence builder (spec §6, plan Phase 8): pick a template and a known word → French intention →
  * assemble the Darija yourself (typing or tapping known words) → compare with saved examples.
@@ -46,7 +49,7 @@ export function SentenceBuilderPage() {
       <PageHeader backLabel="Pratiquer" backTo="/pratiquer" />
       <PageTitle>Constructeur de phrases</PageTitle>
 
-      <Section title="1 · Le modèle" small>
+      <Section title="1 · Modèle" small>
         <div className={s.chips} role="radiogroup" aria-label="Modèle de phrase">
           {SENTENCE_TEMPLATES.map((t) => (
             <FilterChip
@@ -65,10 +68,7 @@ export function SentenceBuilderPage() {
         </div>
       </Section>
 
-      <Section
-        title={`2 · ${template.slot.charAt(0).toUpperCase()}${template.slot.slice(1)} que tu connais`}
-        small
-      >
+      <Section title={`2 · ${template.slot.charAt(0).toUpperCase()}${template.slot.slice(1)}`} small>
         <ItemPicker
           label="Chercher un mot ou un verbe"
           placeholder="Chercher un mot ou un verbe"
@@ -86,7 +86,7 @@ export function SentenceBuilderPage() {
         />
         {!word && known && known.length > 0 && (
           <div className={s.chips}>
-            {known.slice(0, 10).map((k) => (
+            {known.slice(0, SUGGESTED).map((k) => (
               <FilterChip
                 key={k.id}
                 onClick={() => {
@@ -106,7 +106,7 @@ export function SentenceBuilderPage() {
         <div className={s.intentionText}>{intention}</div>
       </section>
 
-      <Section title="3 · Ta phrase en darija" small>
+      <Section title="3 · En darija" small>
         <TextField
           label="Ma phrase"
           latinDarija
@@ -119,15 +119,17 @@ export function SentenceBuilderPage() {
         />
         {known && known.length > 0 && (
           <div className={s.chips} aria-label="Mots que tu connais">
-            {(word ? [word, ...known.filter((k) => k.id !== word.id)] : known).slice(0, 14).map((k) => (
-              <FilterChip
-                key={k.id}
-                onClick={() => append(k.darijaLatin)}
-                aria-label={`Ajouter ${k.darijaLatin} (${k.french})`}
-              >
-                {k.darijaLatin}
-              </FilterChip>
-            ))}
+            {(word ? [word, ...known.filter((k) => k.id !== word.id)] : known)
+              .slice(0, SUGGESTED)
+              .map((k) => (
+                <FilterChip
+                  key={k.id}
+                  onClick={() => append(k.darijaLatin)}
+                  aria-label={`Ajouter ${k.darijaLatin} (${k.french})`}
+                >
+                  {k.darijaLatin}
+                </FilterChip>
+              ))}
           </div>
         )}
         <div className={s.row}>
@@ -143,7 +145,7 @@ export function SentenceBuilderPage() {
       </Section>
 
       {revealed && (
-        <Section title="Exemples de tes leçons" small>
+        <Section title="Exemples" small>
           <p className={s.soon}>
             Ta phrase n'est pas corrigée automatiquement : compare-la avec ce que ton prof a validé.
           </p>

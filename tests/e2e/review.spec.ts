@@ -7,7 +7,7 @@ test('daily review: reveal, "Je ne sais pas", ratings, resume after reload, summ
 
   await page.goto('/');
   const main = page.getByRole('main');
-  await expect(main.getByText('5 cartes à revoir')).toBeVisible();
+  await expect(main.getByText('5 cartes', { exact: true })).toBeVisible();
   await expect(main.getByText(/Environ 3 minutes · dont 5 nouvelles/)).toBeVisible();
   await page.getByRole('button', { name: 'Commencer la révision' }).click();
 
@@ -38,13 +38,13 @@ test('daily review: reveal, "Je ne sais pas", ratings, resume after reload, summ
   await expect(page.getByText('Révision du jour', { exact: true })).toBeVisible();
   await expect(page.getByText('5 cartes · 1 min')).toBeVisible();
   const tiles = page.getByRole('main');
-  await expect(tiles.getByText('Su', { exact: true })).toBeVisible();
+  await expect(tiles.getByText('Je savais', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'À retravailler' })).toBeVisible();
   // New cards are never added automatically, only on request.
   await expect(page.getByRole('button', { name: 'Ajouter 5 nouvelles cartes' })).toBeVisible();
   await page.getByRole('button', { name: 'Terminer' }).click();
 
-  await expect(page.getByText('Révision du jour faite')).toBeVisible();
+  await expect(page.getByText('À jour', { exact: true })).toBeVisible();
   await expect(page.getByText('Cette semaine : 1 jour de révision')).toBeVisible();
 
   // The library shows review status dots.
@@ -65,6 +65,7 @@ test('opt-in extra cards and the review status / reset on a fiche', async ({ pag
   await page.goto('/bibliotheque?statut=learning');
   const first = page.getByRole('main').getByRole('link').first();
   await first.click();
+  await page.getByRole('button', { name: 'Fiche' }).click();
   await expect(page.getByText(/1 révision · prochaine/)).toBeVisible();
   page.once('dialog', (d) => void d.accept());
   await page.getByRole('button', { name: 'Réinitialiser' }).click();

@@ -306,7 +306,7 @@ export function UiGallery() {
 
       <Demo name="Fin de séance · Situation">
         <div className={s.grid3}>
-          <StatTile value={10} label="Su" />
+          <StatTile value={10} label="Je savais" />
           <StatTile value={3} label="Hésité" tone="accent" />
           <StatTile value={1} label="Oublié" tone="danger" />
         </div>

@@ -45,7 +45,7 @@ test('a round: silent take not counted, 4 attempts, À demander, summary', async
   await expect(page.getByText('Ajouté à « À demander »').first()).toBeVisible();
 
   await page.getByRole('button', { name: 'Suivant' }).click();
-  await expect(page.getByRole('heading', { name: '0 sur 1 comme le prof' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '0 / 1' })).toBeVisible();
   await expect(page.getByText('Pas encore', { exact: true })).toBeVisible();
 
   // The question reached the list for the next lesson; no review was touched.
@@ -62,11 +62,11 @@ test('a take like the teacher passes at once; Passer skips', async ({ page }) =>
   await expect(page.getByText('Comme le prof')).toBeVisible();
   await expect(page.getByText('Réussi au 1er essai')).toBeVisible();
   await page.getByRole('button', { name: 'Suivant' }).click();
-  await expect(page.getByRole('heading', { name: '1 sur 1 comme le prof' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '1 / 1' })).toBeVisible();
 
   // Encore une série: the same item again, skipped this time.
   await page.getByRole('button', { name: 'Encore une série' }).click();
   await page.getByRole('button', { name: 'Passer' }).click();
-  await expect(page.getByRole('heading', { name: '0 sur 1 comme le prof' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '0 / 1' })).toBeVisible();
   await expect(page.getByText('Passé sans essai')).toBeVisible();
 });

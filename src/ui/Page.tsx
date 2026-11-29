@@ -17,11 +17,13 @@ interface PageHeaderProps {
   backLabel: string;
   /** Where "back" goes. Omit to go back in history. */
   backTo?: string;
+  /** Custom "back" handler, used when backTo is omitted (default: back in history). */
+  onBack?: () => void;
   action?: ReactNode;
 }
 
 /** Back link + optional action pill ("Modifier"). */
-export function PageHeader({ backLabel, backTo, action }: PageHeaderProps) {
+export function PageHeader({ backLabel, backTo, onBack, action }: PageHeaderProps) {
   const navigate = useNavigate();
   return (
     <div className={s.header}>
@@ -31,7 +33,7 @@ export function PageHeader({ backLabel, backTo, action }: PageHeaderProps) {
           {backLabel}
         </Link>
       ) : (
-        <button type="button" className={s.back} onClick={() => navigate(-1)}>
+        <button type="button" className={s.back} onClick={onBack ?? (() => navigate(-1))}>
           <Icon name="chevronLeft" size={18} strokeWidth={2} />
           {backLabel}
         </button>

@@ -34,6 +34,7 @@ test('record on the edit page, play on the item page, icon in the library', asyn
   await page.goto('/bibliotheque');
   await page.getByLabel('Rechercher').fill('atay');
   await page.getByRole('link', { name: /^atay/ }).first().click();
+  await page.getByRole('button', { name: 'Fiche' }).click();
   // No recording yet: no audio button (and no "bientôt" placeholder).
   await page.waitForURL(/\/element\/[^/]+$/);
   await expect(page.getByRole('link', { name: 'Modifier' })).toBeVisible();
@@ -97,6 +98,7 @@ test('export with audio → wipe → replace import: the recording is still ther
   page.on('dialog', (d) => void d.accept());
   await page.goto('/bibliotheque?q=atay');
   await page.getByRole('link', { name: /^atay/ }).first().click();
+  await page.getByRole('button', { name: 'Fiche' }).click();
   const itemUrl = page.url();
   await page.getByRole('link', { name: 'Modifier' }).click();
   await recordTake(page);

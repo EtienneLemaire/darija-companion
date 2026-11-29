@@ -35,21 +35,22 @@ export function SituationPage() {
       <PageHeader backLabel="Pratiquer" backTo="/pratiquer" />
       <header className={s.header}>
         <div className={s.eyebrow}>Situation</div>
-        <PageTitle>{category.description ?? category.name}</PageTitle>
+        <PageTitle>{category.name}</PageTitle>
         <div className={s.meta}>
-          Tiré de ta bibliothèque · {view?.total ?? 0} élément{(view?.total ?? 0) > 1 ? 's' : ''}
+          {category.description ? `${category.description} · ` : ''}
+          {view?.total ?? 0} élément{(view?.total ?? 0) > 1 ? 's' : ''} de ta bibliothèque
         </div>
       </header>
 
       {view && view.total === 0 && (
-        <EmptyState title="Rien pour cette situation, pour l'instant">
+        <EmptyState title="Situation vide">
           Ajoute la situation « {category.name} » aux mots et phrases utiles : dans « Ajouter des détails » à
           l'ajout, ou « Modifier » sur une fiche.
         </EmptyState>
       )}
 
       {view && view.words.length > 0 && (
-        <Section title="Vocabulaire" small>
+        <Section title="Mots" small>
           <div className={s.chips}>
             {view.words.map((w) => (
               <WordChip key={w.id} to={`/element/${w.id}`} darija={w.darijaLatin} french={w.french} />
@@ -84,7 +85,7 @@ export function SituationPage() {
       )}
 
       {view && view.questions.length > 0 && (
-        <Section title="Tu pourrais entendre" small>
+        <Section title="À comprendre" small>
           {view.questions.map(({ question, answer }) => (
             <div key={question.id} className={s.qa}>
               <ExampleCard

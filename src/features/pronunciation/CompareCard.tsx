@@ -7,7 +7,7 @@ import s from './Pronunciation.module.css';
 export function CompareCard({ bare }: { bare?: boolean }) {
   return (
     <div className={bare ? s.compareBare : s.compare}>
-      {!bare && <span className={s.label}>Ce que je compare</span>}
+      {!bare && <span className={s.label}>Critères</span>}
       <div className={s.compareRow}>
         <span className={s.compareIcon} aria-hidden="true">
           <span className={s.rhythm}>

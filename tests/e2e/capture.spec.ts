@@ -14,7 +14,7 @@ const sheet = (page: Page) => page.getByRole('dialog');
 
 test('capture a lesson: words, duplicate warning, verb, sentence, search', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByText('Pas encore de leçon')).toBeVisible();
+  await expect(page.getByText('Aucune leçon')).toBeVisible();
 
   await createLesson(page, 'Au marché');
   await expect(page.getByText('LEÇON 01')).toBeVisible();
@@ -113,7 +113,7 @@ test('capture a lesson: words, duplicate warning, verb, sentence, search', async
   await expect(page.getByRole('link', { name: /Au marché.*nov/ })).toContainText(
     '4 éléments · 3 à compléter',
   );
-  await expect(page.getByRole('main').getByText('4 cartes à revoir')).toBeVisible();
+  await expect(page.getByRole('main').getByText('4 cartes', { exact: true })).toBeVisible();
 });
 
 test('home quick add preselects the in-progress lesson; lesson delete keeps items', async ({ page }) => {
@@ -130,7 +130,7 @@ test('home quick add preselects the in-progress lesson; lesson delete keeps item
   await page.getByRole('link', { name: 'Modifier' }).click();
   page.once('dialog', (d) => void d.accept());
   await page.getByRole('button', { name: 'Supprimer la leçon' }).click();
-  await expect(page.getByText('Pas encore de leçon')).toBeVisible();
+  await expect(page.getByText('Aucune leçon')).toBeVisible();
 
   await page.goto('/bibliotheque');
   await expect(page.getByRole('link', { name: /atay/ })).toBeVisible();

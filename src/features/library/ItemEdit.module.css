@@ -160,3 +160,38 @@
   flex-direction: column;
   gap: 10px;
 }
+
+/* "Enregistrer" bar: fixed above the bottom nav while the main fields have unsaved changes. */
+.saveBar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--nav-h) + var(--safe-bottom));
+  padding: 10px var(--gutter);
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+  z-index: 15;
+}
+.saveInner {
+  max-width: calc(var(--content-max) - 2 * var(--gutter));
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.saveLabel {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+.saveSpacer {
+  height: 64px;
+  flex: none;
+}
+@media (min-width: 900px) {
+  .saveBar {
+    left: var(--sidebar-w);
+    bottom: 0;
+  }
+}

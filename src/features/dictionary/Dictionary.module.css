@@ -212,9 +212,6 @@
   display: flex;
   gap: 8px;
 }
-.grow {
-  flex: 1;
-}
 
 .notFound {
   background: var(--surface);

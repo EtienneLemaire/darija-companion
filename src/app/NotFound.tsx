@@ -4,13 +4,15 @@ export function NotFound({ what = 'Cette page' }: { what?: string }) {
   return (
     <Page>
       <EmptyState
-        title={`${what} n'existe pas (ou plus).`}
+        title="Introuvable"
         action={
           <LinkButton to="/" size="sm">
             Retour à l'accueil
           </LinkButton>
         }
-      />
+      >
+        {what} n'existe pas (ou plus).
+      </EmptyState>
     </Page>
   );
 }

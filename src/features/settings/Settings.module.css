@@ -46,21 +46,6 @@
   gap: 8px;
   padding: 6px 0;
 }
-.file {
-  font-size: 14px;
-  color: var(--muted);
-  max-width: 100%;
-}
-.file::file-selector-button {
-  height: 44px;
-  padding: 0 16px;
-  margin-right: 12px;
-  border-radius: 22px;
-  border: 1px solid var(--border-input);
-  background: var(--surface);
-  font: 600 14px var(--font-ui);
-  color: var(--text);
-}
 .report {
   display: flex;
   flex-direction: column;

@@ -18,7 +18,7 @@ export function LessonListPage() {
 
       {summaries?.length === 0 && (
         <EmptyState
-          title="Pas encore de leçon"
+          title="Aucune leçon"
           action={
             <LinkButton to="/lecons/nouvelle" size="md">
               Créer ma première leçon

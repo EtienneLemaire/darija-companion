@@ -37,9 +37,7 @@ export function ArabicReviewPage() {
         n'est enregistré sans ✓.
       </p>
       {items && items.length === 0 && (
-        <EmptyState title="Tout a son écriture arabe">
-          Aucun élément sans arabe dans cette sélection.
-        </EmptyState>
+        <EmptyState title="Tout est complet">Aucun élément sans arabe dans cette sélection.</EmptyState>
       )}
       {sources && items && items.length > 0 && (
         <ul className={s.list}>

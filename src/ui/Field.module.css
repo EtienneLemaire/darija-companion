@@ -101,6 +101,8 @@
   cursor: pointer;
 }
 .check input {
+  /* A wrapping label must not squeeze the box. */
+  flex: none;
   width: 20px;
   height: 20px;
   accent-color: var(--primary);

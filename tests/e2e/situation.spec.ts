@@ -8,10 +8,10 @@ test('prepare a situation: words, sentences, questions, test, note what is missi
   // 1–2. Open Practise, choose "Au café".
   await page.goto('/pratiquer');
   await page.getByRole('link', { name: /Au café/ }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Commander au café' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Au café' })).toBeVisible();
 
   // 3. Words and verbs.
-  await expect(page.getByRole('heading', { name: 'Vocabulaire' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Mots' })).toBeVisible();
   await expect(page.getByRole('link', { name: /atay\s*le thé/ })).toBeVisible();
   await expect(page.getByRole('link', { name: /bgha\s*vouloir/ })).toBeVisible();
 
@@ -19,7 +19,7 @@ test('prepare a situation: words, sentences, questions, test, note what is missi
   await expect(page.getByRole('heading', { name: 'Phrases utiles' })).toBeVisible();
   await expect(page.getByText('Bghit wa7d atay, 3afak.')).toBeVisible();
   await expect(page.getByText('Vérifiée par le prof').first()).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Tu pourrais entendre' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'À comprendre' })).toBeVisible();
   await expect(page.getByText('Shnou bghiti ?')).toBeVisible();
   await expect(page.getByRole('link', { name: /Réponse possible.*Bghit atay b n-na3na3/ })).toBeVisible();
 
@@ -30,7 +30,7 @@ test('prepare a situation: words, sentences, questions, test, note what is missi
   await expect(page.getByText('Entraînement · Au café')).toBeVisible();
   await expect(page.getByRole('button', { name: /nouvelles cartes/ })).toBeHidden();
   await page.getByRole('button', { name: 'Terminer' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Commander au café' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Au café' })).toBeVisible();
 
   // 6. Note a missing word for the next lesson.
   await page.getByRole('button', { name: '+ À demander' }).click();
@@ -48,7 +48,7 @@ test('prepare a situation: words, sentences, questions, test, note what is missi
 
   // Practice did not consume the daily new cards.
   await page.goto('/');
-  await expect(page.getByRole('main').getByText('5 cartes à revoir')).toBeVisible();
+  await expect(page.getByRole('main').getByText('5 cartes', { exact: true })).toBeVisible();
 });
 
 test('sentence builder: intention, assemble from known words, compare with saved examples', async ({

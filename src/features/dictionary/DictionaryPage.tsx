@@ -187,7 +187,7 @@ export function DictionaryPage() {
           <section className={s.notFound} aria-labelledby="dict-not-found">
             <div className={s.notFoundText}>
               <h2 id="dict-not-found" className={s.notFoundTitle}>
-                Pas trouvé dans le dictionnaire.
+                Introuvable
               </h2>
               <p>
                 Vérifie l’orthographe en anglais, ou essaie un mot plus simple. Sinon, garde la question pour
@@ -203,9 +203,7 @@ export function DictionaryPage() {
             <Button
               block
               disabled={askedNotFound === settledQuery}
-              onClick={() =>
-                void ask(notFoundText(settledQuery)).then(() => setAskedNotFound(settledQuery))
-              }
+              onClick={() => void ask(notFoundText(settledQuery)).then(() => setAskedNotFound(settledQuery))}
             >
               {askedNotFound === settledQuery ? 'Ajouté' : 'Demander au prof'}
             </Button>
@@ -333,11 +331,12 @@ function ResultCard({
         </>
       ) : (
         <div className={s.actions}>
-          <Button variant="secondary" size="sm" className={s.grow} onClick={onAdd}>
+          {/* Compact: with several results, the actions must not outweigh the words. */}
+          <Button variant="secondary" size="sm" onClick={onAdd}>
             <Icon name="plus" size={18} />
             Ajouter au carnet
           </Button>
-          <Button variant="secondary" size="sm" onClick={onAsk}>
+          <Button variant="ghost" size="sm" onClick={onAsk}>
             Demander
           </Button>
         </div>

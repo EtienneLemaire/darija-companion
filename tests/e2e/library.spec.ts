@@ -14,6 +14,7 @@ test('find by French / Darija / Arabic, edit variants and notes, add a verb form
     await expect(page.getByRole('link', { name: /l-flous/ })).toBeVisible();
   }
   await page.getByRole('link', { name: /l-flous/ }).click();
+  await page.getByRole('button', { name: 'Fiche' }).click();
   await expect(page.getByText('Forme du prof', { exact: true })).toBeVisible();
   await expect(page.getByText(/Variante : flouss/)).toBeVisible();
 
@@ -27,7 +28,8 @@ test('find by French / Darija / Arabic, edit variants and notes, add a verb form
   await page.getByRole('radio', { name: 'Préférer flus' }).check();
   await expect(page.getByLabel('Darija (forme affichée)')).toHaveValue('flus');
   await expect(page.getByText('Forme préférée : flus')).toBeVisible();
-  await page.getByRole('link', { name: 'Annuler' }).click();
+  // Nothing left unsaved (the preferred form saves at once): the back link reads « Retour ».
+  await page.getByRole('button', { name: 'Retour' }).click();
   await expect(page.getByText('flus', { exact: true })).toBeVisible();
   await expect(page.getByText(/Forme du prof : l-flous/)).toBeVisible();
 
@@ -38,11 +40,14 @@ test('find by French / Darija / Arabic, edit variants and notes, add a verb form
   await page.getByRole('link', { name: 'Modifier' }).click();
   await page.getByLabel('Notes du prof').fill('ghalia au féminin');
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).first().click();
+  // Saving goes back to where the form was opened from (here the fiche).
+  await expect(page).toHaveURL(/\/element\/[^/]+$/);
   await expect(page.getByText('ghalia au féminin')).toBeVisible();
 
   // Fiche verbe: add a missing form inline.
   await page.goto('/bibliotheque?type=verb');
   await page.getByRole('link', { name: /bgha/ }).click();
+  await page.getByRole('button', { name: 'Fiche' }).click();
   await page.getByRole('radio', { name: 'Inaccompli' }).click();
   await page.getByRole('button', { name: 'Ajouter la forme pour hiya' }).click();
   await page.getByLabel('Forme (lettres latines)').fill('katbghi');
@@ -66,8 +71,8 @@ test('archive hides an item from lists; archived filter brings it back', async (
   page.on('dialog', (d) => void d.accept());
   await page.goto('/bibliotheque');
   await page.getByLabel('Rechercher').fill('rkhis');
+  // A library row opens the edit form directly.
   await page.getByRole('link', { name: /^rkhis/ }).click();
-  await page.getByRole('link', { name: 'Modifier' }).click();
   await page.getByRole('button', { name: 'Archiver' }).click();
   await expect(page.getByText(/Archivé : absent des listes/)).toBeVisible();
   await page.goto('/bibliotheque?q=rkhis');

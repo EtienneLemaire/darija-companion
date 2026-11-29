@@ -11,7 +11,7 @@ test('export, wipe, import restores content and review state', async ({ page }) 
   await page.goto('/revision');
   await finishSession(page);
   await page.getByRole('button', { name: 'Terminer' }).click();
-  await expect(page.getByText('Révision du jour faite')).toBeVisible();
+  await expect(page.getByText('À jour', { exact: true })).toBeVisible();
 
   // Export (a download in the browser; the share sheet on Android).
   await page.goto('/reglages');
@@ -31,7 +31,7 @@ test('export, wipe, import restores content and review state', async ({ page }) 
   await page.getByRole('button', { name: 'Tout effacer' }).click();
   await expect(page.getByText('Données effacées')).toBeVisible();
   await page.goto('/');
-  await expect(page.getByText('Pas encore de leçon')).toBeVisible();
+  await expect(page.getByText('Aucune leçon')).toBeVisible();
 
   // A broken file is refused with a report, nothing imported.
   await page.goto('/reglages');
@@ -51,7 +51,7 @@ test('export, wipe, import restores content and review state', async ({ page }) 
   // Content and review state are back.
   await page.goto('/');
   await expect(page.getByRole('link', { name: /^09 Au café/ })).toBeVisible();
-  await expect(page.getByText('Révision du jour faite')).toBeVisible();
+  await expect(page.getByText('À jour', { exact: true })).toBeVisible();
   await expect(page.getByText('Cette semaine : 1 jour de révision')).toBeVisible();
   await page.goto('/bibliotheque?statut=learning');
   await expect(page.getByRole('main').getByRole('link').first()).toBeVisible();

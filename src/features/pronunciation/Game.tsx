@@ -600,7 +600,7 @@ export function Game({
         </>
       )}
 
-      <BottomSheet open={infoOpen} title="Ce que je compare" onClose={() => setInfoOpen(false)} auto>
+      <BottomSheet open={infoOpen} title="Critères" onClose={() => setInfoOpen(false)} auto>
         <CompareCard bare />
       </BottomSheet>
     </div>

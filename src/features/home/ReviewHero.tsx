@@ -19,11 +19,7 @@ export function ReviewHero() {
   const { newToday, freshTotal } = counts;
   const { total, minutes } = describe(counts);
   const title =
-    total > 0
-      ? `${total} carte${total > 1 ? 's' : ''} à revoir`
-      : freshTotal > 0
-        ? 'Révision du jour faite'
-        : 'Rien à réviser';
+    total > 0 ? `${total} carte${total > 1 ? 's' : ''}` : freshTotal > 0 ? 'À jour' : 'Rien à réviser';
   const detail =
     total > 0
       ? [

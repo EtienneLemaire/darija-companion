@@ -6,7 +6,7 @@ import { MAX_ATTEMPTS, SESSION_LENGTH } from '../../domain/pronunciation/session
 import { usePronunciationPool } from '../../hooks/data';
 import { readHistory } from '../../platform/pronunciationHistory';
 import { createRecorder, isRecordingSupported, RecorderError, type Recorder } from '../../platform/recorder';
-import { Button, Callout, FilterChip, Icon, IconButton } from '../../ui';
+import { Badge, Button, Callout, FilterChip, Icon, IconButton } from '../../ui';
 import { DENIED_MESSAGE } from '../audio/AudioField';
 import { CompareCard } from './CompareCard';
 import { Game } from './Game';
@@ -91,6 +91,9 @@ export function PronunciationPage() {
       </div>
 
       <div className={s.intro}>
+        <span className={s.tag}>
+          <Badge tone="neutral">Expérimental</Badge>
+        </span>
         <h1 className={s.h1}>Écoute et répète</h1>
         <p className={s.lead}>
           Ton prof dit un mot, tu le répètes, et je te dis si le rythme et les syllabes collent.
@@ -100,7 +103,7 @@ export function PronunciationPage() {
       <CompareCard />
 
       <div className={s.choice}>
-        <span className={s.label}>Quoi pratiquer</span>
+        <span className={s.label}>À pratiquer</span>
         <div className={s.chips}>
           {FILTERS.filter((f) => f.value !== 'lesson' || lessonHasClips).map((f) => (
             <FilterChip key={f.value} selected={filter === f.value} onClick={() => setFilter(f.value)}>

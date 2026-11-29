@@ -1,7 +1,12 @@
 import { Link } from 'react-router-dom';
 import { formatLongDate, formatShortDate, lessonNumberLabel } from '../../domain/dates';
 import type { ItemType } from '../../domain/types';
-import { useBackupReminder, useLessonSummaries, useSituations, useWeekReviewDays } from '../../hooks/data';
+import {
+  useBackupReminder,
+  useLessonSummaries,
+  useSituationSummaries,
+  useWeekReviewDays,
+} from '../../hooks/data';
 import {
   Callout,
   ChipLink,
@@ -23,7 +28,10 @@ import s from './HomePage.module.css';
 
 export function HomePage() {
   const summaries = useLessonSummaries();
-  const situations = useSituations();
+  // Only situations with something in them, fullest first: an empty one opens an empty page.
+  const situations = useSituationSummaries()
+    ?.filter((x) => x.count > 0)
+    .sort((a, b) => b.count - a.count);
   const week = useWeekReviewDays();
   const backup = useBackupReminder();
   const quickAdd = useQuickAdd();
@@ -49,7 +57,7 @@ export function HomePage() {
             <span aria-hidden="true" lang="ar" className={`ar ${s.translateAr}`}>
               ع
             </span>
-            <span>Traduire</span>
+            <span>Dictionnaire</span>
           </Link>
           <IconLink to="/bibliotheque" label="Rechercher">
             <Icon name="search" size={20} />
@@ -93,7 +101,7 @@ export function HomePage() {
           />
         ) : (
           <EmptyState
-            title="Pas encore de leçon"
+            title="Aucune leçon"
             action={
               <LinkButton to="/lecons/nouvelle" size="sm">
                 Créer ma première leçon
@@ -114,10 +122,10 @@ export function HomePage() {
       </Section>
 
       {situations && situations.length > 0 && (
-        <Section title="Se préparer à une situation">
+        <Section title="Situations">
           <div className={s.chips}>
-            {situations.slice(0, 4).map((c, i) => (
-              <ChipLink key={c.id} to={`/pratiquer/situation/${c.id}`} accent={i === 0}>
+            {situations.slice(0, 4).map(({ category: c }) => (
+              <ChipLink key={c.id} to={`/pratiquer/situation/${c.id}`}>
                 {c.name}
               </ChipLink>
             ))}

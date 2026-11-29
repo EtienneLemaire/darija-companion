@@ -1,6 +1,6 @@
 import { useOpenQuestions, usePronunciationPool, useSituationSummaries } from '../../hooks/data';
 import { isRecordingSupported } from '../../platform/recorder';
-import { FeatureRow, Icon, ItemRow, ListGroup, Page, PageTitle, Section } from '../../ui';
+import { Badge, FeatureRow, Icon, ItemRow, ListGroup, Page, PageTitle, Section } from '../../ui';
 import { ReviewHero } from '../home/ReviewHero';
 import s from './Practice.module.css';
 
@@ -109,6 +109,7 @@ function PronunciationEntry() {
       to="/pratiquer/prononciation"
       icon={mic ? 'wave' : 'micOff'}
       title="Écoute et répète"
+      badge={<Badge tone="neutral">Expérimental</Badge>}
       subtitle={subtitle}
       disabled={!mic || n === 0}
     />

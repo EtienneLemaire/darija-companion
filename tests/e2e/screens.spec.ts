@@ -39,11 +39,13 @@ test('screenshots of the designed screens with sample data', async ({ page }) =>
     .getByRole('link', { name: /l-flous/ })
     .first()
     .click();
+  await page.getByRole('button', { name: 'Fiche' }).click();
   await shot('06-fiche-mot');
 
   await page.goto('/bibliotheque');
   await page.getByRole('tab', { name: /Verbes/ }).click();
   await page.getByRole('link', { name: /bgha/ }).click();
+  await page.getByRole('button', { name: 'Fiche' }).click();
   await shot('07-fiche-verbe');
 
   await page.goto('/pratiquer');
@@ -67,13 +69,17 @@ test('screenshots of the designed screens with sample data', async ({ page }) =>
   await page.goto('/bibliotheque');
   await page.getByLabel('Rechercher').fill('ghali');
   await page.getByRole('link', { name: /ghali/ }).first().click();
-  await page.getByRole('link', { name: 'Modifier' }).click();
   await shot('14-modifier');
+  await page.getByLabel('Notes du prof').fill('ghalia au féminin');
+  await expect(page.getByText('Modifications non enregistrées')).toBeVisible();
+  await page.screenshot({ path: 'test-results/screens/14b-modifier-non-enregistre.png' });
 
   await page.goto('/pratiquer');
   await shot('15-pratiquer');
   await page.goto('/pratiquer/constructeur');
-  await page.getByRole('button', { name: 'le thé' }).click();
+  // exact: the step-3 chip « Ajouter atay (le thé) » also contains « le thé ».
+  await page.getByRole('button', { name: 'le thé', exact: true }).click();
+  await expect(page.getByText('Je veux le thé')).toBeVisible();
   await page.getByRole('button', { name: 'Voir les exemples enregistrés' }).click();
   await shot('16-constructeur');
 
@@ -96,7 +102,7 @@ test('screenshots of the designed screens with sample data', async ({ page }) =>
   await expect(page.getByRole('article').first()).toBeVisible();
   await shot('23-dictionnaire-resultats');
   await page.goto('/dictionnaire?q=xyzzy');
-  await expect(page.getByRole('heading', { name: 'Pas trouvé dans le dictionnaire.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Introuvable' })).toBeVisible();
   await shot('24-dictionnaire-pas-trouve');
 
   await page.goto('/dev/ui');

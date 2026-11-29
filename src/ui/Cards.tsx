@@ -214,12 +214,15 @@ export function FeatureRow({
   icon,
   title,
   subtitle,
+  badge,
   disabled,
 }: {
   to: string;
   icon: IconName;
   title: string;
   subtitle?: ReactNode;
+  /** Shown after the title, e.g. « Expérimental ». */
+  badge?: ReactNode;
   disabled?: boolean;
 }) {
   const body = (
@@ -228,7 +231,10 @@ export function FeatureRow({
         <Icon name={icon} size={24} />
       </span>
       <span className={s.featureMain}>
-        <span className={s.featureTitle}>{title}</span>
+        <span className={s.featureTitleRow}>
+          <span className={s.featureTitle}>{title}</span>
+          {badge}
+        </span>
         {subtitle && <span className={s.featureSub}>{subtitle}</span>}
       </span>
       {!disabled && <Icon name="chevronRight" size={20} className={s.chev} />}

@@ -318,6 +318,12 @@ a.feature:hover {
   flex-direction: column;
   gap: 2px;
 }
+.featureTitleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
 .featureTitle {
   font-size: 16px;
   line-height: 22px;

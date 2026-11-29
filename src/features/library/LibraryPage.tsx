@@ -104,7 +104,8 @@ export function LibraryPage() {
   const chips = (
     <div className={s.chips} role="group" aria-label="Filtres">
       <FilterChip
-        tone="accent"
+        // Accent only when there is something to review: at 0 it read as an active filter.
+        tone={lib?.counts.due ? 'accent' : 'default'}
         selected={status === 'due'}
         onClick={() => set({ statut: status === 'due' ? undefined : 'due' })}
       >
@@ -171,29 +172,33 @@ export function LibraryPage() {
     </ListGroup>
   );
 
-  const empty = lib && rows.length === 0 && q.trim() && !anyFilter ? (
-    <>
-      <p className={s.nothing}>Rien dans ton carnet pour « {q.trim()} ».</p>
-      {dictionaryRow}
-    </>
-  ) : lib && rows.length === 0 && (
-    <EmptyState
-      title={q ? 'Aucun résultat' : anyFilter ? 'Rien avec ces filtres' : 'Rien ici pour l’instant'}
-      action={
-        !q && !anyFilter ? (
-          <Button size="sm" onClick={() => quickAdd.open({ type })}>
-            + Ajouter {type === 'word' ? 'un mot' : type === 'verb' ? 'un verbe' : 'une phrase'}
-          </Button>
-        ) : undefined
-      }
-    >
-      {q
-        ? 'Essaie en français, en darija (lettres latines) ou en arabe. Les tirets et accents ne comptent pas.'
-        : anyFilter
-          ? 'Change ou efface les filtres.'
-          : 'Les éléments ajoutés depuis une leçon apparaissent ici automatiquement.'}
-    </EmptyState>
-  );
+  const empty =
+    lib && rows.length === 0 && q.trim() && !anyFilter ? (
+      <>
+        <p className={s.nothing}>Rien dans ton carnet pour « {q.trim()} ».</p>
+        {dictionaryRow}
+      </>
+    ) : (
+      lib &&
+      rows.length === 0 && (
+        <EmptyState
+          title={q ? 'Aucun résultat' : anyFilter ? 'Rien avec ces filtres' : 'Rien ici pour l’instant'}
+          action={
+            !q && !anyFilter ? (
+              <Button size="sm" onClick={() => quickAdd.open({ type })}>
+                + Ajouter {type === 'word' ? 'un mot' : type === 'verb' ? 'un verbe' : 'une phrase'}
+              </Button>
+            ) : undefined
+          }
+        >
+          {q
+            ? 'Essaie en français, en darija (lettres latines) ou en arabe. Les tirets et accents ne comptent pas.'
+            : anyFilter
+              ? 'Change ou efface les filtres.'
+              : 'Les éléments ajoutés depuis une leçon apparaissent ici automatiquement.'}
+        </EmptyState>
+      )
+    );
 
   const more = lib && lib.total > rows.length && (
     <Button variant="secondary" size="sm" onClick={() => setShown((n) => n + PAGE)}>
@@ -217,7 +222,7 @@ export function LibraryPage() {
         value={type}
         onChange={(t) => set({ type: t === 'word' ? undefined : t, sel: undefined })}
         options={[
-          { value: 'word', label: `Vocabulaire${counts ? ` · ${counts.word}` : ''}` },
+          { value: 'word', label: `Mots${counts ? ` · ${counts.word}` : ''}` },
           { value: 'verb', label: `Verbes${counts ? ` · ${counts.verb}` : ''}` },
           { value: 'sentence', label: `Phrases${counts ? ` · ${counts.sentence}` : ''}` },
         ]}
@@ -313,7 +318,7 @@ export function LibraryPage() {
             return (
               <ItemRow
                 key={i.id}
-                to={`/element/${i.id}`}
+                to={`/element/${i.id}/modifier`}
                 title={i.darijaLatin}
                 subtitle={[i.french, ls.length ? `Leçon ${lessonNumberLabel(ls[ls.length - 1])}` : null]
                   .filter(Boolean)
