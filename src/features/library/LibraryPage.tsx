@@ -18,6 +18,7 @@ import {
   Button,
   EmptyState,
   FilterChip,
+  Icon,
   ItemRow,
   LinkButton,
   ListGroup,
@@ -30,6 +31,7 @@ import {
   cx,
 } from '../../ui';
 import { useQuickAdd } from '../capture/QuickAddContext';
+import { dictionaryLink } from '../dictionary/labels';
 import { ItemDetailView } from './ItemDetailView';
 import s from './Library.module.css';
 
@@ -58,6 +60,7 @@ export function LibraryPage() {
   const lessonId = params.get('lecon') ?? undefined;
   const categoryId = params.get('theme') ?? undefined;
   const incomplete = params.get('incomplets') === '1';
+  const toVerify = params.get('verifier') === '1';
   const recent = params.get('tri') === 'recent';
   const archived = params.get('archives') === '1';
   const selectedId = params.get('sel') ?? undefined;
@@ -78,6 +81,7 @@ export function LibraryPage() {
     lessonId,
     categoryId,
     incomplete,
+    toVerify,
     archivedOnly: archived,
     sort: recent ? 'recent' : 'alpha',
     limit: shown,
@@ -89,7 +93,7 @@ export function LibraryPage() {
   const categories = useCategories();
   const lesson = lessons?.find((l) => l.id === lessonId);
   const category = categories?.find((c) => c.id === categoryId);
-  const anyFilter = !!(status || lessonId || categoryId || incomplete || recent || archived);
+  const anyFilter = !!(status || lessonId || categoryId || incomplete || toVerify || recent || archived);
 
   const rows = lib?.items ?? [];
   const selected = desktop ? (selectedId ?? rows[0]?.id) : undefined;
@@ -106,6 +110,12 @@ export function LibraryPage() {
       <FilterChip selected={incomplete} onClick={() => set({ incomplets: incomplete ? undefined : '1' })}>
         Incomplets{lib ? ` · ${lib.counts.incomplete}` : ''}
       </FilterChip>
+      {(toVerify || !!lib?.counts.toVerify) && (
+        // Dictionary words not yet checked with the teacher (DICTIONARY_PLAN.md §5.2).
+        <FilterChip selected={toVerify} onClick={() => set({ verifier: toVerify ? undefined : '1' })}>
+          À vérifier{lib ? ` · ${lib.counts.toVerify}` : ''}
+        </FilterChip>
+      )}
       <FilterChip selected={recent} onClick={() => set({ tri: recent ? undefined : 'recent' })}>
         Récents
       </FilterChip>
@@ -130,6 +140,7 @@ export function LibraryPage() {
               lecon: undefined,
               theme: undefined,
               incomplets: undefined,
+              verifier: undefined,
               tri: undefined,
               archives: undefined,
             })
@@ -141,7 +152,28 @@ export function LibraryPage() {
     </div>
   );
 
-  const empty = lib && rows.length === 0 && (
+  // Not in the notebook? The English → Darija dictionary is the fallback (DICTIONARY_PLAN.md §1).
+  const dictionaryRow = q.trim() && !archived && (
+    <ListGroup>
+      <ItemRow
+        to={dictionaryLink(q)}
+        title={
+          <>
+            Chercher « <span lang="en">{q.trim()}</span> » dans le dictionnaire
+          </>
+        }
+        subtitle="Anglais → darija, à vérifier avec ton prof"
+        trailing={<Icon name="chevronRight" size={16} />}
+      />
+    </ListGroup>
+  );
+
+  const empty = lib && rows.length === 0 && q.trim() && !anyFilter ? (
+    <>
+      <p className={s.nothing}>Rien dans ton carnet pour « {q.trim()} ».</p>
+      {dictionaryRow}
+    </>
+  ) : lib && rows.length === 0 && (
     <EmptyState
       title={q ? 'Aucun résultat' : anyFilter ? 'Rien avec ces filtres' : 'Rien ici pour l’instant'}
       action={
@@ -251,6 +283,7 @@ export function LibraryPage() {
               </div>
             )}
             {more}
+            {rows.length > 0 && dictionaryRow}
             <StatusLegend />
           </div>
           <aside className={s.panel} aria-label="Détail">
@@ -291,6 +324,7 @@ export function LibraryPage() {
         </ListGroup>
       )}
       {more}
+      {rows.length > 0 && dictionaryRow}
       {rows.length > 0 && <StatusLegend />}
       {sheets}
     </Page>

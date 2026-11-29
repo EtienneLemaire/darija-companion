@@ -133,15 +133,25 @@ export function SearchField({
   placeholder = 'Français, darija ou arabe',
   label = 'Rechercher',
   autoFocus,
+  lang,
+  enterKeyHint,
+  onEnter,
+  clearLabel,
 }: {
   value: string;
   onChange: (v: string) => void;
   placeholder?: string;
   label?: string;
   autoFocus?: boolean;
+  /** Language of what is typed (the dictionary takes English). */
+  lang?: string;
+  enterKeyHint?: InputHTMLAttributes<HTMLInputElement>['enterKeyHint'];
+  onEnter?: () => void;
+  /** Shows a × button that empties the field. */
+  clearLabel?: string;
 }) {
   return (
-    <label className={s.search}>
+    <div className={s.search}>
       <Icon name="search" size={18} />
       <input
         type="search"
@@ -149,12 +159,31 @@ export function SearchField({
         placeholder={placeholder}
         value={value}
         autoFocus={autoFocus}
+        lang={lang}
+        className={clearLabel ? s.ownClear : undefined}
+        enterKeyHint={enterKeyHint}
         autoCapitalize="off"
         autoCorrect="off"
+        autoComplete="off"
         spellCheck={false}
         onChange={(e) => onChange(e.target.value)}
+        onKeyDown={
+          onEnter
+            ? (e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  onEnter();
+                }
+              }
+            : undefined
+        }
       />
-    </label>
+      {clearLabel && value && (
+        <button type="button" className={s.searchClear} aria-label={clearLabel} onClick={() => onChange('')}>
+          <Icon name="close" size={18} />
+        </button>
+      )}
+    </div>
   );
 }
 

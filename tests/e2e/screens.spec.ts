@@ -54,11 +54,11 @@ test('screenshots of the designed screens with sample data', async ({ page }) =>
   await expect(page.getByText('1 / 5')).toBeVisible();
   await shot('11-revision-question');
   await page.getByRole('button', { name: 'Afficher la réponse' }).click();
-  await expect(page.getByRole('button', { name: /^Bien/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Su', exact: true })).toBeVisible();
   await shot('12-revision-reponse');
   for (let i = 0; i < 5; i++) {
     if (i > 0) await page.getByRole('button', { name: 'Afficher la réponse' }).click();
-    await page.getByRole('button', { name: i === 0 ? /^Difficile/ : /^Bien/ }).click();
+    await page.getByRole('button', { name: i === 0 ? 'Hésité' : 'Su', exact: true }).click();
   }
   await expect(page.getByRole('heading', { name: 'Séance terminée' })).toBeVisible();
   await shot('13-fin-de-seance');
@@ -88,6 +88,16 @@ test('screenshots of the designed screens with sample data', async ({ page }) =>
   await expect(page.getByRole('dialog', { name: 'ʿayn' })).toBeVisible();
   await page.waitForTimeout(400); // let the sheet finish rising
   await page.screenshot({ path: 'test-results/screens/21-alphabet-fiche.png' });
+
+  // Dictionary (DICTIONARY_PLAN.md §7): empty, results, nothing found.
+  await page.goto('/dictionnaire');
+  await shot('22-dictionnaire');
+  await page.goto('/dictionnaire?q=go');
+  await expect(page.getByRole('article').first()).toBeVisible();
+  await shot('23-dictionnaire-resultats');
+  await page.goto('/dictionnaire?q=xyzzy');
+  await expect(page.getByRole('heading', { name: 'Pas trouvé dans le dictionnaire.' })).toBeVisible();
+  await shot('24-dictionnaire-pas-trouve');
 
   await page.goto('/dev/ui');
   await shot('09-galerie');

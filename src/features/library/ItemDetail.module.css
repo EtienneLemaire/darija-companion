@@ -146,3 +146,17 @@
   font-size: 17px;
   color: var(--primary-strong);
 }
+
+/* Dictionary item, not yet checked with the teacher (DICTIONARY_PLAN.md §5.2) */
+.verifyTitle {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--text);
+}
+.verifyText {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}

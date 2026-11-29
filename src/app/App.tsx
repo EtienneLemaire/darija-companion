@@ -2,6 +2,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { QuickAddProvider } from '../features/capture/QuickAddContext';
 import { AlphabetPage } from '../features/alphabet/AlphabetPage';
 import { UiGallery } from '../features/dev/UiGallery';
+import { DictionaryPage } from '../features/dictionary/DictionaryPage';
 import { HomePage } from '../features/home/HomePage';
 import { LessonFormPage } from '../features/lessons/LessonFormPage';
 import { LessonListPage } from '../features/lessons/LessonListPage';
@@ -45,6 +46,7 @@ export function App() {
               <Route path="pratiquer/constructeur" element={<SentenceBuilderPage />} />
               <Route path="pratiquer/alphabet" element={<AlphabetPage />} />
               <Route path="a-demander" element={<ToAskPage />} />
+              <Route path="dictionnaire" element={<DictionaryPage />} />
               <Route path="reglages" element={<SettingsPage />} />
               <Route path="dev/ui" element={<UiGallery />} />
               <Route path="*" element={<NotFound />} />

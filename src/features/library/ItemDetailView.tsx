@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { cardsRepo, itemsRepo, type ItemDetail } from '../../data';
+import { cardsRepo, itemsRepo, toAskRepo, type ItemDetail } from '../../data';
 import { lessonNumberLabel } from '../../domain/dates';
 import { TENSES } from '../../domain/schemas';
 import { ITEM_TYPE_LABEL, STATUS_LABEL, TENSE_LABEL, type Person, type Tense } from '../../domain/types';
@@ -17,6 +17,7 @@ import {
   Callout,
   ConjugationTable,
   ExampleCard,
+  Icon,
   InfoTile,
   RelatedChip,
   Section,
@@ -115,6 +116,44 @@ export function ItemDetailView({ detail }: { detail: ItemDetail }) {
             </div>
           ))}
       </section>
+
+      {item.darijaOrigin === 'dictionary' && (
+        <Callout
+          tone="dashed"
+          role="note"
+          actions={
+            <>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => void itemsRepo.markVerified(item.id).then(() => toast('Marqué comme vérifié'))}
+              >
+                <Icon name="check" size={16} />
+                Vérifié
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() =>
+                  void toAskRepo
+                    .add(
+                      `On dit « ${item.darijaLatin} »${item.darijaArabic ? ` (${item.darijaArabic})` : ''} pour « ${item.french} » ?`,
+                    )
+                    .then(() => toast('Ajouté à « À demander »'))
+                }
+              >
+                Demander au prof
+              </Button>
+            </>
+          }
+        >
+          <div className={s.verifyTitle}>Dictionnaire · à vérifier avec le prof</div>
+          <div className={s.verifyText}>
+            Le darija{item.darijaArabic ? ' et l’arabe viennent' : ' vient'} du Darija Open Dataset. Une fois
+            confirmé en cours, marque-le comme vérifié.
+          </div>
+        </Callout>
+      )}
 
       {item.archivedAt && (
         <Callout

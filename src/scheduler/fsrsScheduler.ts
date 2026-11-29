@@ -87,8 +87,10 @@ export function createFsrsScheduler(
   const engine = fsrs({
     request_retention: options.requestRetention ?? 0.9,
     maximum_interval: options.maximumIntervalDays ?? 3 * 365,
-    // Deterministic intervals: the previews shown on the buttons are exactly what is stored.
-    enable_fuzz: false,
+    // Fuzz spreads review intervals (>= ~3 days) by a few percent, so cards learnt together don't
+    // keep coming back as the same pack day after day. It is seeded by the review time, reps and
+    // memory state: same card + now → same interval (a preview only matches a rating at the same `now`).
+    enable_fuzz: true,
     enable_short_term: true,
     learning_steps: ['1m', '10m'],
     relearning_steps: ['10m'],

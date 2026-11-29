@@ -56,7 +56,7 @@ export function sameRequest(s: StoredSession, mode: SessionMode, categoryId?: st
   return s.mode === mode && (s.categoryId ?? null) === (categoryId ?? null);
 }
 
-/** Apply a rating: move on, and put "Encore" cards back at the end of the queue. */
+/** Apply a rating: move on, and put "Oublié" cards back at the end of the queue. */
 export function applyRating(s: StoredSession, cardId: string, rating: Rating): StoredSession {
   const queue = rating === 'again' ? [...s.queue, cardId] : s.queue;
   const ratings = { ...s.ratings, [cardId]: [...(s.ratings[cardId] ?? []), rating] };
@@ -69,7 +69,7 @@ export interface SessionSummary {
   goodOrEasy: number;
   hard: number;
   again: number;
-  /** Cards to revisit: rated "Encore" or "Difficile" at least once. */
+  /** Cards to revisit: rated "Oublié" or "Hésité" at least once. */
   toRework: string[];
 }
 

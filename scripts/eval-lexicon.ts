@@ -12,7 +12,20 @@ import { lookupKey, normalizeArabic } from '../src/domain/translit/key.ts';
 import { groupWords, tokenize } from '../src/domain/translit/morphology.ts';
 import { suggestArabic } from '../src/domain/translit/suggest.ts';
 import type { Candidate, Lexicon } from '../src/domain/translit/types.ts';
-import { DODA_SHA, isHeldOut, LEXICON_PATH, loadTarball, readDoda, readTar, ROOT } from './lexicon-lib.ts';
+import { buildDictionary } from '../src/domain/dictionary/build.ts';
+import { searchDictionary } from '../src/domain/dictionary/search.ts';
+import type { DictionaryFile } from '../src/domain/dictionary/types.ts';
+import {
+  DICTIONARY_PATH,
+  DODA_SHA,
+  isHeldOut,
+  LEXICON_PATH,
+  loadTarball,
+  readDoda,
+  readDodaDictionary,
+  readTar,
+  ROOT,
+} from './lexicon-lib.ts';
 
 const lexicon = JSON.parse(readFileSync(LEXICON_PATH, 'utf8')) as Lexicon;
 const sources = { lexicon };
@@ -143,3 +156,29 @@ if (backupPath) {
 
 const target = seed.first >= Math.ceil(seed.n * (22 / 26)) && seed.top3 >= Math.ceil(seed.n * (25 / 26));
 console.log(`\nObjectif seed (≥ 22/26 en 1re, ≥ 25/26 en top 3) : ${target ? 'atteint' : 'pas encore'}`);
+
+// 4. English → Darija dictionary (DICTIONARY_PLAN.md §7) --------------------
+// Read through by hand after each DODA_SHA bump.
+{
+  const dict = JSON.parse(readFileSync(DICTIONARY_PATH, 'utf8')) as DictionaryFile;
+  const { stats } = buildDictionary(readDodaDictionary(readTar(await loadTarball(DODA_SHA))), DODA_SHA);
+  console.log(`\nDictionnaire anglais → darija`);
+  console.log(
+    `  ${dict.entries.length} entrées, ${Object.keys(dict.index).length} clés anglaises · verbes : ${stats.verbsWithMudari}/${stats.verbs} avec moudariʿ`,
+  );
+  if (stats.unmatchedVerbs.length)
+    console.log(`  verbes sans moudariʿ (${stats.unmatchedVerbs.length}) : ${stats.unmatchedVerbs.join(', ')}`);
+  const SPOT = [
+    'water', 'bread', 'house', 'go', 'eat', 'want', 'beautiful', 'money', 'tea', 'taxi',
+    'dog', 'cat', 'car', 'work', 'sleep', 'drink', 'big', 'small', 'today', 'tomorrow',
+    'friend', 'mother', 'school', 'market', 'buy', 'speak', 'understand', 'good', 'expensive', 'thank you',
+  ];
+  console.log(`  liste de contrôle (${SPOT.length} mots) :`);
+  for (const w of SPOT) {
+    const hits = searchDictionary(dict, w, { limit: 4 });
+    const shown = hits
+      .map((h) => `${h.entry.latin[0]}${h.entry.mudari ? ` / ${h.entry.mudari}` : ''} ${h.entry.ar} (${h.entry.pos}${h.level === 'exact' ? '' : `, ${h.level}`})`)
+      .join(' ; ');
+    console.log(`  ${w.padEnd(12)} ${shown || '— rien'}`);
+  }
+}

@@ -43,6 +43,12 @@ export const linkKindSchema = z.enum(LINK_KINDS);
  */
 export const arabicOriginSchema = z.literal('suggested');
 
+/**
+ * The Darija came from the English → Darija dictionary (DICTIONARY_PLAN.md §5): to check with
+ * the teacher. Cleared by "Vérifié" or by editing the Darija by hand. Not indexed (no Dexie bump).
+ */
+export const darijaOriginSchema = z.literal('dictionary');
+
 export const isoDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date invalide');
 
 // ---------------------------------------------------------------------------
@@ -66,6 +72,7 @@ const itemBase = {
   darijaLatin: requiredText,
   darijaArabic: optionalText,
   arabicOrigin: arabicOriginSchema.optional(),
+  darijaOrigin: darijaOriginSchema.optional(),
   notes: optionalText,
   searchTokens: z.array(z.string()),
   createdAt: timestamp,
@@ -196,6 +203,7 @@ export const itemInputSchema = z.object({
   darijaLatin: requiredText,
   darijaArabic: optionalText,
   arabicOrigin: arabicOriginSchema.optional(),
+  darijaOrigin: darijaOriginSchema.optional(),
   notes: optionalText,
   categoryIds: z.array(id).default([]),
   /** Verb only. */

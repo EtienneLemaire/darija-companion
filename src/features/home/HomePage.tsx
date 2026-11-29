@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { formatLongDate, formatShortDate, lessonNumberLabel } from '../../domain/dates';
 import type { ItemType } from '../../domain/types';
 import { useBackupReminder, useLessonSummaries, useSituations, useWeekReviewDays } from '../../hooks/data';
@@ -39,9 +40,21 @@ export function HomePage() {
           <div className={s.date}>{formatLongDate(new Date())}</div>
           <PageTitle large>Ahlan.</PageTitle>
         </div>
-        <IconLink to="/bibliotheque" label="Rechercher">
-          <Icon name="search" size={20} />
-        </IconLink>
+        <div className={s.topActions}>
+          <Link to="/dictionnaire" className={s.translate}>
+            <span aria-hidden="true" className={s.translateEn}>
+              EN
+            </span>
+            <Icon name="chevronRight" size={14} strokeWidth={2} className={s.translateArrow} />
+            <span aria-hidden="true" lang="ar" className={`ar ${s.translateAr}`}>
+              ع
+            </span>
+            <span>Traduire</span>
+          </Link>
+          <IconLink to="/bibliotheque" label="Rechercher">
+            <Icon name="search" size={20} />
+          </IconLink>
+        </div>
       </div>
 
       <ReviewHero />

@@ -66,14 +66,14 @@ test('archive hides an item from lists; archived filter brings it back', async (
   page.on('dialog', (d) => void d.accept());
   await page.goto('/bibliotheque');
   await page.getByLabel('Rechercher').fill('rkhis');
-  await page.getByRole('link', { name: /rkhis/ }).click();
+  await page.getByRole('link', { name: /^rkhis/ }).click();
   await page.getByRole('link', { name: 'Modifier' }).click();
   await page.getByRole('button', { name: 'Archiver' }).click();
   await expect(page.getByText(/Archivé : absent des listes/)).toBeVisible();
   await page.goto('/bibliotheque?q=rkhis');
-  await expect(page.getByText('Aucun résultat')).toBeVisible();
+  await expect(page.getByText('Rien dans ton carnet pour « rkhis ».')).toBeVisible();
   await page.getByRole('button', { name: 'Archivés' }).click();
-  await expect(page.getByRole('link', { name: /rkhis/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^rkhis/ })).toBeVisible();
 });
 
 test('desktop library: table and detail side panel', async ({ page }) => {

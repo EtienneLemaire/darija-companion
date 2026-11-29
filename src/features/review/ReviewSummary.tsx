@@ -40,9 +40,9 @@ export function ReviewSummary({
       </header>
 
       <div className={s.stats}>
-        <StatTile value={sum.goodOrEasy} label="Bien ou facile" />
-        <StatTile value={sum.hard} label="Difficiles" tone="accent" />
-        <StatTile value={sum.again} label="À revoir" tone="danger" />
+        <StatTile value={sum.goodOrEasy} label="Su" />
+        <StatTile value={sum.hard} label="Hésité" tone="accent" />
+        <StatTile value={sum.again} label="Oublié" tone="danger" />
       </div>
 
       {rework && rework.length > 0 && (

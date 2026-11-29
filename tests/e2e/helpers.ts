@@ -8,7 +8,7 @@ export async function loadSample(page: Page) {
 }
 
 /** Answer every card with `rating` until the summary appears. */
-export async function finishSession(page: Page, rating: RegExp = /^Bien/, max = 40) {
+export async function finishSession(page: Page, rating: RegExp = /^Su$/, max = 40) {
   for (let i = 0; i < max; i++) {
     if (await page.getByRole('heading', { name: 'Séance terminée' }).isVisible()) return;
     const reveal = page.getByRole('button', { name: 'Afficher la réponse' });

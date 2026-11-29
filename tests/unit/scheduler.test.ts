@@ -55,10 +55,27 @@ describe('fsrsScheduler', () => {
     expect(card.due - out.lastReviewedAt).toBeLessThan(DAY);
   });
 
+  it('fuzzes review intervals so cards learnt together drift apart', () => {
+    // The same mature card, reviewed at different moments, gets different 'good' intervals in days.
+    let card: SchedulableCard = fresh();
+    let now = NOW;
+    for (let i = 0; i < 3; i++) {
+      card = { ...card, ...sch.rate(card, 'good', now) };
+      now = card.due;
+    }
+    const days = new Set<number>();
+    for (let m = 0; m < 20; m++) {
+      const out = sch.rate(card, 'good', now + m * 60_000);
+      days.add(Math.round((out.due - now) / DAY));
+    }
+    expect(days.size).toBeGreaterThan(1);
+  });
+
   it('treats a reset card (state new, old schedulerState) as fresh', () => {
     const reviewed = { ...fresh(), ...sch.rate(fresh(), 'easy', NOW) };
     const reset: SchedulableCard = { ...reviewed, state: 'new', due: NOW + DAY };
-    expect(sch.preview(reset, NOW + DAY).easy.interval).toBe(sch.preview(fresh(), NOW).easy.interval);
+    const freshThen: SchedulableCard = { ...fresh(), due: NOW + DAY };
+    expect(sch.preview(reset, NOW + DAY).easy.interval).toBe(sch.preview(freshThen, NOW + DAY).easy.interval);
   });
 });
 

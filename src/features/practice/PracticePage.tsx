@@ -59,6 +59,12 @@ export function PracticePage() {
             }
             trailing={<Icon name="chevronRight" size={16} />}
           />
+          <ItemRow
+            to="/dictionnaire"
+            title="Dictionnaire anglais → darija"
+            subtitle="Comment on dit… ? Des propositions à vérifier"
+            trailing={<Icon name="chevronRight" size={16} />}
+          />
         </ListGroup>
       </Section>
 

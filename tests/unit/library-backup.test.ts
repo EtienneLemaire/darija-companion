@@ -125,7 +125,7 @@ describe('library()', () => {
     for (const c of await cardsRepo.of(a.id))
       await cardsRepo.rate(c.id, 'good', { now: Date.now() - 400 * 86_400_000 });
     const all = await itemsRepo.library('', { type: 'word' });
-    expect(all.counts).toEqual({ due: 1, incomplete: 1 });
+    expect(all.counts).toEqual({ due: 1, incomplete: 1, toVerify: 0 });
     expect(all.statuses.get(a.id)).toBe('due');
     expect(all.statuses.get(b.id)).toBe('new');
     expect(all.lessonNumbers.get(a.id)).toEqual([8]);

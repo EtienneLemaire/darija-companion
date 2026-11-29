@@ -107,7 +107,7 @@ export function SettingsPage() {
           Tes données restent uniquement sur ce téléphone. La sauvegarde JSON est ta copie de secours.
         </p>
         <p className={s.text}>
-          Suggestions d'écriture arabe :{' '}
+          Suggestions d'écriture arabe et dictionnaire anglais → darija :{' '}
           <a href="https://github.com/darija-open-dataset/dataset" target="_blank" rel="noreferrer">
             Darija Open Dataset
           </a>

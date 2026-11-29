@@ -106,3 +106,21 @@
   accent-color: var(--primary);
   margin: 0;
 }
+.searchClear {
+  width: 44px;
+  height: 44px;
+  margin-right: -12px;
+  flex: none;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+/* The × above replaces the browser's own clear button. */
+.search input.ownClear::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}

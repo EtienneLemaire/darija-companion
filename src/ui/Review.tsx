@@ -32,6 +32,7 @@ export function ReviewCard({
   answerArabic,
   arabicControl,
   note,
+  badge,
 }: {
   promptLabel: string;
   prompt: ReactNode;
@@ -41,6 +42,8 @@ export function ReviewCard({
   /** e.g. the "Afficher l'arabe" button when Arabic is hidden by default. */
   arabicControl?: ReactNode;
   note?: ReactNode;
+  /** Shown with the answer, e.g. "Dictionnaire · à vérifier". */
+  badge?: ReactNode;
 }) {
   return (
     <section className={s.card}>
@@ -58,6 +61,7 @@ export function ReviewCard({
           )}
           {arabicControl}
           {note && <div className={s.answerNote}>{note}</div>}
+          {badge && <div className={s.answerBadge}>{badge}</div>}
         </div>
       ) : (
         <div className={s.hidden}>
@@ -70,29 +74,25 @@ export function ReviewCard({
   );
 }
 
-const RATING_LABEL: Record<Rating, string> = {
-  again: 'Encore',
-  hard: 'Difficile',
-  good: 'Bien',
-  easy: 'Facile',
-};
+/**
+ * Three self-ratings, named after what happened rather than a grade, and no interval shown:
+ * the scheduler handles the calendar. "Facile" is not offered (it sends a card far away, too far
+ * for a learner with one lesson a week); `easy` stays a valid Rating for older review logs.
+ */
+const RATING_CHOICES: Array<{ rating: Rating; label: string }> = [
+  { rating: 'again', label: 'Oublié' },
+  { rating: 'hard', label: 'Hésité' },
+  { rating: 'good', label: 'Su' },
+];
 
-export function RatingBar({
-  previews,
-  onRate,
-}: {
-  /** Interval preview per rating, e.g. { again: '< 10 min', hard: '1 j', … }. */
-  previews: Record<Rating, string>;
-  onRate: (r: Rating) => void;
-}) {
+export function RatingBar({ onRate }: { onRate: (r: Rating) => void }) {
   return (
     <div className={s.ratingWrap}>
       <div className={s.ratingQ}>Tu t'en es souvenu·e ?</div>
       <div className={s.ratings}>
-        {(['again', 'hard', 'good', 'easy'] as const).map((r) => (
-          <button key={r} type="button" className={cx(s.rate, s[r])} onClick={() => onRate(r)}>
-            {RATING_LABEL[r]}
-            <span>{previews[r]}</span>
+        {RATING_CHOICES.map(({ rating, label }) => (
+          <button key={rating} type="button" className={cx(s.rate, s[rating])} onClick={() => onRate(rating)}>
+            {label}
           </button>
         ))}
       </div>

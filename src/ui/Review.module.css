@@ -105,20 +105,14 @@
 }
 .rate {
   flex: 1;
-  height: 64px;
+  height: 56px;
   border-radius: var(--r-lg);
   border: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  font: 600 15px var(--font-ui);
-}
-.rate span {
-  font-size: 12px;
-  font-weight: 500;
-  opacity: 0.85;
+  font: 600 16px var(--font-ui);
 }
 .again {
   background: var(--danger-bg);
@@ -132,7 +126,8 @@
   background: var(--primary);
   color: #fff;
 }
-.easy {
-  background: var(--primary-tint);
-  color: var(--primary-strong);
+
+.answerBadge {
+  display: flex;
+  justify-content: center;
 }

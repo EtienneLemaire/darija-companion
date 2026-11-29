@@ -16,12 +16,21 @@ import {
   Checkbox,
   FilterChip,
   LessonChip,
+  MissingChip,
   SearchField,
   Segmented,
   TextField,
   useToast,
 } from '../../ui';
-import { clearDraft, draftHasContent, emptyForms, readDraft, writeDraft, type Draft } from './draft';
+import {
+  clearDraft,
+  draftHasContent,
+  emptyForms,
+  readDraft,
+  writeDraft,
+  type Draft,
+  type DraftPrefill,
+} from './draft';
 import s from './QuickAddSheet.module.css';
 
 const COPY: Record<ItemType, { title: string; fr: string; dj: string; ar: string; djHint?: string }> = {
@@ -59,7 +68,27 @@ function freshDraft(type: ItemType, lessonId: string | null): Draft {
   };
 }
 
-function initialDraft(type: ItemType, lessonId: string | null): { draft: Draft; restored: boolean } {
+function initialDraft(
+  type: ItemType,
+  lessonId: string | null,
+  prefill?: DraftPrefill,
+): { draft: Draft; restored: boolean } {
+  if (prefill) {
+    // The provider asked before replacing an unsaved draft.
+    return {
+      draft: {
+        ...freshDraft(type, lessonId),
+        darijaLatin: prefill.darijaLatin,
+        darijaArabic: prefill.darijaArabic ?? '',
+        arabicSuggested: prefill.darijaArabic || undefined,
+        notes: prefill.notes ?? '',
+        forms: prefill.forms ?? emptyForms(),
+        darijaOrigin: prefill.darijaOrigin,
+        dictionaryEn: prefill.dictionaryEn,
+      },
+      restored: false,
+    };
+  }
   const saved = readDraft();
   if (saved && saved.type === type && draftHasContent(saved)) {
     return { draft: { ...saved, open: true, lessonId }, restored: true };
@@ -100,6 +129,7 @@ function formsToInput(forms: Draft['forms']): VerbFormInput[] {
 interface Props {
   initialType: ItemType;
   initialLessonId: string | null;
+  prefill?: DraftPrefill;
   onClose: () => void;
 }
 
@@ -107,10 +137,14 @@ interface Props {
  * Quick Add for a word, verb or sentence (spec §4). Only French + Darija Latin are required;
  * everything else hides under "Ajouter des détails". The lesson is kept between saves.
  */
-export function QuickAddSheet({ initialType, initialLessonId, onClose }: Props) {
+export function QuickAddSheet({ initialType, initialLessonId, prefill, onClose }: Props) {
   const toast = useToast();
-  const [{ draft: d, restored }, setState] = useState(() => initialDraft(initialType, initialLessonId));
-  const [detailsOpen, setDetailsOpen] = useState(() => restored && hasDetails(d));
+  const [{ draft: d, restored }, setState] = useState(() =>
+    initialDraft(initialType, initialLessonId, prefill),
+  );
+  // From the dictionary, the details are open: the learner sees the Arabic and forms to be saved.
+  const [detailsOpen, setDetailsOpen] = useState(() => (restored || !!prefill) && hasDetails(d));
+  const fromDictionary = d.darijaOrigin === 'dictionary';
   const [pickingLesson, setPickingLesson] = useState(false);
   const [showAllThemes, setShowAllThemes] = useState(false);
   const [newTheme, setNewTheme] = useState<string | null>(null);
@@ -190,6 +224,7 @@ export function QuickAddSheet({ initialType, initialLessonId, onClose }: Props) 
           darijaLatin: d.darijaLatin,
           darijaArabic: d.darijaArabic,
           arabicOrigin: isSuggested(d.darijaArabic, d.arabicSuggested) ? 'suggested' : undefined,
+          darijaOrigin: d.darijaOrigin,
           notes: d.notes,
           categoryIds: d.categoryIds,
           verbForms: d.type === 'verb' ? formsToInput(d.forms) : [],
@@ -264,18 +299,27 @@ export function QuickAddSheet({ initialType, initialLessonId, onClose }: Props) 
       {!valid && (d.french || d.darijaLatin) && (
         <div className={s.requiredHint}>Le sens en français et la darija suffisent pour enregistrer.</div>
       )}
-      <Button size="lg" block disabled={!valid || saving} onClick={() => void save(true)}>
-        Enregistrer et ajouter un autre
-      </Button>
-      <Button
-        variant="secondary"
-        size="md"
-        block
-        disabled={!valid || saving}
-        onClick={() => void save(false)}
-      >
-        Enregistrer
-      </Button>
+      {fromDictionary ? (
+        // One word looked up, one word saved: back to the dictionary.
+        <Button size="lg" block disabled={!valid || saving} onClick={() => void save(false)}>
+          Enregistrer
+        </Button>
+      ) : (
+        <>
+          <Button size="lg" block disabled={!valid || saving} onClick={() => void save(true)}>
+            Enregistrer et ajouter un autre
+          </Button>
+          <Button
+            variant="secondary"
+            size="md"
+            block
+            disabled={!valid || saving}
+            onClick={() => void save(false)}
+          >
+            Enregistrer
+          </Button>
+        </>
+      )}
     </>
   );
 
@@ -316,6 +360,17 @@ export function QuickAddSheet({ initialType, initialLessonId, onClose }: Props) 
         </div>
       )}
 
+      {fromDictionary && (
+        <div className={s.dictLine}>
+          <MissingChip>Dictionnaire · à vérifier</MissingChip>
+          {d.dictionaryEn && (
+            <span>
+              Anglais : <span lang="en">{d.dictionaryEn}</span>
+            </span>
+          )}
+        </div>
+      )}
+
       {showRestored && (
         <div className={s.restored}>
           Brouillon restauré.{' '}
@@ -329,6 +384,7 @@ export function QuickAddSheet({ initialType, initialLessonId, onClose }: Props) 
         ref={frenchRef}
         label="Sens en français"
         placeholder={copy.fr}
+        hint={fromDictionary ? 'C’est toi qui l’écris : c’est la question de la carte.' : undefined}
         value={d.french}
         onChange={(french) => update({ french })}
         autoFocus={!restored}
@@ -352,7 +408,7 @@ export function QuickAddSheet({ initialType, initialLessonId, onClose }: Props) 
         onKeyDown={(e) => {
           if (e.key === 'Enter') {
             e.preventDefault();
-            if (valid) void save(true);
+            if (valid) void save(!fromDictionary);
             else if (!d.french.trim()) frenchRef.current?.focus();
           }
         }}
@@ -412,6 +468,11 @@ export function QuickAddSheet({ initialType, initialLessonId, onClose }: Props) 
             <ArabicField
               label="Écriture arabe"
               placeholder={copy.ar}
+              hint={
+                fromDictionary && isSuggested(d.darijaArabic, d.arabicSuggested)
+                  ? 'Proposée par le dictionnaire. Ton prof aura le dernier mot.'
+                  : undefined
+              }
               value={d.darijaArabic}
               onChange={(darijaArabic) => update({ darijaArabic })}
             />

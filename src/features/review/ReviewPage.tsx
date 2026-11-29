@@ -1,12 +1,20 @@
-import { useLiveQuery } from 'dexie-react-hooks';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { cardsRepo, type ReviewEntry } from '../../data';
 import { lessonNumberLabel, todayIso } from '../../domain/dates';
 import { DIRECTION_LABEL, ITEM_TYPE_LABEL, type Rating } from '../../domain/types';
 import { useCategory, useSettings } from '../../hooks/data';
-import { formatInterval } from '../../scheduler/format';
-import { Button, EmptyState, Icon, IconButton, ProgressBar, RatingBar, ReviewCard, useToast } from '../../ui';
+import {
+  Button,
+  EmptyState,
+  Icon,
+  IconButton,
+  MissingChip,
+  ProgressBar,
+  RatingBar,
+  ReviewCard,
+  useToast,
+} from '../../ui';
 import {
   applyRating,
   clearSession,
@@ -202,7 +210,6 @@ function CardView({
   const [arabicShown, setArabicShown] = useState(false);
   const [busy, setBusy] = useState(false);
   const shownAt = useRef(Date.now());
-  const revealedAt = useRef(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -220,11 +227,6 @@ function CardView({
     if (entry === null) onMissingRef.current();
   }, [entry]);
 
-  const previews = useLiveQuery(
-    async () => (revealed ? cardsRepo.preview(cardId, revealedAt.current || Date.now()) : undefined),
-    [revealed, cardId],
-  );
-
   if (!entry) return <div className={s.cardArea} />;
   const { card, item, lesson, cloze } = entry;
   const showArabic = settings?.showArabicByDefault || arabicShown;
@@ -233,7 +235,7 @@ function CardView({
     if (busy) return;
     setBusy(true);
     try {
-      await cardsRepo.rate(cardId, rating, { elapsedMs: Date.now() - shownAt.current, practice });
+await cardsRepo.rate(cardId, rating, { elapsedMs: Date.now() - shownAt.current, practice });
       onRated(cardId, rating);
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Erreur à l’enregistrement');
@@ -242,7 +244,6 @@ function CardView({
   };
 
   const reveal = (giveUp: boolean) => {
-    revealedAt.current = Date.now();
     setGaveUp(giveUp);
     setRevealed(true);
   };
@@ -325,6 +326,9 @@ function CardView({
             ) : undefined
           }
           note={note || undefined}
+          badge={
+            item.darijaOrigin === 'dictionary' ? <MissingChip>Dictionnaire · à vérifier</MissingChip> : undefined
+          }
         />
         {!revealed && card.direction === 'dj_fr' && item.darijaArabic && !showArabic && (
           <Button variant="ghost" size="sm" className={s.hint} onClick={() => setArabicShown(true)}>
@@ -350,19 +354,7 @@ function CardView({
             </Button>
           </div>
         ) : (
-          <RatingBar
-            previews={
-              previews
-                ? {
-                    again: formatInterval(previews.again.interval),
-                    hard: formatInterval(previews.hard.interval),
-                    good: formatInterval(previews.good.interval),
-                    easy: formatInterval(previews.easy.interval),
-                  }
-                : { again: '…', hard: '…', good: '…', easy: '…' }
-            }
-            onRate={(r) => void rate(r)}
-          />
+          <RatingBar onRate={(r) => void rate(r)} />
         )}
       </div>
     </>

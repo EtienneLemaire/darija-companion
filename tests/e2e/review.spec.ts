@@ -18,15 +18,16 @@ test('daily review: reveal, "Je ne sais pas", ratings, resume after reload, summ
 
   // "Je ne sais pas": shows the answer, then "Continuer" re-queues the card at the end.
   await page.getByRole('button', { name: 'Je ne sais pas' }).click();
-  await expect(page.getByRole('button', { name: /^Bien/ })).toBeHidden();
+  await expect(page.getByRole('button', { name: /^Su$/ })).toBeHidden();
   await page.getByRole('button', { name: 'Continuer' }).click();
   await expect(page.getByText('2 / 6')).toBeVisible();
 
-  // Real interval previews on the rating buttons.
+  // Three plain self-ratings, no interval shown.
   await page.getByRole('button', { name: 'Afficher la réponse' }).click();
-  await expect(page.getByRole('button', { name: /^Encore\s*\d+ min/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: /^Facile\s*\d+ j/ })).toBeVisible();
-  await page.getByRole('button', { name: /^Bien/ }).click();
+  await expect(page.getByRole('button', { name: 'Oublié' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Hésité' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Facile' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Su', exact: true }).click();
   await expect(page.getByText('3 / 6')).toBeVisible();
 
   // The app is killed mid-session: ratings are saved, the session resumes where it stopped.
@@ -37,7 +38,7 @@ test('daily review: reveal, "Je ne sais pas", ratings, resume after reload, summ
   await expect(page.getByText('Révision du jour', { exact: true })).toBeVisible();
   await expect(page.getByText('5 cartes · 1 min')).toBeVisible();
   const tiles = page.getByRole('main');
-  await expect(tiles.getByText('Bien ou facile')).toBeVisible();
+  await expect(tiles.getByText('Su', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'À retravailler' })).toBeVisible();
   // New cards are never added automatically, only on request.
   await expect(page.getByRole('button', { name: 'Ajouter 5 nouvelles cartes' })).toBeVisible();
@@ -54,7 +55,7 @@ test('daily review: reveal, "Je ne sais pas", ratings, resume after reload, summ
 test('opt-in extra cards and the review status / reset on a fiche', async ({ page }) => {
   await loadSample(page);
   await page.goto('/revision');
-  await finishSession(page, /^Facile/);
+  await finishSession(page);
   await page.getByRole('button', { name: 'Ajouter 5 nouvelles cartes' }).click();
   await expect(page.getByText('1 / 5')).toBeVisible();
   await page.getByRole('button', { name: 'Quitter la révision' }).click();

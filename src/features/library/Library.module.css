@@ -138,3 +138,10 @@
   font-size: 14px;
   padding: 24px 0;
 }
+
+.nothing {
+  margin: 4px 0 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--text-2);
+}

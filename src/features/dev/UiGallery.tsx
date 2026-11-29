@@ -262,7 +262,6 @@ export function UiGallery() {
         </div>
         {revealed ? (
           <RatingBar
-            previews={{ again: '< 10 min', hard: '1 j', good: '3 j', easy: '8 j' }}
             onRate={(r) => {
               setRated(r);
               setRevealed(false);
@@ -283,9 +282,9 @@ export function UiGallery() {
 
       <Demo name="Fin de séance · Situation">
         <div className={s.grid3}>
-          <StatTile value={10} label="Bien ou facile" />
-          <StatTile value={3} label="Difficiles" tone="accent" />
-          <StatTile value={1} label="À revoir" tone="danger" />
+          <StatTile value={10} label="Su" />
+          <StatTile value={3} label="Hésité" tone="accent" />
+          <StatTile value={1} label="Oublié" tone="danger" />
         </div>
         <div className={s.row}>
           <WordChip darija="atay" french="le thé" />

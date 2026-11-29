@@ -12,6 +12,7 @@ import {
 import { contextualForms } from '../../domain/arabic/forms';
 import { letterOf, type FormKey } from '../../domain/arabic/letters';
 import { clozeFor } from '../../domain/cloze';
+import { lookupKey, normalizeArabic } from '../../domain/translit/key';
 import { matchesTemplate, SENTENCE_TEMPLATES } from '../../domain/templates';
 import type {
   ArabicOrigin,
@@ -70,6 +71,8 @@ export interface SituationView {
 
 export interface LibraryFilters extends SearchFilters {
   status?: ItemStatus;
+  /** Only dictionary items not yet checked with the teacher (DICTIONARY_PLAN.md §5.2). */
+  toVerify?: boolean;
 }
 
 export interface LibraryResult {
@@ -81,7 +84,7 @@ export interface LibraryResult {
   /** Lesson numbers each row was taught in. */
   lessonNumbers: Map<string, number[]>;
   /** Chip counts, over the search + type/lesson/theme filters (before status / incomplete). */
-  counts: { due: number; incomplete: number };
+  counts: { due: number; incomplete: number; toVerify: number };
 }
 
 /** A notebook item whose Arabic contains a letter (alphabet sheet, "Dans ton carnet"). */
@@ -201,6 +204,7 @@ export const itemsRepo = {
       darijaLatin: data.darijaLatin,
       darijaArabic: data.darijaArabic,
       notes: data.notes,
+      ...(data.darijaOrigin ? { darijaOrigin: data.darijaOrigin } : {}),
       searchTokens: [] as string[],
       createdAt: now,
       updatedAt: now,
@@ -264,7 +268,11 @@ export const itemsRepo = {
       if (!current) throw new Error(`Élément introuvable : ${id}`);
       let next: Item = { ...current, updatedAt: Date.now() };
       if (data.french !== undefined) next.french = data.french;
-      if (data.darijaLatin !== undefined) next.darijaLatin = data.darijaLatin;
+      if (data.darijaLatin !== undefined && data.darijaLatin !== current.darijaLatin) {
+        next.darijaLatin = data.darijaLatin;
+        // The learner replaced the dictionary's Darija with their own (the teacher's).
+        delete next.darijaOrigin;
+      }
       if ('darijaArabic' in data) next.darijaArabic = blankToUndefined(data.darijaArabic);
       next = withOrigin(next, nextOrigin(current, next.darijaArabic, data.arabicOrigin));
       if ('notes' in data) next.notes = blankToUndefined(data.notes);
@@ -406,7 +414,7 @@ export const itemsRepo = {
    * and the counts shown on the "À réviser · N" / "Incomplets · N" chips.
    */
   async library(query: string, filters: LibraryFilters = {}, now = Date.now()): Promise<LibraryResult> {
-    const { status, incomplete, ...base } = filters;
+    const { status, incomplete, toVerify, ...base } = filters;
     const all = await this.search(query, { ...base, limit: undefined });
     const statuses = await cardsRepo.statusMap(
       all.map((i) => i.id),
@@ -415,9 +423,13 @@ export const itemsRepo = {
     const counts = {
       due: all.filter((i) => statuses.get(i.id) === 'due').length,
       incomplete: all.filter((i) => !i.darijaArabic).length,
+      toVerify: all.filter((i) => !!i.darijaOrigin).length,
     };
     let items = all.filter(
-      (i) => (!status || statuses.get(i.id) === status) && (!incomplete || !i.darijaArabic),
+      (i) =>
+        (!status || statuses.get(i.id) === status) &&
+        (!incomplete || !i.darijaArabic) &&
+        (!toVerify || !!i.darijaOrigin),
     );
     const total = items.length;
     if (base.limit) items = items.slice(0, base.limit);
@@ -825,6 +837,61 @@ export const itemsRepo = {
         .modify((v) => {
           if (v.darijaArabic === item.darijaArabic) delete v.arabicOrigin;
         });
+    });
+  },
+
+  /**
+   * "Vérifié" on a dictionary item (DICTIONARY_PLAN.md §5.2): its Darija and its suggested Arabic
+   * become the learner's own.
+   */
+  async markVerified(itemId: string): Promise<void> {
+    await this.confirmArabic(itemId);
+    await db.items
+      .where('id')
+      .equals(itemId)
+      .modify((i) => {
+        if (!i.darijaOrigin) return;
+        delete i.darijaOrigin;
+        i.updatedAt = Date.now();
+      });
+  },
+
+  /**
+   * "Déjà dans ton carnet" for dictionary results (DICTIONARY_PLAN.md §4.3): for each candidate,
+   * the non-archived item whose Darija (main form or a variant) has the same lookup key as one of
+   * its spellings, or whose Arabic is the same. Same order as `candidates`; null = not found.
+   */
+  async matchDarija(candidates: Array<{ latin: string[]; arabic?: string }>): Promise<Array<Item | null>> {
+    if (!candidates.length) return [];
+    const [items, variants] = await Promise.all([
+      db.items.filter((i) => i.archivedAt === undefined).toArray(),
+      db.variants.toArray(),
+    ]);
+    const byLatin = new Map<string, Item>();
+    const byArabic = new Map<string, Item>();
+    const byId = new Map(items.map((i) => [i.id, i]));
+    // Words and verbs first: a sentence only matches when nothing else does.
+    const ordered = [...items].sort(
+      (a, b) => Number(a.type === 'sentence') - Number(b.type === 'sentence') || a.createdAt - b.createdAt,
+    );
+    for (const i of ordered) {
+      const k = lookupKey(i.darijaLatin);
+      if (k && !byLatin.has(k)) byLatin.set(k, i);
+      const ar = i.darijaArabic ? normalizeArabic(i.darijaArabic) : '';
+      if (ar && !byArabic.has(ar)) byArabic.set(ar, i);
+    }
+    for (const v of variants) {
+      const item = byId.get(v.itemId);
+      const k = lookupKey(v.darijaLatin);
+      if (item && k && !byLatin.has(k)) byLatin.set(k, item);
+    }
+    return candidates.map((c) => {
+      for (const l of c.latin) {
+        const hit = byLatin.get(lookupKey(l));
+        if (hit) return hit;
+      }
+      const ar = c.arabic ? normalizeArabic(c.arabic) : '';
+      return (ar && byArabic.get(ar)) || null;
     });
   },
 

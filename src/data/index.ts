@@ -25,7 +25,7 @@ export {
   type TableName,
 } from './backup';
 export { requestPersistentStorage } from './db';
-export { loadLexicon } from './lexicon/load';
+export { loadLexicon, loadDictionary } from './lexicon/load';
 export {
   loadSampleData,
   wipeAllData,

@@ -1,4 +1,4 @@
-import type { ItemType, Person, Tense } from '../../domain/types';
+import type { DarijaOrigin, ItemType, Person, Tense } from '../../domain/types';
 
 /**
  * Quick-add draft. Kept in localStorage rather than sessionStorage: Android may kill the
@@ -18,6 +18,22 @@ export interface Draft {
   forms: Record<Tense, Partial<Record<Person, { latin: string; arabic: string; suggested?: string }>>>;
   linkedItemIds: string[];
   verified: boolean;
+  /** Prefilled from the dictionary (DICTIONARY_PLAN.md §5): saved as "à vérifier". */
+  darijaOrigin?: DarijaOrigin;
+  /** The English looked up, shown in the sheet ("Anglais : dog"). */
+  dictionaryEn?: string;
+}
+
+/** What the dictionary hands to Quick Add (DICTIONARY_PLAN.md §5.1). */
+export interface DraftPrefill {
+  darijaLatin: string;
+  /** Also kept as arabicSuggested, so it is saved as 'suggested'. */
+  darijaArabic?: string;
+  notes?: string;
+  /** The muḍāriʿ at inaccompli / howa. */
+  forms?: Draft['forms'];
+  darijaOrigin: DarijaOrigin;
+  dictionaryEn?: string;
 }
 
 const KEY = 'darija.quickAddDraft';

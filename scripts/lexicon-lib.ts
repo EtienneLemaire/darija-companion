@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { lookupKey, normalizeArabic, hasArabicLetter } from '../src/domain/translit/key.ts';
 import { tokenize } from '../src/domain/translit/morphology.ts';
+import type { CsvFile } from '../src/domain/dictionary/build.ts';
 
 /** Pinned DODa commit (github.com/darija-open-dataset/dataset, main on 2026-11-29). Never read `main`. */
 export const DODA_SHA = 'feb88ff23153283c47d83dd677b432fe0cbac15a';
@@ -272,4 +273,24 @@ export function buildLexicon(data: DodaData, sha = DODA_SHA): { lexicon: BuiltLe
 export function serializeLexicon(lex: BuiltLexicon): string {
   const lines = Object.entries(lex.words).map(([k, v]) => `${JSON.stringify(k)}:${JSON.stringify(v)}`);
   return `{"v":${lex.v},"doda":${JSON.stringify(lex.doda)},"words":{\n${lines.join(',\n')}\n}}\n`;
+}
+
+// ---------------------------------------------------------------------------
+// English → Darija dictionary (DICTIONARY_PLAN.md §3)
+
+export const DICTIONARY_PATH = join(ROOT, 'src', 'data', 'lexicon', 'darija-dictionary.json');
+
+/** The CSV files the dictionary is built from, parsed (the build itself is in src/domain/dictionary). */
+export function readDodaDictionary(files: Map<string, Buffer>): CsvFile[] {
+  return [...files.keys()]
+    .filter(
+      (p) =>
+        p.endsWith('.csv') &&
+        (p.startsWith('semantic categories/') ||
+          /^syntactic categories\/(nouns|verbs|adjectives|adverbs|prepositions|pronouns|conjug_present)\.csv$/.test(
+            p,
+          )),
+    )
+    .sort()
+    .map((path) => ({ path, rows: parseCsv(files.get(path)!.toString('utf8')) }));
 }

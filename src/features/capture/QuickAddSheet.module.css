@@ -147,3 +147,19 @@
   color: var(--muted);
   text-align: center;
 }
+
+/* Dictionary prefill (DICTIONARY_PLAN.md §5.1) */
+.dictLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.replaceText {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--text-2);
+}

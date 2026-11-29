@@ -10,6 +10,7 @@ export type CardState = z.infer<typeof s.cardStateSchema>;
 export type Rating = z.infer<typeof s.ratingSchema>;
 export type LinkKind = z.infer<typeof s.linkKindSchema>;
 export type ArabicOrigin = z.infer<typeof s.arabicOriginSchema>;
+export type DarijaOrigin = z.infer<typeof s.darijaOriginSchema>;
 
 export type Lesson = z.infer<typeof s.lessonSchema>;
 export type Item = z.infer<typeof s.itemSchema>;

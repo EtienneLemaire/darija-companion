@@ -17,3 +17,40 @@
   gap: 8px;
   flex-wrap: wrap;
 }
+
+.topActions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+/* "Traduire": the English → Darija dictionary (DICTIONARY_PLAN.md §1) */
+.translate {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  border: 1px solid var(--border-input);
+  border-radius: 22px;
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  font: 600 14px var(--font-ui);
+  white-space: nowrap;
+}
+.translate:hover {
+  color: var(--text);
+}
+.translateEn {
+  font-size: 13px;
+  color: var(--primary);
+}
+.translateArrow {
+  color: var(--muted);
+}
+.translateAr {
+  font-size: 15px;
+  line-height: 1;
+  color: var(--primary);
+  margin-right: 2px;
+}
