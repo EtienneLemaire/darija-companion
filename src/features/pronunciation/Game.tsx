@@ -11,7 +11,7 @@ import {
   SESSION_LENGTH,
   type SessionState,
 } from '../../domain/pronunciation/session';
-import { useItemAudio, useSettings } from '../../hooks/data';
+import { useItemAudioFor, useSettings } from '../../hooks/data';
 import { createAnalysisClient, type AnalysisClient, type TeacherInfo } from '../../platform/analysis';
 import { player } from '../../platform/player';
 import { readHistory, recordResult, recordSkip } from '../../platform/pronunciationHistory';
@@ -106,10 +106,9 @@ export function Game({
   const itemId = round?.itemId;
   const item = itemId ? items.get(itemId) : undefined;
   const kind = item?.type === 'sentence' ? 'sentence' : 'word';
-  const storedClip = useItemAudio(itemId);
-  // useLiveQuery keeps the previous result while the next item's query runs.
-  const clip =
-    storedClip && storedClip.ownerId === itemId ? storedClip : storedClip === null ? null : undefined;
+  // undefined while loading, never the previous item's answer: a stale "no recording" would skip
+  // the round at once, then the next one, and so on through the whole pool.
+  const clip = useItemAudioFor(itemId);
 
   const [teacher, setTeacher] = useState<{ itemId: string; info: TeacherInfo } | null>(null);
   const [take, setTake] = useState<Recording | null>(null);

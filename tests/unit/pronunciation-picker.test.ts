@@ -3,6 +3,7 @@ import {
   createPicker,
   DAY_MS,
   seededRng,
+  SKIP_CHECKS_VERSION,
   weightOf,
   type PoolEntry,
   type PronunciationHistory,
@@ -75,11 +76,20 @@ describe('pronunciation picker', () => {
 
   it('skipped items are left out until their updatedAt moves', () => {
     const h: PronunciationHistory = {
-      a: { lastAt: NOW, stars: 0, skipped: { reason: 'long', itemUpdatedAt: 1 } },
+      a: { lastAt: NOW, stars: 0, skipped: { reason: 'long', itemUpdatedAt: 1, v: SKIP_CHECKS_VERSION } },
     };
     const opts = { filter: 'all' as const, history: h, now: NOW, rng: seededRng(2) };
     expect(drain(createPicker([entry('a'), entry('b')], opts))).toEqual(['b']);
     expect(drain(createPicker([entry('a', 'word', [], 2), entry('b')], opts)).sort()).toEqual(['a', 'b']);
+  });
+
+  it('skips recorded by older clip checks are ignored', () => {
+    const h: PronunciationHistory = {
+      a: { lastAt: NOW, stars: 0, skipped: { reason: 'unusable', itemUpdatedAt: 1 } },
+      b: { lastAt: NOW, stars: 0, skipped: { reason: 'unusable', itemUpdatedAt: 1, v: SKIP_CHECKS_VERSION - 1 } },
+    };
+    const opts = { filter: 'all' as const, history: h, now: NOW, rng: seededRng(2) };
+    expect(drain(createPicker([entry('a'), entry('b')], opts)).sort()).toEqual(['a', 'b']);
   });
 
   it('a series is shorter when the pool runs out', () => {

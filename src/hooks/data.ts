@@ -78,6 +78,19 @@ export const useWeekReviewDays = () => useLiveQuery(() => cardsRepo.reviewDaysOf
 export const useItemAudio = (itemId: string | undefined) =>
   useLiveQuery(async () => (itemId ? ((await audioRepo.forItem(itemId)) ?? null) : null), [itemId]);
 
+/**
+ * The recording of `itemId`, or undefined while it loads. Unlike `useItemAudio`, a result left over
+ * from the previous id (useLiveQuery keeps it while the new query runs) is never returned: a
+ * screen that acts on "no recording" must not act on another item's answer.
+ */
+export function useItemAudioFor(itemId: string | undefined) {
+  const res = useLiveQuery(
+    async () => (itemId ? { itemId, clip: (await audioRepo.forItem(itemId)) ?? null } : undefined),
+    [itemId],
+  );
+  return res && res.itemId === itemId ? res.clip : undefined;
+}
+
 /** Ids of the items that have a recording (library icon). Never loads the audio. */
 export const useItemIdsWithAudio = () => useLiveQuery(() => audioRepo.itemIdsWithAudio(), []);
 

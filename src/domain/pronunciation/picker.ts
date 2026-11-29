@@ -17,8 +17,14 @@ export interface PoolEntry {
 export interface HistoryEntry {
   lastAt: number;
   stars: number;
-  skipped?: { reason: 'long' | 'unusable'; itemUpdatedAt: number };
+  skipped?: { reason: 'long' | 'unusable'; itemUpdatedAt: number; v?: number };
 }
+
+/**
+ * Version of the clip checks (decoding, `maxClipMs`, `teacherUsable`). Bump it whenever they change:
+ * skips recorded under another version are ignored, so a clip rejected by an older check is tried again.
+ */
+export const SKIP_CHECKS_VERSION = 2;
 
 export type PronunciationHistory = Record<string, HistoryEntry>;
 
@@ -36,10 +42,13 @@ export function seededRng(seed: number): () => number {
   };
 }
 
-/** A skipped clip comes back once the item's `updatedAt` moves (a new recording bumps it). */
+/**
+ * A skipped clip comes back once the item's `updatedAt` moves (a new recording bumps it) or the clip
+ * checks change (`SKIP_CHECKS_VERSION`).
+ */
 export function isSkipped(entry: PoolEntry, history: PronunciationHistory): boolean {
   const s = history[entry.id]?.skipped;
-  return !!s && s.itemUpdatedAt === entry.updatedAt;
+  return !!s && s.itemUpdatedAt === entry.updatedAt && s.v === SKIP_CHECKS_VERSION;
 }
 
 export function matchesFilter(entry: PoolEntry, filter: PoolFilter, latestLessonId?: string): boolean {

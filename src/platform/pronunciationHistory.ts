@@ -1,4 +1,4 @@
-import type { PronunciationHistory } from '../domain/pronunciation/picker';
+import { SKIP_CHECKS_VERSION, type PronunciationHistory } from '../domain/pronunciation/picker';
 
 /**
  * Per-item pronunciation results, only to choose items (PRONUNCIATION_PLAN.md §3.5). Device-local:
@@ -37,6 +37,10 @@ export function recordSkip(
   now = Date.now(),
 ) {
   const h = readHistory();
-  h[itemId] = { lastAt: now, stars: h[itemId]?.stars ?? 0, skipped: { reason, itemUpdatedAt } };
+  h[itemId] = {
+    lastAt: now,
+    stars: h[itemId]?.stars ?? 0,
+    skipped: { reason, itemUpdatedAt, v: SKIP_CHECKS_VERSION },
+  };
   write(h);
 }
