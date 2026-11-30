@@ -16,27 +16,111 @@ export interface QueueOptions {
   runLength?: number;
 }
 
+const DAY = 24 * 60 * 60 * 1000;
+
+/** A new item starts with this direction: recognising a word (Darija → French) before producing it. */
+export const FIRST_DIRECTION: Direction = 'dj_fr';
+
 /**
- * Daily review queue (plan Phase 6):
+ * The FR→DJ card of an item is introduced once its DJ→FR card holds an interval of at least this many
+ * days: in practice, after a second successful review on a later day ("Su" → 2 days, "Su" again → ~11).
+ */
+export const REVERSE_AFTER_DAYS = 4;
+
+/** True when the DJ→FR card is learnt well enough for the FR→DJ card to start. */
+export function reverseReady(first: Card): boolean {
+  return (
+    first.state === 'review' &&
+    first.lastReviewedAt !== undefined &&
+    first.due - first.lastReviewedAt >= REVERSE_AFTER_DAYS * DAY
+  );
+}
+
+/** How recent an item is, for the order of new cards. */
+export interface ItemRecency {
+  /** Date (YYYY-MM-DD) of the latest lesson the item belongs to, else of the day it was added. */
+  day: string;
+  createdAt: number;
+}
+
+const DIRECTION_ORDER: Record<Direction, number> = { dj_fr: 0, fr_dj: 1, cloze: 2 };
+
+/**
+ * New cards that may be introduced, best first (REVIEW_V3_PLAN.md):
+ * - one direction at a time: DJ→FR first, FR→DJ once the DJ→FR card is learnt (`reverseReady`);
+ *   cloze cards (opt-in) are not held back;
+ * - first the FR→DJ cards of words already being learnt (finish a word before starting another),
+ *   then the newest items: latest lesson, else latest day added; ties newest first.
+ * `cardsByItem` holds every card of the items of `fresh`.
+ */
+export function eligibleNewCards(
+  fresh: Card[],
+  cardsByItem: Map<string, Card[]>,
+  recency: Map<string, ItemRecency>,
+): Card[] {
+  const firstOf = (c: Card) => cardsByItem.get(c.itemId)?.find((x) => x.direction === FIRST_DIRECTION);
+  const continues = new Set<string>();
+  const out = fresh.filter((c) => {
+    if (c.direction !== 'fr_dj') return true;
+    const first = firstOf(c);
+    if (!first) return true;
+    if (!reverseReady(first)) return false;
+    continues.add(c.id);
+    return true;
+  });
+  const none: ItemRecency = { day: '', createdAt: 0 };
+  return out.sort((a, b) => {
+    const ca = continues.has(a.id) ? 0 : 1;
+    const cb = continues.has(b.id) ? 0 : 1;
+    if (ca !== cb) return ca - cb;
+    const ra = recency.get(a.itemId) ?? none;
+    const rb = recency.get(b.itemId) ?? none;
+    return (
+      rb.day.localeCompare(ra.day) ||
+      rb.createdAt - ra.createdAt ||
+      a.itemId.localeCompare(b.itemId) ||
+      DIRECTION_ORDER[a.direction] - DIRECTION_ORDER[b.direction]
+    );
+  });
+}
+
+/**
+ * One direction of a word per day: a card waits until tomorrow when another card of its item was
+ * already reviewed today. `seenToday`: item id → ids of its cards rated today.
+ */
+export function withoutSiblingsSeenToday<T extends { id: string; itemId: string }>(
+  cards: T[],
+  seenToday: Map<string, Set<string>>,
+): T[] {
+  return cards.filter((c) => {
+    const seen = seenToday.get(c.itemId);
+    return !seen || [...seen].every((id) => id === c.id);
+  });
+}
+
+/**
+ * Daily review queue (plan Phase 6, REVIEW_V3_PLAN.md):
  * 1. due cards first, oldest due first;
- * 2. then new cards up to the limit — at most one new card per item, so FR→DJ and DJ→FR of a
- *    fresh word never meet in the same session (the second would show the answer to the first);
- * 3. capped to the session size;
- * 4. regrouped by direction in runs of ~5, so the task style doesn't switch on every card.
+ * 2. then new cards up to the limit, in the order given;
+ * 3. at most one card per item, due or new, so FR→DJ and DJ→FR of a word never meet in the same
+ *    session (the second would show the answer to the first); the other waits for another day;
+ * 4. capped to the session size;
+ * 5. regrouped by direction in runs of ~5, so the task style doesn't switch on every card.
  */
 export function buildQueue(due: Card[], fresh: Card[], opts: QueueOptions): Card[] {
   const runLength = Math.max(1, opts.runLength ?? 5);
   const picked: Card[] = [];
   const seen = new Set<string>();
+  const itemsInSession = new Set<string>();
 
   for (const c of [...due].sort((a, b) => a.due - b.due || a.createdAt - b.createdAt)) {
     if (picked.length >= opts.sessionSize) break;
-    if (seen.has(c.id)) continue;
+    if (seen.has(c.id) || itemsInSession.has(c.itemId)) continue;
     picked.push(c);
     seen.add(c.id);
+    itemsInSession.add(c.itemId);
   }
 
-  const itemsInSession = new Set(picked.map((c) => c.itemId));
   let newTaken = 0;
   for (const c of fresh) {
     if (picked.length >= opts.sessionSize || newTaken >= opts.newLimit) break;

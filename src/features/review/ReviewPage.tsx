@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { cardsRepo, type RateResult, type ReviewEntry } from '../../data';
+import { cardsRepo, itemsRepo, type RateResult, type ReviewEntry } from '../../data';
 import { bestMatch, capSuggestion } from '../../domain/answerCheck';
 import { lessonNumberLabel, todayIso } from '../../domain/dates';
 import { hintFor } from '../../domain/hint';
@@ -29,11 +29,14 @@ import {
   dropFromQueue,
   readSession,
   sameRequest,
+  skipCurrent,
+  willReturn,
   writeSession,
   type SessionMode,
   type StoredSession,
 } from './session';
 import { useLeave } from '../../platform/navigation';
+import { afterOverlaysClosed } from '../../platform/backButton';
 import { ReviewSummary } from './ReviewSummary';
 import { LeechPanel } from './LeechPanel';
 import { ItemAudioButton } from '../audio/ItemAudioButton';
@@ -127,6 +130,24 @@ export function ReviewPage() {
         setLeech({ entry, lapses: result.card.lapses });
     },
     [mode],
+  );
+
+  // "Ne plus réviser ce mot" (fiche drawer): the item is archived, the session moves on without a rating.
+  const onStopReviewing = useCallback(
+    async (itemId: string, darija: string) => {
+      const ids = (await cardsRepo.of(itemId)).map((c) => c.id);
+      setSession((cur) => {
+        if (!cur) return cur;
+        const next = skipCurrent(cur, ids);
+        writeSession(next);
+        return next;
+      });
+      toast(`Retiré de la révision : ${darija}`, {
+        label: 'Annuler',
+        onClick: () => void itemsRepo.unarchive(itemId).then(() => toast('Remis en révision')),
+      });
+    },
+    [toast],
   );
 
   if (loading || !session) return <div className={s.screen} aria-busy="true" />;
@@ -233,7 +254,9 @@ export function ReviewPage() {
         key={`${cardId}-${session.index}`}
         cardId={cardId}
         mode={mode}
+        returns={willReturn(session, cardId)}
         onRated={onRated}
+        onStopReviewing={onStopReviewing}
         onMissing={() => {
           toast('Carte introuvable, ignorée');
           onRated(cardId, 'good');
@@ -267,12 +290,17 @@ const PROMPT_LABEL = {
 function CardView({
   cardId,
   mode,
+  returns,
   onRated,
+  onStopReviewing,
   onMissing,
 }: {
   cardId: string;
   mode: SessionMode;
+  /** "Oublié" brings the card back later in this session (it hasn't come back too often yet). */
+  returns: boolean;
   onRated: (cardId: string, rating: Rating, result?: RateResult, entry?: ReviewEntry) => void;
+  onStopReviewing: (itemId: string, darija: string) => Promise<void>;
   onMissing: () => void;
 }) {
   const toast = useToast();
@@ -331,6 +359,20 @@ function CardView({
         hinted: hinted || undefined,
       });
       onRated(cardId, rating, result, entry);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Erreur à l’enregistrement');
+      setBusy(false);
+    }
+  };
+
+  const stopReviewing = async () => {
+    if (busy) return;
+    setBusy(true);
+    setSheetOpen(false);
+    try {
+      await itemsRepo.archive(item.id);
+      // Once the sheet's history entry is gone, so the next card doesn't start under it.
+      afterOverlaysClosed(() => void onStopReviewing(item.id, item.darijaLatin));
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Erreur à l’enregistrement');
       setBusy(false);
@@ -539,7 +581,11 @@ function CardView({
           </div>
         ) : gaveUp ? (
           <div className={s.gaveUp}>
-            <div className={s.gaveUpText}>Pas de souci : elle reviendra en fin de séance, puis bientôt.</div>
+            <div className={s.gaveUpText}>
+              {returns
+                ? 'Pas de souci : elle reviendra un peu plus loin dans la séance, puis bientôt.'
+                : 'Pas de souci : elle reviendra à ta prochaine révision.'}
+            </div>
             <Button size="lg" block disabled={busy} onClick={() => void rate('again')} autoFocus>
               Continuer
             </Button>
@@ -553,7 +599,11 @@ function CardView({
           />
         )}
       </div>
-      <ItemSheet itemId={sheetOpen ? item.id : undefined} onClose={() => setSheetOpen(false)} />
+      <ItemSheet
+        itemId={sheetOpen ? item.id : undefined}
+        onClose={() => setSheetOpen(false)}
+        onStopReviewing={() => void stopReviewing()}
+      />
     </>
   );
 }

@@ -27,7 +27,8 @@ theme or status).
 
 ## Content and UX choices
 
-Header (both widths): title, **search field**, **tabs Mots · N / Verbes · N / Phrases · N** (always one type;
+Header (both widths): title with a secondary **"Mémo"** button (→ [Mémo](memo.md), the notes of every
+lesson), **search field**, **tabs Mots · N / Verbes · N / Phrases · N** (always one type;
 default Mots), then **filter chips**:
 
 | Chip | Effect |
@@ -70,9 +71,10 @@ default. "+ Ajouter" in the title row opens Quick Add for the current type.
 
 - **Arrives from:** the tab; Home search icon; [Leçon](lesson.md) "Compléter" (deep link); back from
   [Proposer l'arabe](arabic-review.md); [Dictionnaire](dictionary.md) "chercher dans ta bibliothèque";
-  [Modifier](item-edit.md) after a permanent delete.
+  [Modifier](item-edit.md) after a permanent delete; back from [Mémo](memo.md).
 - **Leads to:** [Modifier l'élément](item-edit.md) (phone), [Fiche](item-detail.md) (desktop "Ouvrir"),
-  [Proposer l'arabe](arabic-review.md), [Dictionnaire](dictionary.md), [Ajout rapide](quick-add.md).
+  [Proposer l'arabe](arabic-review.md), [Dictionnaire](dictionary.md), [Ajout rapide](quick-add.md),
+  [Mémo](memo.md).
 
 ## Notes for later
 

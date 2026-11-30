@@ -1,5 +1,6 @@
 // The only data API the UI sees (plan §2). Components use these through hooks.
 export { lessonsRepo, type LessonSummary } from './repositories/lessons';
+export { notesRepo, noteMatches, type MemoEntry } from './repositories/notes';
 export {
   itemsRepo,
   type ItemDetail,

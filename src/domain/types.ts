@@ -34,6 +34,34 @@ export type AudioClip = z.infer<typeof s.audioClipSchema>;
 export type AudioClipFileRow = z.infer<typeof s.audioClipFileSchema>;
 export type AudioInput = z.infer<typeof s.audioInputSchema>;
 
+export type NoteKind = z.infer<typeof s.noteKindSchema>;
+export type NoteExample = z.infer<typeof s.noteExampleSchema>;
+export type LessonNote = z.infer<typeof s.lessonNoteSchema>;
+export type LessonNoteInput = z.input<typeof s.lessonNoteInputSchema>;
+export type NotePhoto = z.infer<typeof s.notePhotoSchema>;
+export type NotePhotoFileRow = z.infer<typeof s.notePhotoFileSchema>;
+export type PhotoInput = z.infer<typeof s.photoInputSchema>;
+
+/** Eyebrow of a note card, and the editor's type chips. */
+export const NOTE_KIND_LABEL: Record<NoteKind, string> = {
+  context: 'Contexte',
+  grammar: 'Grammaire',
+  culture: 'Culture',
+  trap: 'Piège',
+  tip: 'Astuce',
+  board: 'Tableau',
+};
+
+/** Mémo filter chips and section titles. */
+export const NOTE_KIND_PLURAL: Record<NoteKind, string> = {
+  context: 'Contextes',
+  grammar: 'Grammaire',
+  culture: 'Culture',
+  trap: 'Pièges',
+  tip: 'Astuces',
+  board: 'Tableaux',
+};
+
 export type LessonInput = z.input<typeof s.lessonInputSchema>;
 export type ItemInput = z.input<typeof s.itemInputSchema>;
 export type ItemPatch = z.infer<typeof s.itemPatchSchema>;

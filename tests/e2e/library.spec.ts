@@ -36,6 +36,8 @@ test('find by French / Darija / Arabic, edit variants and notes, add a verb form
   // From the lesson: edit a note.
   await page.goto('/lecons');
   await page.getByRole('link', { name: /Au marché/ }).click();
+  // The lesson opens on its notes ("Cours"); the items are in "Éléments".
+  await page.getByRole('radio', { name: /Éléments/ }).click();
   await page.getByRole('link', { name: /ghali/ }).click();
   await page.getByRole('link', { name: 'Modifier' }).click();
   await page.getByLabel('Notes du prof').fill('ghalia au féminin');
@@ -77,6 +79,7 @@ test('find by French / Darija / Arabic, edit variants and notes, add a verb form
   // Filters: incomplete items of a lesson, linked from the lesson page.
   await page.goto('/lecons');
   await page.getByRole('link', { name: /Au marché/ }).click();
+  await page.getByRole('radio', { name: /Éléments/ }).click();
   await expect(page.getByText(/sans arabe/)).toBeVisible();
   await page.getByRole('link', { name: 'Compléter' }).click();
   await expect(page.getByRole('button', { name: /Leçon 08/ })).toHaveAttribute('aria-pressed', 'true');

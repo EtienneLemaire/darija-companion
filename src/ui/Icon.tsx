@@ -56,6 +56,40 @@ const PATHS = {
       <path d="m20 20-3.5-3.5" />
     </>
   ),
+  // Lesson note kinds (the lesson's "Cours" tab).
+  noteContext: <path d="M4 5h16M4 10h16M4 15h10M4 20h7" />,
+  noteGrammar: (
+    <>
+      <path d="M5 4h11l3 3v13H5z" />
+      <path d="M9 10h6M9 14h6" />
+    </>
+  ),
+  noteTrap: (
+    <>
+      <path d="M12 3l10 18H2z" />
+      <path d="M12 10v5M12 18h.01" />
+    </>
+  ),
+  noteCulture: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" />
+    </>
+  ),
+  noteTip: (
+    <>
+      <path d="M9 18h6M10 21h4" />
+      <path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" />
+    </>
+  ),
+  camera: (
+    <>
+      <rect x="3" y="6" width="18" height="14" rx="2" />
+      <circle cx="12" cy="13" r="3.5" />
+      <path d="M8 6l1.5-2h5L16 6" />
+    </>
+  ),
+  list: <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />,
   chevronRight: <path d="m9 5 7 7-7 7" />,
   chevronLeft: <path d="M15 5l-7 7 7 7" />,
   chevronDown: <path d="m6 9 6 6 6-6" />,

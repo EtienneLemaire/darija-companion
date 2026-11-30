@@ -6,6 +6,7 @@ import { db } from './db';
 import { categoriesRepo } from './repositories/categories';
 import { itemsRepo } from './repositories/items';
 import { lessonsRepo } from './repositories/lessons';
+import { notesRepo } from './repositories/notes';
 import { newId } from '../domain/ids';
 import { buildSearchTokens } from '../domain/search-normalize';
 import type { Card, Item, ItemInput, Lesson, LessonItem, Variant, VerbFormInput } from '../domain/types';
@@ -73,7 +74,7 @@ export async function loadSampleData(): Promise<void> {
     },
     l05.id,
   );
-  await add(
+  const khodra = await add(
     {
       type: 'word',
       french: 'les légumes',
@@ -313,8 +314,71 @@ export async function loadSampleData(): Promise<void> {
       c.updatedAt = now;
     });
 
+  // Words already recognised (REVIEW_V3_PLAN.md §1): their Darija → French card is learnt, so their
+  // French → Darija card comes first among the new cards, before the words never seen. Due after
+  // daba: the e2e that moves the clock a month ahead starts on daba.
+  for (const it of [flous, sarf, khodra, ghali, rkhis]) {
+    await db.cards
+      .where('[itemId+direction]')
+      .equals([it.id, 'dj_fr'])
+      .modify((c) => {
+        c.state = 'review';
+        c.reps = 2;
+        c.lastReviewedAt = now - 3 * 86_400_000;
+        c.due = now + 45 * 86_400_000;
+        c.updatedAt = now;
+      });
+  }
+
+  // Notes of the lesson "Au marché" (the lesson's "Cours" tab, the Mémo).
+  const noteAt = Date.now();
+  await notesRepo.create(
+    l08.id,
+    {
+      kind: 'context',
+      body:
+        "Au souk, les prix sont rarement affichés. On demande d'abord [Bshhal hadi ?], on écoute la réponse, " +
+        "puis on propose moins. Le vendeur s'attend à ce qu'on négocie : ne pas le faire n'est pas impoli, " +
+        'mais on paie plus cher.\n\nObjectif de la leçon : acheter des fruits et légumes et dire que c’est trop cher.',
+    },
+    { now: noteAt },
+  );
+  await notesRepo.create(
+    l08.id,
+    {
+      kind: 'grammar',
+      title: 'Demander un prix : bshhal + nom',
+      body: "[bshhal] veut dire « combien ». On le met devant ce qu'on montre ([hadi], « ça ») ou ce qu'on veut acheter.",
+      examples: [
+        { darija: 'Bshhal hadi ?', french: "C'est combien, ça ?" },
+        { darija: 'Bshhal l-kilo d l-banan ?', french: 'Combien le kilo de bananes ?' },
+      ],
+    },
+    { now: noteAt + 1 },
+  );
+  await notesRepo.create(
+    l08.id,
+    {
+      kind: 'trap',
+      title: 'ghali, pas ghla',
+      body: '[ghali] = cher (adjectif). [ghla] = c’est devenu cher (verbe). Pour « c’est trop cher », le prof dit [Ghali bzzaf !].',
+    },
+    { now: noteAt + 2 },
+  );
+  await notesRepo.create(
+    l08.id,
+    {
+      kind: 'culture',
+      title: "Le premier prix n'est pas le vrai",
+      body:
+        "On propose environ la moitié, puis on se rapproche. Si on n'est pas d'accord, on remercie et on " +
+        "s'éloigne : souvent le vendeur rappelle avec un meilleur prix. Garder le sourire compte plus que " +
+        'le dirham gagné, et on finit toujours par **shukran**.',
+    },
+    { now: noteAt + 3 },
+  );
+
   void shra;
-  void rkhis;
 }
 
 /**

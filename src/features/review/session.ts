@@ -57,12 +57,40 @@ export function sameRequest(s: StoredSession, mode: SessionMode, categoryId?: st
   return s.mode === mode && (s.categoryId ?? null) === (categoryId ?? null);
 }
 
-/** Apply a rating: move on, and put "Oublié" cards back at the end of the queue. */
+/** An "Oublié" card comes back after this many other cards (or at the end of a shorter queue). */
+export const AGAIN_GAP = 5;
+/**
+ * Times an "Oublié" card comes back in one session. Repeating it more feels productive but adds
+ * little to memory: after that, it waits for its next review (relearning: 10 min, then days).
+ */
+export const MAX_RETURNS = 2;
+
+/** True when rating this card "Oublié" now would bring it back later in the session. */
+export function willReturn(s: StoredSession, cardId: string): boolean {
+  return (s.ratings[cardId] ?? []).filter((r) => r === 'again').length < MAX_RETURNS;
+}
+
+/** Apply a rating: move on, and put an "Oublié" card back a few cards later (at most `MAX_RETURNS` times). */
 export function applyRating(s: StoredSession, cardId: string, rating: Rating): StoredSession {
-  const queue = rating === 'again' ? [...s.queue, cardId] : s.queue;
-  const ratings = { ...s.ratings, [cardId]: [...(s.ratings[cardId] ?? []), rating] };
   const index = s.index + 1;
+  let queue = s.queue;
+  if (rating === 'again' && willReturn(s, cardId)) {
+    const at = Math.min(queue.length, index + AGAIN_GAP);
+    queue = [...queue.slice(0, at), cardId, ...queue.slice(at)];
+  }
+  const ratings = { ...s.ratings, [cardId]: [...(s.ratings[cardId] ?? []), rating] };
   return { ...s, queue, ratings, index, finishedAt: index >= queue.length ? Date.now() : undefined };
+}
+
+/**
+ * "Ne plus réviser" on the card on screen: move on without a rating and drop the given cards (the
+ * item's) still ahead in the queue.
+ */
+export function skipCurrent(s: StoredSession, cardIds: string[]): StoredSession {
+  const drop = new Set(cardIds);
+  const index = s.index + 1;
+  const queue = [...s.queue.slice(0, index), ...s.queue.slice(index).filter((id) => !drop.has(id))];
+  return { ...s, queue, index, finishedAt: index >= queue.length ? Date.now() : undefined };
 }
 
 /**

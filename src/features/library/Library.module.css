@@ -4,6 +4,10 @@
   align-items: center;
   gap: 12px;
 }
+.titleActions {
+  display: flex;
+  gap: 8px;
+}
 .chips {
   display: flex;
   gap: 6px;

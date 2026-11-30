@@ -235,11 +235,16 @@ export function LibraryPage() {
     <>
       <div className={s.titleRow}>
         <PageTitle>Bibliothèque</PageTitle>
-        {desktop && (
-          <Button size="sm" onClick={() => quickAdd.open({ type })}>
-            + Ajouter
-          </Button>
-        )}
+        <div className={s.titleActions}>
+          <LinkButton variant="secondary" size="sm" to="/bibliotheque/memo">
+            Mémo
+          </LinkButton>
+          {desktop && (
+            <Button size="sm" onClick={() => quickAdd.open({ type })}>
+              + Ajouter
+            </Button>
+          )}
+        </div>
       </div>
       <SearchField value={q} onChange={(v) => set({ q: v, sel: undefined })} />
       <Tabs<ItemType>

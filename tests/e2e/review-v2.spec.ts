@@ -3,7 +3,10 @@ import { finishSession, loadSample } from './helpers';
 
 // REVIEW_V2_PLAN.md §8: typed answer, hint, a card that resists, end of session, mistakes.
 
-/** The sample's first new words (oldest first), French → Darija. */
+/**
+ * The sample's first new cards, French → Darija: words whose Darija → French card is already learnt
+ * (they come before words never seen).
+ */
 const SAMPLE: Record<string, string> = {
   "l'argent": 'l-flous',
   'la monnaie': 's-sarf',

@@ -44,5 +44,5 @@ export {
   type StripLegend,
   type AttemptDot,
 } from './TakeStrips';
-export { ToastProvider, useToast } from './Toast';
+export { ToastProvider, useToast, type ToastAction } from './Toast';
 export { cx } from './cx';

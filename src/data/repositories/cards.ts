@@ -1,7 +1,14 @@
 import { db } from '../db';
 import { newId } from '../../domain/ids';
 import { BASE_DIRECTIONS } from '../../domain/schemas';
-import { buildQueue, groupByDirection } from '../../domain/queue';
+import {
+  buildQueue,
+  eligibleNewCards,
+  groupByDirection,
+  withoutSiblingsSeenToday,
+  type ItemRecency,
+} from '../../domain/queue';
+import { todayIso } from '../../domain/dates';
 import { itemStatusFromCards } from '../../domain/status';
 import { clozeFor, type Cloze } from '../../domain/cloze';
 import type { Card, Direction, Item, ItemStatus, Lesson, Rating, ReviewLog } from '../../domain/types';
@@ -142,13 +149,55 @@ export const cardsRepo = {
     return due.filter((_, i) => items[i] && items[i]!.archivedAt === undefined);
   },
 
-  /** Never-reviewed cards, oldest first. */
+  /**
+   * Never-reviewed cards that may be introduced now, best first (`eligibleNewCards`): DJ→FR before
+   * FR→DJ, the second direction of words already being learnt first, then the newest items.
+   */
   async newCards(opts: { includeCloze?: boolean } = {}): Promise<Card[]> {
-    const fresh = (await db.cards.where('state').equals('new').sortBy('createdAt')).filter(
+    const all = (await db.cards.where('state').equals('new').toArray()).filter(
       (c) => opts.includeCloze || c.direction !== 'cloze',
     );
-    const items = await db.items.bulkGet(fresh.map((c) => c.itemId));
-    return fresh.filter((_, i) => items[i] && items[i]!.archivedAt === undefined);
+    const itemIds = [...new Set(all.map((c) => c.itemId))];
+    if (!itemIds.length) return [];
+    const [items, siblings, links] = await Promise.all([
+      db.items.bulkGet(itemIds),
+      db.cards.where('itemId').anyOf(itemIds).toArray(),
+      db.lessonItems.where('itemId').anyOf(itemIds).toArray(),
+    ]);
+    const live = new Map(itemIds.map((id, i) => [id, items[i]]));
+    const fresh = all.filter((c) => {
+      const item = live.get(c.itemId);
+      return item && item.archivedAt === undefined;
+    });
+    const cardsByItem = new Map<string, Card[]>();
+    for (const c of siblings) cardsByItem.set(c.itemId, [...(cardsByItem.get(c.itemId) ?? []), c]);
+    const lessons = await db.lessons.bulkGet([...new Set(links.map((l) => l.lessonId))]);
+    const lessonDate = new Map(lessons.filter((l): l is Lesson => !!l).map((l) => [l.id, l.date]));
+    const latestLesson = new Map<string, string>();
+    for (const l of links) {
+      const date = lessonDate.get(l.lessonId);
+      if (date && date > (latestLesson.get(l.itemId) ?? '')) latestLesson.set(l.itemId, date);
+    }
+    const recency = new Map<string, ItemRecency>();
+    for (const [id, item] of live) {
+      if (!item) continue;
+      recency.set(id, {
+        day: latestLesson.get(id) ?? todayIso(new Date(item.createdAt)),
+        createdAt: item.createdAt,
+      });
+    }
+    return eligibleNewCards(fresh, cardsByItem, recency);
+  },
+
+  /** Item id → ids of its cards rated today (practice included): one direction of a word per day. */
+  async seenToday(now = Date.now()): Promise<Map<string, Set<string>>> {
+    const logs = await db.reviewLog
+      .where('reviewedAt')
+      .between(startOfDay(now), startOfDay(now) + DAY, true, false)
+      .toArray();
+    const out = new Map<string, Set<string>>();
+    for (const l of logs) out.set(l.itemId, (out.get(l.itemId) ?? new Set()).add(l.cardId));
+    return out;
   },
 
   async countDue(now = Date.now()): Promise<number> {
@@ -173,14 +222,20 @@ export const cardsRepo = {
   /** What today's session will contain: due first, then new up to the daily limit. */
   async todayCounts(now = Date.now()): Promise<{ due: number; newToday: number; freshTotal: number }> {
     const settings = await settingsRepo.get();
-    const [due, fresh, introduced] = await Promise.all([
+    const [due, fresh, introduced, seen] = await Promise.all([
       this.dueCards(now, { includeCloze: settings.enableCloze }),
       this.newCards({ includeCloze: settings.enableCloze }),
       this.introducedToday(now),
+      this.seenToday(now),
     ]);
-    const freshItems = new Set(fresh.map((c) => c.itemId)).size;
+    const dueItems = new Set(withoutSiblingsSeenToday(due, seen).map((c) => c.itemId));
+    const freshItems = new Set(
+      withoutSiblingsSeenToday(fresh, seen)
+        .filter((c) => !dueItems.has(c.itemId))
+        .map((c) => c.itemId),
+    ).size;
     const newToday = Math.min(Math.max(0, settings.dailyNewLimit - introduced), freshItems);
-    return { due: due.length, newToday, freshTotal: freshItems };
+    return { due: dueItems.size, newToday, freshTotal: freshItems };
   },
 
   /**
@@ -237,15 +292,16 @@ export const cardsRepo = {
       return { cardIds: queue.map((c) => c.id), moreNewAvailable: 0 };
     }
 
-    const [due, fresh, introduced] = await Promise.all([
+    const [due, fresh, introduced, seen] = await Promise.all([
       opts.extraNew ? Promise.resolve([]) : this.dueCards(now, { includeCloze }),
       this.newCards({ includeCloze }),
       this.introducedToday(now),
+      this.seenToday(now),
     ]);
-    const freshLeft = fresh.filter((c) => !exclude.has(c.id));
+    const freshLeft = withoutSiblingsSeenToday(fresh, seen).filter((c) => !exclude.has(c.id));
     const newLimit = opts.extraNew ?? Math.max(0, settings.dailyNewLimit - introduced);
     const queue = buildQueue(
-      due.filter((c) => !exclude.has(c.id)),
+      withoutSiblingsSeenToday(due, seen).filter((c) => !exclude.has(c.id)),
       freshLeft,
       { newLimit, sessionSize: opts.extraNew ?? settings.sessionSize },
     );
@@ -421,8 +477,10 @@ export const cardsRepo = {
       this.dueCards(endOfTomorrow - 1, { includeCloze: settings.enableCloze }),
       this.newCards({ includeCloze: settings.enableCloze }),
     ]);
-    const freshItems = new Set(fresh.map((c) => c.itemId)).size;
-    return { cards: due.length + Math.min(settings.dailyNewLimit, freshItems) };
+    // One card per item a day: due siblings count once.
+    const dueItems = new Set(due.map((c) => c.itemId));
+    const freshItems = new Set(fresh.filter((c) => !dueItems.has(c.itemId)).map((c) => c.itemId)).size;
+    return { cards: dueItems.size + Math.min(settings.dailyNewLimit, freshItems) };
   },
 
   /**

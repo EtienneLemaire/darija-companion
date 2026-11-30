@@ -29,7 +29,7 @@ to them during the lesson), and **they answer the *À demander* list** at the ne
 | Layer | Shell | Navigation | Screens |
 |---|---|---|---|
 | **L1 · Tab** | `AppLayout` | Bottom nav (< 900 px) / sidebar (≥ 900 px), always visible | Accueil, Leçons, Bibliothèque, Pratiquer, Réglages |
-| **L2 · Sub-page** | `AppLayout` | `PageHeader` with a back link that goes *up* (back in history when the parent is the previous entry, otherwise replacing this page; never pushed); the tab stays highlighted when the URL starts with the tab's path | Leçon, Lesson form, Fiche, Item edit, Proposer l'arabe, Situation, Constructeur, À demander, Dictionnaire, Alphabet, Nombres |
+| **L2 · Sub-page** | `AppLayout` | `PageHeader` with a back link that goes *up* (back in history when the parent is the previous entry, otherwise replacing this page; never pushed); the tab stays highlighted when the URL starts with the tab's path | Leçon, Lesson form, Fiche, Item edit, Proposer l'arabe, Mémo, Situation, Constructeur, À demander, Dictionnaire, Alphabet, Nombres |
 | **L3 · Sub-sub-page** | `AppLayout` | Back link to its L2 parent | Construire un nombre |
 | **Focus** | `FocusLayout` | No nav, no update toast; close (✕) / back only. Full screen, one task | Révision (+ end-of-session), Écoute et répète (start, rounds, summary) |
 | **Overlay · global** | Portal, any screen | Bottom sheet; Android back / browser back closes it | Quick Add (+ "replace the draft?"), install sheet, update toast (AppLayout only), toasts |
@@ -51,6 +51,7 @@ click away on desktop.
 | [Fiche élément](item-detail.md) | `/element/:itemId` | L2 | Consolidate | `features/library/ItemDetailPage.tsx`, `ItemDetailView.tsx` |
 | [Modifier l'élément](item-edit.md) | `/element/:itemId/modifier` | L2 | Capture (completing) | `features/library/ItemEditPage.tsx` |
 | [Proposer l'arabe](arabic-review.md) | `/bibliotheque/arabe` | L2 | Capture (completing) | `features/library/ArabicReviewPage.tsx` |
+| [Mémo](memo.md) | `/bibliotheque/memo` (`?q=`, `?type=`) | L2 | Consolidate | `features/lessons/notes/MemoPage.tsx` |
 | [Ajout rapide](quick-add.md) | — (global sheet) | Overlay | Capture | `features/capture/QuickAddSheet.tsx`, `QuickAddContext.tsx` |
 | [Pratiquer](practice.md) | `/pratiquer` | L1 | Consolidate | `features/practice/PracticePage.tsx` |
 | [Révision](review.md) | `/revision` (`?nouvelles=N`, `?situation=<id>`, `?erreurs`) | Focus | Consolidate | `features/review/ReviewPage.tsx`, `LeechPanel.tsx`, `ReviewSummary.tsx` |
@@ -92,6 +93,8 @@ flowchart LR
   LL --> LF[Lesson form]
   L --> LF
   L -->|+ Mot / Verbe / Phrase| QA
+  L -->|mot touché dans une note › Voir la fiche| F
+  L -->|Pas clair ? À demander| ASK
   L -->|Compléter| B
   L -->|Tout voir| ASK[À demander]
   L --> F[Fiche]
@@ -101,6 +104,8 @@ flowchart LR
   B -->|Proposer l'arabe| AR[Proposer l'arabe]
   B -->|Chercher dans le dictionnaire| D
   B -->|+ Ajouter| QA
+  B -->|Mémo| M[Mémo]
+  M -->|note| L
 
   F --> E
   F -->|+ arabe · suggestion| E
@@ -140,8 +145,8 @@ flowchart LR
 Writes to *À demander* (the "feed the next lesson" exits): Situation (AskBox), Constructeur, Dictionnaire
 (per result and "Introuvable"), Fiche (dictionary words; verb tense with only its base form), Nombres (number fiche), Écoute et répète (feedback
 and summary), Révision (read-only fiche drawer: AskBox; *Cette carte résiste* › Demander au prof; Fin de séance ›
-À retravailler › À demander — both keep the item id), À demander itself. **Not** yet from: Alphabet, Leçon (it
-only lists them).
+À retravailler › À demander — both keep the item id), Leçon (a note's "Pas clair ? À demander"), À demander
+itself. **Not** yet from: Alphabet.
 
 ## Observations for re-layering
 

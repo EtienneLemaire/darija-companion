@@ -22,6 +22,24 @@ test('screenshots of the designed screens with sample data', async ({ page }) =>
   await page.getByRole('link', { name: /Au marché/ }).click();
   await expect(page.getByText('LEÇON 08')).toBeVisible();
   await shot('03-lecon');
+  await page.getByRole('button', { name: '+ Note' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Grammaire' }).click();
+  await page.getByRole('dialog').getByLabel('Texte').fill('[bshhal] veut dire « combien ».');
+  await shot('03c-nouvelle-note');
+  await page.getByRole('dialog').getByRole('button', { name: 'Fermer' }).click();
+  await page.evaluate(() => localStorage.removeItem('darija.noteDraft'));
+  await page
+    .getByRole('article', { name: 'ghali, pas ghla' })
+    .getByRole('button', { name: 'ghla', exact: true })
+    .click();
+  await shot('03d-mot-dans-une-note');
+  await page.getByRole('dialog').getByRole('button', { name: 'Plus tard' }).click();
+  await page.getByRole('radio', { name: /Éléments/ }).click();
+  await shot('03b-lecon-elements');
+  await page.goto('/bibliotheque/memo');
+  await shot('05b-memo');
+  await page.goto('/lecons');
+  await page.getByRole('link', { name: /Au marché/ }).click();
 
   await page.getByRole('button', { name: '+ Mot' }).click();
   await page.getByLabel('Sens en français').fill("l'argent");
@@ -64,11 +82,30 @@ test('screenshots of the designed screens with sample data', async ({ page }) =>
   await expect(page.getByRole('dialog', { name: 'Fiche' })).toBeVisible();
   await shot('12b-revision-fiche');
   await page.getByRole('dialog').getByRole('button', { name: 'Fermer' }).click();
-  for (let i = 0; i < 5; i++) {
-    if (i > 0) await page.getByRole('button', { name: 'Afficher la réponse' }).click();
-    await page.getByRole('button', { name: i === 0 ? 'Hésité' : 'Su', exact: true }).click();
+  await page.getByRole('button', { name: 'Hésité', exact: true }).click();
+
+  // Review v2 (REVIEW_V2_PLAN.md): question with the field, compared answer, hint. The sample's first
+  // new cards are French → Darija (their Darija → French card is learnt).
+  const typed = page.getByLabel('Ta réponse en darija');
+  await expect(typed).toBeVisible();
+  await shot('11b-revision-champ');
+  await typed.fill('flus');
+  await page.getByRole('button', { name: 'Afficher la réponse' }).click();
+  await expect(page.getByTestId('answer-tiles')).toBeVisible();
+  await shot('12c-revision-comparee');
+  await page.getByRole('button', { name: /^Oublié/ }).click();
+  await page.getByRole('button', { name: 'Indice', exact: true }).click();
+  await shot('11c-revision-indice');
+  await page.getByRole('button', { name: 'Afficher la réponse' }).click();
+  await shot('12d-revision-indice-reponse');
+  await page.getByRole('button', { name: 'Hésité (avec indice)' }).click();
+  const summary = page.getByRole('heading', { name: 'Séance terminée' });
+  for (let i = 0; i < 6 && !(await summary.isVisible()); i++) {
+    await page.getByRole('button', { name: 'Afficher la réponse' }).click();
+    await page.getByRole('button', { name: 'Su', exact: true }).click();
+    await page.waitForTimeout(200);
   }
-  await expect(page.getByRole('heading', { name: 'Séance terminée' })).toBeVisible();
+  await expect(summary).toBeVisible();
   await shot('13-fin-de-seance');
   await page.getByRole('button', { name: 'Terminer' }).click();
 
@@ -82,28 +119,6 @@ test('screenshots of the designed screens with sample data', async ({ page }) =>
 
   await page.goto('/pratiquer');
   await shot('15-pratiquer');
-
-  // Review v2 (REVIEW_V2_PLAN.md): question with the field, compared answer, hint.
-  await page.goto('/revision?nouvelles=5');
-  const typed = page.getByLabel('Ta réponse en darija');
-  for (let i = 0; i < 6 && !(await typed.isVisible()); i++) {
-    await page.getByRole('button', { name: 'Afficher la réponse' }).click();
-    await page.getByRole('button', { name: 'Su', exact: true }).click();
-    await page.waitForTimeout(200);
-  }
-  if (await typed.isVisible()) {
-    await shot('11b-revision-champ');
-    await typed.fill('flus');
-    await page.getByRole('button', { name: 'Afficher la réponse' }).click();
-    await expect(page.getByTestId('answer-tiles')).toBeVisible();
-    await shot('12c-revision-comparee');
-    await page.getByRole('button', { name: /^Oublié/ }).click();
-    await page.getByRole('button', { name: 'Indice', exact: true }).click();
-    await shot('11c-revision-indice');
-    await page.getByRole('button', { name: 'Afficher la réponse' }).click();
-    await shot('12d-revision-indice-reponse');
-  }
-  await page.getByRole('button', { name: 'Quitter la révision' }).click();
 
   // A card that resists: the seeded `daba` card comes due in a month.
   await page.clock.setFixedTime(new Date(Date.now() + 31 * 86_400_000));

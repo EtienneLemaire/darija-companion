@@ -67,14 +67,18 @@ test('review: no audio before the reveal on fr_dj, with the prompt on dj_fr', as
   await page.getByRole('dialog').getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await expect(page.getByRole('status').getByText('Enregistré : atay')).toBeVisible();
 
-  // A new item shows one direction per session: the daily one, then one more new card on demand.
-  const seen = new Set<string>();
-  for (const url of ['/revision', '/revision?nouvelles=5']) {
-    await page.goto(url);
-    const prompt = page.getByText(/^(Comment dire|Que veut dire)$/);
-    await expect(prompt).toBeVisible();
-    const label = (await prompt.textContent())!;
-    seen.add(label);
+  // A new word starts with Darija → French; French → Darija comes once that card is learnt:
+  // "Su" today (→ 2 days), "Su" again in 3 days (→ ~11 days), then the next day.
+  const DAY = 86_400_000;
+  const start = Date.now();
+  for (const [day, label] of [
+    [0, 'Que veut dire'],
+    [3, 'Que veut dire'],
+    [4, 'Comment dire'],
+  ] as const) {
+    if (day) await page.clock.setFixedTime(new Date(start + day * DAY));
+    await page.goto('/revision');
+    await expect(page.getByText(label, { exact: true })).toBeVisible();
     if (label === 'Comment dire') {
       // fr_dj: the recording would give the answer away.
       await expect(audioButton(page)).toHaveCount(0);
@@ -88,7 +92,6 @@ test('review: no audio before the reveal on fr_dj, with the prompt on dj_fr', as
     await page.getByRole('button', { name: 'Su', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Séance terminée' })).toBeVisible();
   }
-  expect(seen).toEqual(new Set(['Comment dire', 'Que veut dire']));
 });
 
 test('export with audio → wipe → replace import: the recording is still there and plays', async ({
@@ -117,7 +120,7 @@ test('export with audio → wipe → replace import: the recording is still ther
     schemaVersion: number;
     data: { audioClips: Array<{ data: string; bytes: number }> };
   };
-  expect(json.schemaVersion).toBe(3);
+  expect(json.schemaVersion).toBe(4);
   expect(json.data.audioClips).toHaveLength(1);
   expect(json.data.audioClips[0].bytes).toBeLessThan(20_000);
 

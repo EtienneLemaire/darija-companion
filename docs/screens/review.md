@@ -5,7 +5,7 @@
 | Layer | Focus (`FocusLayout`: no nav, no update toast) |
 | Code | [ReviewPage.tsx](../../src/features/review/ReviewPage.tsx), [LeechPanel.tsx](../../src/features/review/LeechPanel.tsx), [ReviewSummary.tsx](../../src/features/review/ReviewSummary.tsx), [session.ts](../../src/features/review/session.ts), [ItemSheet.tsx](../../src/features/library/ItemSheet.tsx) (fiche drawer), [answerCheck.ts](../../src/domain/answerCheck.ts), [hint.ts](../../src/domain/hint.ts), [leech.ts](../../src/domain/leech.ts) |
 | Moment | Consolidate: the core of "make it stick" |
-| Plan | [REVIEW_V2_PLAN.md](../../REVIEW_V2_PLAN.md) (typed answer, hint, card that resists, summary, mistakes) |
+| Plan | [REVIEW_V2_PLAN.md](../../REVIEW_V2_PLAN.md) (typed answer, hint, card that resists, summary, mistakes), [REVIEW_V3_PLAN.md](../../REVIEW_V3_PLAN.md) (one direction at a time, newest first, fewer repeats, "Ne plus réviser") |
 
 ## Goal
 
@@ -31,7 +31,9 @@ the scheduler (FSRS) decide when it comes back. Short daily sessions, interrupte
   the card will come back sooner, and the log records `hinted`. On `dj_fr`, the hint is "Indice : afficher
   l'arabe" and caps nothing.
 - **"Je ne sais pas"**: reveals the answer without a comparison, rates it "again", and reassures ("Pas de
-  souci : elle reviendra en fin de séance, puis bientôt."). Forgotten cards come back at the end of the session.
+  souci : elle reviendra un peu plus loin dans la séance, puis bientôt.", or "… à ta prochaine révision." once
+  it has come back twice). A forgotten card comes back after 5 other cards (or at the end of a shorter queue),
+  at most twice per session; then it waits for its next review.
 - **Cette carte résiste**: when a rating takes the card's lapses to 4, 8, 12… (only on a scheduled rating,
   never in "Revoir mes erreurs"), a screen offers to change approach: **Demander au prof** (writes to
   *À demander* with the item, reason `leech`; "Déjà dans « À demander »" when an open question exists),
@@ -41,7 +43,9 @@ the scheduler (FSRS) decide when it comes back. Short daily sessions, interrupte
   or **Continuer sans rien changer**. Page state only: skipped if the app is killed there.
 - Says the word aloud, then hears the teacher's recording (after the reveal when the Darija is the answer).
 - **"Voir la fiche"** once the answer is shown: the item's fiche, read-only, in a bottom sheet over the card.
-  Never before the reveal. Android back / ✕ "Fermer" closes the drawer, not the session.
+  Never before the reveal. Android back / ✕ "Fermer" closes the drawer, not the session. Its footer
+  **"Ne plus réviser ce mot"** / "cette phrase" archives the item (kept in Bibliothèque › Archives) and moves
+  on without a rating; the toast "Retiré de la révision : …" offers **Annuler** (unarchive).
 - Ends with a summary: what was known, hesitated, forgotten, tomorrow's load, the last 7 days, and the items to
   rework.
 
@@ -58,12 +62,16 @@ the scheduler (FSRS) decide when it comes back. Short daily sessions, interrupte
 
 | URL | Mode | Content | Schedule |
 |---|---|---|---|
-| `/revision` | daily | due cards, then new ones up to what's left of `dailyNewLimit`, capped by "Cartes par séance" | rated normally |
+| `/revision` | daily | due cards, then new ones up to what's left of `dailyNewLimit`, capped by "Cartes par séance"; one card per item, and none of an item that already had another card rated today | rated normally |
 | `/revision?nouvelles=N` | extra | N more new cards, only when the learner asked | rated normally |
 | `/revision?situation=<id>` | practice | cards of a situation's items | due cards rated normally; cards not due **don't move** (line on screen says so) |
 | `/revision?erreurs` | mistakes | cards rated Oublié / Hésité in the last 7 days (outside practice), most misses first, capped by "Cartes par séance" | **nothing moves**: `practice` logs only (line "Revoir mes erreurs — tes dates de révision ne changent pas."); no leech screen |
 
 ## Content and UX choices
+
+- **Which new cards** (REVIEW_V3_PLAN.md): a new word starts with Darija → Français; its Français → Darija card
+  comes once that one is learnt (interval ≥ 4 days). FR→DJ cards of words being learnt come first, then the
+  newest items (latest lesson date, else the day added).
 
 - Top bar: ✕ "Quitter la révision" + progress bar.
 - Card label: direction · type · Leçon N · Nouveau. Prompt labels (12 px uppercase): "Comment dire",

@@ -242,6 +242,72 @@ export const audioInputSchema = z.object({
 export const metaSchema = z.object({ key: z.string(), value: z.unknown() });
 
 // ---------------------------------------------------------------------------
+// Lesson notes (the "Cours" tab: what the teacher explained, Dexie v4)
+
+/**
+ * context: the scene of the lesson (shown first) · grammar · culture · trap (piège) · tip (astuce)
+ * · board: a photo of the board, with a caption.
+ */
+export const NOTE_KINDS = ['context', 'grammar', 'culture', 'trap', 'tip', 'board'] as const;
+export const noteKindSchema = z.enum(NOTE_KINDS);
+
+/** An example sentence written in the note. Matched with the notebook by its Darija, never stored as a link. */
+export const noteExampleSchema = z.object({ darija: requiredText, french: optionalText });
+
+export const lessonNoteSchema = z.object({
+  id,
+  lessonId: id,
+  kind: noteKindSchema,
+  title: optionalText,
+  /** Light markup (src/domain/noteText.ts): **gras**, [darija], lines starting with "- ". */
+  body: z.string(),
+  examples: z.array(noteExampleSchema),
+  createdAt: timestamp,
+  updatedAt: timestamp,
+});
+
+export const lessonNoteInputSchema = z.object({
+  kind: noteKindSchema,
+  title: optionalText,
+  body: z.string().trim().default(''),
+  examples: z
+    .array(z.object({ darija: z.string().trim(), french: optionalText }))
+    .default([])
+    .transform((rows) => rows.filter((r) => r.darija)),
+});
+
+/** A photo is resized before it is stored (src/platform/image.ts): ~200–400 KB. */
+export const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
+const photoMime = z.string().regex(/^image\//, 'Type image attendu');
+
+const notePhotoBase = {
+  id,
+  /** One photo per note. */
+  noteId: id,
+  mime: photoMime,
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+  bytes: z.number().int().positive().max(MAX_PHOTO_BYTES, 'Photo trop lourde'),
+  createdAt: timestamp,
+  updatedAt: timestamp,
+};
+
+export const notePhotoSchema = z.object({
+  ...notePhotoBase,
+  data: z.custom<ArrayBuffer>(isArrayBuffer, 'Données image attendues'),
+});
+
+/** In a backup file the bytes are a base64 string; `bytes` must match the decoded length. */
+export const notePhotoFileSchema = z.object({ ...notePhotoBase, data: z.string().base64() });
+
+export const photoInputSchema = z.object({
+  data: z.custom<ArrayBuffer>(isArrayBuffer, 'Données image attendues'),
+  mime: photoMime,
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+});
+
+// ---------------------------------------------------------------------------
 // Inputs (forms, repository API)
 
 export const lessonInputSchema = z.object({

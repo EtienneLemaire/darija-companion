@@ -1,17 +1,29 @@
 import { describe, expect, it } from 'vitest';
-import { buildQueue, groupByDirection } from '../../src/domain/queue';
+import {
+  buildQueue,
+  eligibleNewCards,
+  groupByDirection,
+  REVERSE_AFTER_DAYS,
+  withoutSiblingsSeenToday,
+  type ItemRecency,
+} from '../../src/domain/queue';
 import { clozeFor } from '../../src/domain/cloze';
 import { fillTemplate, matchesTemplate, SENTENCE_TEMPLATES } from '../../src/domain/templates';
 import {
+  AGAIN_GAP,
   applyRating,
   dropFromQueue,
+  MAX_RETURNS,
   readSession,
+  skipCurrent,
   summarize,
   writeSession,
   type StoredSession,
 } from '../../src/features/review/session';
 import { todayIso } from '../../src/domain/dates';
 import type { Card, Direction } from '../../src/domain/types';
+
+const DAY = 86_400_000;
 
 let n = 0;
 const card = (itemId: string, direction: Direction, extra: Partial<Card> = {}): Card => ({
@@ -58,6 +70,17 @@ describe('buildQueue', () => {
     expect(q.map((c) => c.itemId).sort()).toEqual(['v', 'w']);
   });
 
+  it('takes one card per item: a due sibling waits for another day', () => {
+    const due = [
+      card('w', 'fr_dj', { due: 1 }),
+      card('w', 'dj_fr', { due: 2 }),
+      card('v', 'dj_fr', { due: 3 }),
+    ];
+    const fresh = [card('v', 'fr_dj', { state: 'new' }), card('x', 'dj_fr', { state: 'new' })];
+    const q = buildQueue(due, fresh, { newLimit: 5, sessionSize: 20 });
+    expect(q.map((c) => `${c.itemId}:${c.direction}`)).toEqual(['w:fr_dj', 'v:dj_fr', 'x:dj_fr']);
+  });
+
   it('groups directions in runs instead of alternating every card', () => {
     const mixed = Array.from({ length: 12 }, (_, i) => card(`m${i}`, i % 2 ? 'dj_fr' : 'fr_dj', { due: i }));
     const q = groupByDirection(mixed, 5);
@@ -65,6 +88,54 @@ describe('buildQueue', () => {
     expect(switches).toBeLessThanOrEqual(3);
     expect(q[0].direction).toBe('fr_dj');
     expect(new Set(q.map((c) => c.id)).size).toBe(12);
+  });
+});
+
+describe('new cards: one direction at a time, newest first', () => {
+  const byItem = (cards: Card[]) => {
+    const m = new Map<string, Card[]>();
+    for (const c of cards) m.set(c.itemId, [...(m.get(c.itemId) ?? []), c]);
+    return m;
+  };
+  const rec = (day: string, createdAt = 0): ItemRecency => ({ day, createdAt });
+
+  it('starts with DJ→FR; FR→DJ waits until the DJ→FR card holds a long enough interval', () => {
+    const now = 100 * DAY;
+    const fresh = [card('a', 'fr_dj', { state: 'new' }), card('a', 'dj_fr', { state: 'new' })];
+    const learning = card('b', 'dj_fr', { lastReviewedAt: now, due: now + 2 * DAY });
+    const learnt = card('c', 'dj_fr', { lastReviewedAt: now, due: now + REVERSE_AFTER_DAYS * DAY });
+    const bNew = card('b', 'fr_dj', { state: 'new' });
+    const cNew = card('c', 'fr_dj', { state: 'new' });
+    const all = [...fresh, bNew, cNew];
+    const recency = new Map(['a', 'b', 'c'].map((id) => [id, rec('2026-11-01')]));
+    const out = eligibleNewCards(all, byItem([...all, learning, learnt]), recency);
+    expect(out.map((c) => `${c.itemId}:${c.direction}`)).toEqual(['c:fr_dj', 'a:dj_fr']);
+  });
+
+  it('a word being learnt comes first, then the latest lesson / day, then the newest added', () => {
+    const learnt = card('old', 'dj_fr', { lastReviewedAt: 0, due: 30 * DAY });
+    const fresh = [
+      card('old', 'fr_dj', { state: 'new' }),
+      card('lesson5', 'dj_fr', { state: 'new' }),
+      card('lesson9a', 'dj_fr', { state: 'new' }),
+      card('lesson9b', 'dj_fr', { state: 'new' }),
+      card('noLesson', 'dj_fr', { state: 'new' }),
+    ];
+    const recency = new Map([
+      ['old', rec('2026-10-01', 1)],
+      ['lesson5', rec('2026-11-03', 50)],
+      ['lesson9a', rec('2026-11-26', 10)],
+      ['lesson9b', rec('2026-11-26', 20)],
+      ['noLesson', rec('2026-11-20', 99)],
+    ]);
+    const out = eligibleNewCards(fresh, byItem([...fresh, learnt]), recency);
+    expect(out.map((c) => c.itemId)).toEqual(['old', 'lesson9b', 'lesson9a', 'noLesson', 'lesson5']);
+  });
+
+  it('an item seen today keeps only the card already rated today', () => {
+    const cards = [card('w', 'fr_dj'), card('w', 'dj_fr'), card('v', 'dj_fr')];
+    const seen = new Map([['w', new Set([cards[0].id])]]);
+    expect(withoutSiblingsSeenToday(cards, seen).map((c) => c.id)).toEqual([cards[0].id, cards[2].id]);
   });
 });
 
@@ -125,6 +196,32 @@ describe('review session state', () => {
     s = applyRating(s, 'a', 'good');
     expect(s.finishedAt).toBeDefined();
     expect(summarize(s)).toEqual({ cards: 3, goodOrEasy: 1, hard: 1, again: 1, toRework: ['a', 'c'] });
+  });
+
+  it(`an "Oublié" card comes back ${AGAIN_GAP} cards later, at most ${MAX_RETURNS} times`, () => {
+    const long: StoredSession = { ...base(), queue: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'] };
+    let s = applyRating(long, 'a', 'again');
+    expect(s.queue).toEqual(['a', 'b', 'c', 'd', 'e', 'f', 'a', 'g', 'h']);
+    for (const id of ['b', 'c', 'd', 'e', 'f']) s = applyRating(s, id, 'good');
+    s = applyRating(s, 'a', 'again');
+    expect(s.queue.filter((id) => id === 'a')).toHaveLength(3);
+    while (s.queue[s.index] !== 'a') s = applyRating(s, s.queue[s.index], 'good');
+    const before = s.queue.length;
+    s = applyRating(s, 'a', 'again');
+    expect(s.queue).toHaveLength(before);
+    expect(s.ratings.a).toEqual(['again', 'again', 'again']);
+  });
+
+  it("skipCurrent moves on without a rating and drops the item's cards still ahead", () => {
+    let s = applyRating(base(), 'a', 'again');
+    expect(s.queue).toEqual(['a', 'b', 'c', 'a']);
+    s = skipCurrent(s, ['b', 'x']);
+    expect(s.queue).toEqual(['a', 'b', 'c', 'a']);
+    expect(s.index).toBe(2);
+    expect(s.ratings.b).toBeUndefined();
+    s = applyRating(s, 'c', 'good');
+    s = skipCurrent(s, ['a']);
+    expect(s.finishedAt).toBeDefined();
   });
 
   it('dropFromQueue removes the copies still ahead, not the cards already shown', () => {

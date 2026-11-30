@@ -13,8 +13,11 @@ import type {
   ItemCategory,
   Lesson,
   LessonItem,
+  LessonNote,
   Link,
   Meta,
+  NotePhoto,
+  NotePhotoFileRow,
   ReviewLog,
   ToAsk,
   Variant,
@@ -26,10 +29,11 @@ import { settingsRepo } from './repositories/settings';
 export const BACKUP_APP = 'darija-companion';
 /**
  * Bumped together with the Dexie schema version. v2: `audioClips` (bytes in base64) and `kind`.
- * v3: `updatedAt` on variants, categories and toAsk. v1 / v2 files still import (no recordings,
- * kind = backup; a missing `updatedAt` is taken from `createdAt`, or `doneAt` for a question).
+ * v3: `updatedAt` on variants, categories and toAsk. v4: `lessonNotes` and `notePhotos` (bytes in
+ * base64). Older files still import (no recordings / notes, kind = backup; a missing `updatedAt` is
+ * taken from `createdAt`, or `doneAt` for a question).
  */
-export const BACKUP_SCHEMA_VERSION = 3;
+export const BACKUP_SCHEMA_VERSION = 4;
 
 /**
  * 'backup': the learner's own copy (everything). 'carnet': a notebook given to another learner,
@@ -51,6 +55,8 @@ export interface BackupData {
   toAsk: ToAsk[];
   meta: Meta[];
   audioClips: AudioClip[];
+  lessonNotes: LessonNote[];
+  notePhotos: NotePhoto[];
 }
 
 /** A validated backup, ready to import (recordings as ArrayBuffers). */
@@ -71,7 +77,10 @@ export interface BackupFile {
   schemaVersion: number;
   kind: BackupKind;
   exportedAt: number;
-  data: Omit<BackupData, 'audioClips'> & { audioClips: AudioClipFileRow[] };
+  data: Omit<BackupData, 'audioClips' | 'notePhotos'> & {
+    audioClips: AudioClipFileRow[];
+    notePhotos: NotePhotoFileRow[];
+  };
 }
 
 /** Tables a shared carnet carries; progress, doubts and settings stay personal. */
@@ -85,6 +94,8 @@ export const CARNET_TABLES = [
   'lessonItems',
   'links',
   'audioClips',
+  'lessonNotes',
+  'notePhotos',
 ] as const satisfies readonly TableName[];
 type CarnetTable = (typeof CARNET_TABLES)[number];
 const PERSONAL_TABLES: readonly TableName[] = ['cards', 'reviewLog', 'toAsk', 'meta'];
@@ -103,6 +114,15 @@ const audioClipFromFile = s.audioClipFileSchema
   });
 
 const toFileRow = (c: AudioClip): AudioClipFileRow => ({ ...c, data: bytesToBase64(c.data) });
+
+const notePhotoFromFile = s.notePhotoFileSchema
+  .transform((row) => ({ ...row, data: base64ToBytes(row.data) }))
+  .refine((p) => p.data.byteLength === p.bytes, {
+    message: 'taille de la photo incohérente',
+    path: ['bytes'],
+  });
+
+const photoToFileRow = (p: NotePhoto): NotePhotoFileRow => ({ ...p, data: bytesToBase64(p.data) });
 
 /** Rows from a format 1 / 2 file have no `updatedAt`: take it from `fallback` before validating. */
 const withUpdatedAt = <T extends z.ZodTypeAny>(
@@ -131,6 +151,8 @@ const TABLE_SCHEMAS: { [K in TableName]: z.ZodType<BackupData[K][number], z.ZodT
   toAsk: withUpdatedAt(s.toAskSchema, (r) => r.doneAt ?? r.createdAt),
   meta: s.metaSchema,
   audioClips: audioClipFromFile as unknown as z.ZodType<AudioClip, z.ZodTypeDef, unknown>,
+  lessonNotes: s.lessonNoteSchema,
+  notePhotos: notePhotoFromFile as unknown as z.ZodType<NotePhoto, z.ZodTypeDef, unknown>,
 };
 
 export const TABLES = Object.keys(TABLE_SCHEMAS) as TableName[];
@@ -149,6 +171,8 @@ export const TABLE_LABEL: Record<TableName, string> = {
   toAsk: 'À demander',
   meta: 'Réglages',
   audioClips: 'Enregistrements audio',
+  lessonNotes: 'Notes de cours',
+  notePhotos: 'Photos des notes',
 };
 
 /** Meta keys that describe this device, not the learner's data. */
@@ -168,6 +192,8 @@ const tables = () => ({
   toAsk: db.toAsk,
   meta: db.meta,
   audioClips: db.audioClips,
+  lessonNotes: db.lessonNotes,
+  notePhotos: db.notePhotos,
 });
 
 export interface ValidationIssue {
@@ -266,6 +292,8 @@ export function validateBackup(json: unknown): ValidationReport {
     'reviewLog',
     'toAsk',
     'audioClips',
+    'lessonNotes',
+    'notePhotos',
   ] as const) {
     const ids = new Set<string>();
     for (const row of data[table] ?? []) {
@@ -288,6 +316,12 @@ export function validateBackup(json: unknown): ValidationReport {
         message: `Deux enregistrements pour l'élément ${c.ownerId}`,
       });
     owners.add(c.ownerId);
+  }
+  const photoNotes = new Set<string>();
+  for (const p of data.notePhotos ?? []) {
+    if (photoNotes.has(p.noteId))
+      report.errors.push({ table: 'notePhotos', message: `Deux photos pour la note ${p.noteId}` });
+    photoNotes.add(p.noteId);
   }
 
   if (report.errors.length) return report;
@@ -322,6 +356,9 @@ export function validateBackup(json: unknown): ValidationReport {
   data.cards = drop('cards', data.cards, (c) => itemIds.has(c.itemId));
   data.reviewLog = drop('reviewLog', data.reviewLog, (l) => cardIds.has(l.cardId));
   data.audioClips = drop('audioClips', data.audioClips, (c) => itemIds.has(c.ownerId));
+  data.lessonNotes = drop('lessonNotes', data.lessonNotes, (n) => lessonIds.has(n.lessonId));
+  const noteIds = new Set(data.lessonNotes.map((n) => n.id));
+  data.notePhotos = drop('notePhotos', data.notePhotos, (p) => noteIds.has(p.noteId));
   data.meta = data.meta.filter((m) => !LOCAL_META.has(m.key));
 
   report.ok = true;
@@ -371,7 +408,11 @@ export const backupRepo = {
       schemaVersion: BACKUP_SCHEMA_VERSION,
       kind: 'backup',
       exportedAt: now,
-      data: { ...data, audioClips: data.audioClips.map(toFileRow) },
+      data: {
+        ...data,
+        audioClips: data.audioClips.map(toFileRow),
+        notePhotos: data.notePhotos.map(photoToFileRow),
+      },
     };
   },
 
@@ -409,6 +450,9 @@ export const backupRepo = {
         lessonItems: opts.includeLessons ? raw.lessonItems.filter((l) => ids.has(l.itemId)) : [],
         links: raw.links.filter((l) => ids.has(l.fromId) && ids.has(l.toId)),
         audioClips: raw.audioClips.filter((c) => ids.has(c.ownerId)).map(toFileRow),
+        // Notes belong to lessons: shared with them, or not at all.
+        lessonNotes: opts.includeLessons ? raw.lessonNotes : [],
+        notePhotos: opts.includeLessons ? raw.notePhotos.map(photoToFileRow) : [],
       },
     };
   },
@@ -477,7 +521,7 @@ export const backupRepo = {
       const cat = (id: string) => catMap.get(id) ?? id;
 
       const mergeById = async <
-        K extends 'lessons' | 'items' | 'verbForms' | 'variants' | 'toAsk' | 'reviewLog',
+        K extends 'lessons' | 'items' | 'verbForms' | 'variants' | 'toAsk' | 'reviewLog' | 'lessonNotes',
       >(
         table: K,
         rows: BackupData[K],
@@ -496,6 +540,7 @@ export const backupRepo = {
       await mergeById('verbForms', d.verbForms);
       await mergeById('variants', d.variants);
       await mergeById('reviewLog', d.reviewLog);
+      await mergeById('lessonNotes', d.lessonNotes);
       await mergeById(
         'toAsk',
         d.toAsk.map((x) => (x.categoryId ? { ...x, categoryId: cat(x.categoryId) } : x)),
@@ -548,6 +593,17 @@ export const backupRepo = {
         clipsWritten++;
       }
       written.audioClips = clipsWritten;
+
+      // Note photos: one per note, the newest wins.
+      let photosWritten = 0;
+      for (const p of d.notePhotos) {
+        const here = await db.notePhotos.where('noteId').equals(p.noteId).first();
+        if (here && here.updatedAt >= p.updatedAt) continue;
+        if (here && here.id !== p.id) await db.notePhotos.delete(here.id);
+        await db.notePhotos.put(p);
+        photosWritten++;
+      }
+      written.notePhotos = photosWritten;
 
       // Settings: only when this device has none yet.
       let metaWritten = 0;

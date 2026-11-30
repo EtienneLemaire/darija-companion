@@ -1,0 +1,510 @@
+/* Lesson notes: the "Cours" tab, the note editor, the word sheet, the Mémo. */
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* --- Cards ------------------------------------------------------------- */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  overflow: hidden;
+  scroll-margin-top: calc(64px + var(--safe-top));
+}
+.cardFocus {
+  box-shadow: 0 0 0 3px var(--primary-tint-2);
+}
+.cardMain {
+  padding: 14px 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 24px;
+}
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.eyebrow_grammar,
+.eyebrow_tip {
+  color: var(--primary);
+}
+.eyebrow_trap {
+  color: var(--accent-text);
+}
+.readTime {
+  font-size: 12px;
+  color: var(--muted);
+}
+.edit {
+  margin: -10px -10px -10px 0;
+  color: var(--muted);
+}
+.cardTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+.titleButton {
+  all: unset;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+.titleButton:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Context section and teacher's note */
+.context {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  scroll-margin-top: calc(64px + var(--safe-top));
+}
+.teacher {
+  background: var(--primary-tint);
+  border-radius: var(--r-xl);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+.teacherTag {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+}
+.teacherText {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--primary-strong);
+  white-space: pre-line;
+}
+
+.listHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-top: 4px;
+}
+.listTitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+/* --- Note text ----------------------------------------------------------- */
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--text-2);
+}
+.text p {
+  margin: 0;
+}
+.text ul {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.text strong {
+  font-weight: 600;
+  color: var(--text);
+}
+.clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.more {
+  all: unset;
+  cursor: pointer;
+  align-self: flex-start;
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--primary);
+}
+.dj {
+  all: unset;
+  cursor: pointer;
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: underline dotted var(--primary);
+  text-underline-offset: 3px;
+  border-radius: 4px;
+}
+.dj:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+.djActive {
+  background: var(--primary-tint-2);
+  padding: 1px 3px;
+  text-decoration: none;
+}
+
+/* --- Examples ------------------------------------------------------------ */
+.examples {
+  border-top: 1px solid var(--border-subtle);
+}
+.example {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  min-height: 44px;
+}
+.example + .example {
+  border-top: 1px solid var(--border-subtle);
+}
+.exampleText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.exampleDj {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--primary);
+}
+.exampleFr {
+  font-size: 13px;
+  color: var(--muted);
+}
+.exampleAr {
+  font-size: 18px;
+  line-height: 1.5;
+  max-width: 40%;
+  text-align: right;
+}
+.known {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--primary);
+}
+
+.cardFoot {
+  border-top: 1px solid var(--border-subtle);
+  padding: 0 16px;
+  min-height: 44px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Board photo */
+.photoCard {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.photo {
+  display: block;
+  width: 100%;
+  max-height: 420px;
+  object-fit: contain;
+  border-radius: var(--r-md);
+  background: var(--bg);
+}
+.photoOpen {
+  all: unset;
+  cursor: zoom-in;
+  display: block;
+  border-radius: var(--r-md);
+}
+.photoOpen:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.photoPlaceholder {
+  height: 180px;
+  border: 1px dashed var(--border-dashed);
+  border-radius: var(--r-md);
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.photoCaption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px;
+}
+.photoTitle {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+.photoTime {
+  font-size: 13px;
+  color: var(--muted);
+}
+.photoText {
+  padding: 0 4px 4px;
+}
+.viewer {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--r-md);
+}
+
+/* --- Editor -------------------------------------------------------------- */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.editor {
+  background: var(--surface);
+  border: 1.5px solid var(--border-input);
+  border-radius: var(--r-md);
+  overflow: hidden;
+}
+.editor:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-tint-2);
+}
+.toolbar {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.tool {
+  all: unset;
+  cursor: pointer;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  border-radius: var(--r-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+}
+.tool:hover {
+  background: var(--bg);
+}
+.tool:focus-visible {
+  outline: 2px solid var(--primary);
+}
+.toolBold {
+  font-weight: 700;
+}
+.toolDarija {
+  background: var(--primary-tint);
+  color: var(--primary-strong);
+}
+.toolDarija:hover {
+  background: var(--primary-tint-2);
+}
+.toolEnd {
+  margin-left: auto;
+}
+.textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 120px;
+  border: 0;
+  outline: none;
+  resize: vertical;
+  padding: 12px 14px;
+  font: 16px/24px var(--font-ui);
+  color: var(--text);
+  background: transparent;
+}
+.hint {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+.preview {
+  border-top: 1px dashed var(--border-subtle);
+  padding: 10px 14px 12px;
+}
+.group {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  overflow: hidden;
+}
+.exampleEdit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  align-items: start;
+}
+.exampleFields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.exampleState {
+  font-size: 12px;
+  color: var(--muted);
+}
+.addRow {
+  all: unset;
+  cursor: pointer;
+  box-sizing: border-box;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  min-height: 48px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--primary);
+}
+.addRow:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+.photoEdit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hiddenInput {
+  display: none;
+}
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* --- Word sheet ---------------------------------------------------------- */
+.peekHead,
+.titleBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.peekFrom {
+  font-size: 13px;
+  color: var(--muted);
+}
+.peekWord {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.peekLatin {
+  font-family: var(--font-display);
+  font-size: 38px;
+  line-height: 44px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--primary);
+  overflow-wrap: anywhere;
+}
+.peekAr {
+  font-size: 26px;
+  line-height: 1.4;
+}
+.peekFr {
+  font-size: 17px;
+  color: var(--text-2);
+}
+
+/* --- Mémo ---------------------------------------------------------------- */
+.intro {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--muted);
+}
+.memoSection {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

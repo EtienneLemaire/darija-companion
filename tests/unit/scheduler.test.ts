@@ -71,6 +71,24 @@ describe('fsrsScheduler', () => {
     expect(days.size).toBeGreaterThan(1);
   });
 
+  it('one 10-minute learning step: "Oublié" in 10 min, "Su" graduates a new card to days', () => {
+    const p = sch.preview(fresh(), NOW);
+    expect(p.again.interval).toBe(10 * 60_000);
+    expect(p.good.interval).toBeGreaterThanOrEqual(DAY);
+    expect(sch.rate(fresh(), 'good', NOW).state).toBe('review');
+    expect(sch.rate(fresh(), 'again', NOW).state).toBe('learning');
+  });
+
+  it('a card stored mid-way through the old 1 min / 10 min steps resumes at the 10 min step', () => {
+    const learning = { ...fresh(), ...sch.rate(fresh(), 'again', NOW) };
+    const old = learning.schedulerState as { learning_steps: number };
+    const stored: SchedulableCard = { ...learning, schedulerState: { ...old, learning_steps: 1 } };
+    const later = NOW + 10 * 60_000;
+    // Same as the card at step 0 of the current steps, not an out-of-range step.
+    expect(sch.preview(stored, later)).toEqual(sch.preview(learning, later));
+    expect(sch.preview(stored, later).again.interval).toBe(10 * 60_000);
+  });
+
   it('treats a reset card (state new, old schedulerState) as fresh', () => {
     const reviewed = { ...fresh(), ...sch.rate(fresh(), 'easy', NOW) };
     const reset: SchedulableCard = { ...reviewed, state: 'new', due: NOW + DAY };

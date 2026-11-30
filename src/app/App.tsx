@@ -16,6 +16,7 @@ import { HomePage } from '../features/home/HomePage';
 import { LessonFormPage } from '../features/lessons/LessonFormPage';
 import { LessonListPage } from '../features/lessons/LessonListPage';
 import { LessonPage } from '../features/lessons/LessonPage';
+import { MemoPage } from '../features/lessons/notes/MemoPage';
 import { ArabicReviewPage } from '../features/library/ArabicReviewPage';
 import { ItemDetailPage } from '../features/library/ItemDetailPage';
 import { ItemEditPage } from '../features/library/ItemEditPage';
@@ -69,6 +70,7 @@ const router = createBrowserRouter(
         <Route path="lecons/:lessonId/modifier" element={<LessonFormPage />} />
         <Route path="bibliotheque" element={<LibraryPage />} />
         <Route path="bibliotheque/arabe" element={<ArabicReviewPage />} />
+        <Route path="bibliotheque/memo" element={<MemoPage />} />
         <Route path="element/:itemId" element={<ItemDetailPage />} />
         <Route path="element/:itemId/modifier" element={<ItemEditPage />} />
         <Route path="pratiquer" element={<PracticePage />} />

@@ -81,7 +81,7 @@ Notes / deviations:
 - `@capacitor/keyboard`'s `resize` option is iOS-only; on Android the activity uses
   `windowSoftInputMode="adjustResize"` so the sheet's footer buttons stay above the keyboard.
 - minSdk 26 (Android 8) so the adaptive vector icon is always used.
-- Scheduler: ts-fsrs (`fsrs()` API, no fuzz, learning steps 1 min / 10 min) behind `src/scheduler` — the only module that imports it.
+- Scheduler: ts-fsrs (`fsrs()` API, fuzz on, one 10-min learning / relearning step) behind `src/scheduler` — the only module that imports it.
 - A review session (queue + position) is kept in `localStorage` for the day, so a killed app resumes mid-session; ratings themselves are written to IndexedDB at once.
 - Practice on a situation (`/revision?situation=…`) rates due cards normally but only logs the others (no rescheduling, not counted against the daily new limit).
 - Backup merge: newest `updatedAt` wins per row; categories with the same name are merged; one card per (item, direction). Device-local meta (`lastBackupAt`, persistence probe) is not exported.

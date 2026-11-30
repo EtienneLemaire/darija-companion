@@ -63,7 +63,7 @@ test('opt-in extra cards and the review status / reset on a fiche', async ({ pag
 
   // A reviewed word: status callout, then reset.
   await page.goto('/bibliotheque?statut=learning');
-  const first = page.getByRole('main').getByRole('link').first();
+  const first = page.getByRole('main').getByRole('link').filter({ hasNotText: 'Mémo' }).first();
   await first.click();
   await page.getByRole('button', { name: 'Fiche' }).click();
   await expect(page.getByText(/1 révision · prochaine/)).toBeVisible();

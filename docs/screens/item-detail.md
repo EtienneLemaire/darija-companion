@@ -63,7 +63,8 @@ Révision ("Voir la fiche" after the reveal, "À retravailler" rows). Same conte
 the item or leaves the session: no "+ arabe · suggestion", no "Confirmer" (the "arabe suggéré" badge stays),
 no "Vérifié" (dictionary callout keeps "Demander au prof"), no Archived callout, no "+" in the conjugation,
 chips / examples / lessons not linked, no review status / "Réinitialiser" (the review screen owns the
-schedule). Ends instead with an AskBox "Une question sur ce mot / verbe / cette phrase ?", the field
+schedule). Opened from a review card, its footer has **"Ne plus réviser ce mot"** / "cette phrase" (archives the
+item, see [Révision](review.md)). Ends instead with an AskBox "Une question sur ce mot / verbe / cette phrase ?", the field
 pre-filled with « headword » : .
 
 ## States

@@ -116,6 +116,57 @@ describe('cardsRepo — sessions', () => {
   });
 });
 
+describe('cardsRepo — new cards and siblings (REVIEW_V3_PLAN.md)', () => {
+  const dirOf = async (ids: string[]) =>
+    Promise.all(ids.map(async (id) => (await cardsRepo.get(id))!.direction));
+
+  it('a new word starts with DJ→FR; FR→DJ comes once DJ→FR is learnt, before brand-new words', async () => {
+    await settingsRepo.set({ dailyNewLimit: 5 });
+    const [a, b] = await words(2);
+    const plan = await cardsRepo.planSession({ now: NOW });
+    expect(await dirOf(plan.cardIds)).toEqual(['dj_fr', 'dj_fr']);
+
+    // a's DJ→FR learnt (two good days ago, ~11-day interval): its FR→DJ comes first, then b.
+    const aFirst = (await cardsRepo.of(a.id)).find((c) => c.direction === 'dj_fr')!;
+    await db.cards.update(aFirst.id, { state: 'review', lastReviewedAt: NOW - 3 * DAY, due: NOW + 8 * DAY });
+    const fresh = await cardsRepo.newCards();
+    expect(fresh.map((c) => [c.itemId, c.direction])).toEqual([
+      [a.id, 'fr_dj'],
+      [b.id, 'dj_fr'],
+    ]);
+  });
+
+  it('newest first: the latest lesson, else the day the item was added', async () => {
+    const l1 = await lessonsRepo.create({ number: 1, title: 'Un', date: '2026-10-01', status: 'completed' });
+    const l2 = await lessonsRepo.create({
+      number: 2,
+      title: 'Deux',
+      date: '2026-11-20',
+      status: 'completed',
+    });
+    const old = await itemsRepo.create(word('ancien', 'qdim'), { lessonId: l1.id });
+    const recent = await itemsRepo.create(word('récent', 'jdid'), { lessonId: l2.id });
+    // Added later but to an older lesson: the lesson's date counts.
+    const backfilled = await itemsRepo.create(word('rattrapé', 'mn qbel'), { lessonId: l1.id });
+    await db.items.update(backfilled.id, { createdAt: old.createdAt + 1000 });
+    const order = (await cardsRepo.newCards()).map((c) => c.itemId);
+    expect(order).toEqual([recent.id, backfilled.id, old.id]);
+  });
+
+  it('one direction of a word per day: a sibling of a card rated today waits for tomorrow', async () => {
+    const [a] = await words(1);
+    const now = Date.now();
+    const [c1, c2] = await cardsRepo.of(a.id);
+    await cardsRepo.rate(c1.id, 'good', { now });
+    await db.cards.update(c2.id, { state: 'review', lastReviewedAt: now - 10 * DAY, due: now - DAY });
+    const today = await cardsRepo.planSession({ now });
+    expect(today.cardIds).not.toContain(c2.id);
+    expect((await cardsRepo.todayCounts(now)).due).toBe(0);
+    const tomorrow = await cardsRepo.planSession({ now: now + DAY });
+    expect(tomorrow.cardIds).toContain(c2.id);
+  });
+});
+
 describe('reviewEntry — verbs', () => {
   it('carries the inaccompli at howa (muḍāriʿ), when there is one', async () => {
     const kteb = await itemsRepo.create({

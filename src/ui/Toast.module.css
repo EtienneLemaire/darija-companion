@@ -24,3 +24,15 @@
     opacity: 0;
   }
 }
+.action {
+  pointer-events: auto;
+  margin-left: 14px;
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 700 14px var(--font-ui);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}

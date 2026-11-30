@@ -7,8 +7,10 @@ import type {
   ItemCategory,
   Lesson,
   LessonItem,
+  LessonNote,
   Link,
   Meta,
+  NotePhoto,
   ReviewLog,
   ToAsk,
   Variant,
@@ -18,7 +20,7 @@ import { starterCategories } from './seed';
 
 export const DB_NAME = 'darija-companion';
 /** Current Dexie schema version (kept in meta.schemaVersion). */
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export class DarijaDb extends Dexie {
   lessons!: EntityTable<Lesson, 'id'>;
@@ -34,6 +36,8 @@ export class DarijaDb extends Dexie {
   toAsk!: EntityTable<ToAsk, 'id'>;
   meta!: EntityTable<Meta, 'key'>;
   audioClips!: EntityTable<AudioClip, 'id'>;
+  lessonNotes!: EntityTable<LessonNote, 'id'>;
+  notePhotos!: EntityTable<NotePhoto, 'id'>;
 
   constructor(name = DB_NAME, { onVersionChange = reloadPage }: { onVersionChange?: () => void } = {}) {
     super(name);
@@ -94,6 +98,17 @@ export class DarijaDb extends Dexie {
             t.updatedAt ??= t.doneAt ?? t.createdAt;
           });
         await tx.table('meta').put({ key: 'schemaVersion', value: 3 });
+      });
+
+    // v4 — lesson notes (the lesson's "Cours" tab, the Mémo) and their board photos. New tables
+    // only, no data migration. Like audioClips, `bytes` is indexed for the total size.
+    this.version(4)
+      .stores({
+        lessonNotes: 'id, lessonId, kind, updatedAt',
+        notePhotos: 'id, &noteId, updatedAt, bytes',
+      })
+      .upgrade(async (tx) => {
+        await tx.table('meta').put({ key: 'schemaVersion', value: 4 });
       });
 
     // First launch: starter topics (spec §7) and situations (spec §6).

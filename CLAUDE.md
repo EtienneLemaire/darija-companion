@@ -94,6 +94,11 @@ Rules enforced or relied on:
   (with a hand-written WebM muxer, no dependency). Forms save the take with the item (`itemsRepo.create/update`
   `audio` option), never on stop. A *carnet* export (`kind: 'carnet'`) has no cards / reviewLog / toAsk / meta
   and only merges; its items arrive as new cards.
+- Lesson notes (Dexie v4 / backup format 4): `lessonNotes` (kind, title, body in the light markup of
+  [src/domain/noteText.ts](src/domain/noteText.ts): `**gras**`, `[darija]`, `- ` lists; inline examples) and
+  `notePhotos` (one per note, resized JPEG, base64 in backups). A note's Darija is *matched* with the notebook
+  (`notesRepo.matchTerms`), never linked or added without the learner's tap. Deleting a lesson deletes its
+  notes; a carnet carries them only with the lessons.
 - Screen specs ([docs/screens/](docs/screens/README.md)): one file per screen (goal, learner / teacher purpose, UX
   choices, links). Any change to a screen (new or removed content, behaviour, links to other screens, route,
   layer) updates its spec in the same change; a new screen gets a spec from the template, and the map in

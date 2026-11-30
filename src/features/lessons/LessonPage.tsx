@@ -1,16 +1,27 @@
-import { useMemo, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useMemo, useRef, useState } from 'react';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { lessonsRepo } from '../../data';
 import { formatLongDate, lessonNumberLabel } from '../../domain/dates';
-import { genderOf, ITEM_TYPE_TAG, LESSON_STATUS_LABEL, type ItemType } from '../../domain/types';
+import {
+  genderOf,
+  ITEM_TYPE_TAG,
+  LESSON_STATUS_LABEL,
+  type ItemType,
+  type LessonNote,
+  type NoteKind,
+  type PhotoInput,
+} from '../../domain/types';
 import {
   useLessonItems,
+  useLessonNotes,
   useLessonSummary,
   useLessons,
   useMudari,
   useOpenQuestions,
+  useSettings,
   useStatusMap,
 } from '../../hooks/data';
+import { preparePhoto } from '../../platform/image';
 import { verbHeadword, verbHeadwordArabic } from '../../domain/verbs';
 import {
   ActionPill,
@@ -26,18 +37,34 @@ import {
   PageHeader,
   PageTitle,
   Segmented,
+  useToast,
 } from '../../ui';
 import { useQuickAdd } from '../capture/QuickAddContext';
 import { AskList } from '../practice/AskBox';
 import { NotFound } from '../../app/NotFound';
+import { LessonCourse } from './notes/LessonCourse';
+import { NoteEditorSheet } from './notes/NoteEditorSheet';
 import s from './Lessons.module.css';
 
 type Filter = 'all' | ItemType;
+type Tab = 'cours' | 'elements';
+
+interface EditorState {
+  note?: LessonNote;
+  photo?: PhotoInput;
+  kind?: NoteKind;
+}
 
 export function LessonPage() {
   const { lessonId } = useParams();
   const summary = useLessonSummary(lessonId);
   const items = useLessonItems(lessonId);
+  const notes = useLessonNotes(lessonId);
+  const settings = useSettings();
+  const toast = useToast();
+  const [params, setParams] = useSearchParams();
+  const [editor, setEditor] = useState<EditorState | null>(null);
+  const photoInput = useRef<HTMLInputElement>(null);
   const quickAdd = useQuickAdd();
   const [filter, setFilter] = useState<Filter>('all');
   const lessons = useLessons();
@@ -62,7 +89,38 @@ export function LessonPage() {
 
   if (summary === undefined && items === undefined) return null;
   if (!summary) return <NotFound what="Cette leçon" />;
+  if (items === undefined || notes === undefined) return null;
   const { lesson } = summary;
+  const focusNoteId = params.get('note') ?? undefined;
+  // The tab is in the URL (survives a reload, Back keeps it). Default: the notes when there are
+  // some, else the items when there are some.
+  const param = params.get('onglet');
+  const tab: Tab =
+    focusNoteId || param === 'cours'
+      ? 'cours'
+      : param === 'elements'
+        ? 'elements'
+        : notes.length > 0 || items.length === 0
+          ? 'cours'
+          : 'elements';
+  const setTab = (t: Tab) =>
+    setParams(
+      (p) => {
+        const next = new URLSearchParams(p);
+        next.set('onglet', t);
+        next.delete('note');
+        return next;
+      },
+      { replace: true },
+    );
+  const pickPhoto = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      setEditor({ photo: await preparePhoto(file) });
+    } catch {
+      toast('Impossible de lire cette image');
+    }
+  };
   const visible = (items ?? []).filter((i) => filter === 'all' || i.type === filter);
   const add = (type: ItemType) => quickAdd.open({ type, lessonId: lesson.id });
   // "À demander" notes are shown on the most recent lesson: that's where you'll ask them.
@@ -101,14 +159,28 @@ export function LessonPage() {
         </div>
       </header>
 
-      {lesson.notes && (
-        <div className={s.note}>
-          <b>Note du prof : </b>
-          {lesson.notes}
-        </div>
+      <Segmented<Tab>
+        label="Contenu de la leçon"
+        variant="sunken"
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: 'cours', label: 'Cours' },
+          { value: 'elements', label: `Éléments · ${counts.all}` },
+        ]}
+      />
+
+      {tab === 'cours' && (
+        <LessonCourse
+          lesson={lesson}
+          notes={notes}
+          showArabic={!!settings?.showArabicByDefault}
+          focusNoteId={focusNoteId}
+          onEdit={(note) => setEditor({ note })}
+        />
       )}
 
-      {counts.all > 0 && (
+      {tab === 'elements' && counts.all > 0 && (
         <Segmented<Filter>
           label="Filtrer les éléments"
           value={filter}
@@ -122,7 +194,7 @@ export function LessonPage() {
         />
       )}
 
-      {items && counts.all === 0 ? (
+      {tab !== 'elements' ? null : counts.all === 0 ? (
         <EmptyState title="Leçon vide">
           Ajoute les mots, verbes et phrases vus en cours avec les boutons ci-dessous. Le français et la
           darija suffisent ; le reste peut attendre.
@@ -147,7 +219,7 @@ export function LessonPage() {
         </ListGroup>
       )}
 
-      {missing > 0 && (
+      {tab === 'elements' && missing > 0 && (
         <Callout
           tone="dashed"
           row
@@ -194,19 +266,53 @@ export function LessonPage() {
 
       <div className={s.spacer} aria-hidden="true" />
       <div className={s.addBar}>
-        <div className={s.addInner}>
-          <span className={s.addLabel}>Ajouter à cette leçon</span>
-          <Button size="sm" onClick={() => add('word')}>
-            + Mot
-          </Button>
-          <Button size="sm" variant="subtle" onClick={() => add('verb')}>
-            Verbe
-          </Button>
-          <Button size="sm" variant="subtle" onClick={() => add('sentence')}>
-            Phrase
-          </Button>
-        </div>
+        {tab === 'cours' ? (
+          <div className={s.addInner}>
+            <Button size="sm" className={s.addMain} onClick={() => setEditor({})}>
+              + Note
+            </Button>
+            <Button size="sm" variant="secondary" onClick={() => photoInput.current?.click()}>
+              Photo
+            </Button>
+            <Button size="sm" variant="secondary" onClick={() => add('word')}>
+              + Mot
+            </Button>
+          </div>
+        ) : (
+          <div className={s.addInner}>
+            <span className={s.addLabel}>Ajouter à cette leçon</span>
+            <Button size="sm" onClick={() => add('word')}>
+              + Mot
+            </Button>
+            <Button size="sm" variant="subtle" onClick={() => add('verb')}>
+              Verbe
+            </Button>
+            <Button size="sm" variant="subtle" onClick={() => add('sentence')}>
+              Phrase
+            </Button>
+          </div>
+        )}
       </div>
+      <input
+        ref={photoInput}
+        type="file"
+        accept="image/*"
+        hidden
+        aria-label="Photo du tableau"
+        onChange={(e) => {
+          void pickPhoto(e.target.files?.[0]);
+          e.target.value = '';
+        }}
+      />
+      {editor && (
+        <NoteEditorSheet
+          lessonId={lesson.id}
+          note={editor.note}
+          photo={editor.photo}
+          kind={editor.kind}
+          onClose={() => setEditor(null)}
+        />
+      )}
     </Page>
   );
 }

@@ -141,9 +141,9 @@ describe('backup round-trip with arabicOrigin', () => {
 
   it('an old backup without the field still imports', async () => {
     const now = Date.now();
-    // Format 1: no recordings, and variants without `updatedAt` (format 3).
+    // Format 1: no recordings or notes, and variants without `updatedAt` (format 3).
     const old: Omit<Backup, 'data'> & {
-      data: Omit<Backup['data'], 'audioClips' | 'variants'> & {
+      data: Omit<Backup['data'], 'audioClips' | 'variants' | 'lessonNotes' | 'notePhotos'> & {
         variants: Array<Omit<Backup['data']['variants'][number], 'updatedAt'>>;
       };
     } = {

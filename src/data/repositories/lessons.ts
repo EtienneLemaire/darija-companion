@@ -65,10 +65,13 @@ export const lessonsRepo = {
     return this.update(id, { status });
   },
 
-  /** Deletes the lesson and its links to items. Items themselves are kept (spec §8). */
+  /** Deletes the lesson, its links to items and its notes. Items themselves are kept (spec §8). */
   async delete(id: string): Promise<void> {
-    await db.transaction('rw', db.lessons, db.lessonItems, async () => {
+    await db.transaction('rw', [db.lessons, db.lessonItems, db.lessonNotes, db.notePhotos], async () => {
       await db.lessonItems.where('lessonId').equals(id).delete();
+      const noteIds = (await db.lessonNotes.where('lessonId').equals(id).primaryKeys()) as string[];
+      await db.notePhotos.where('noteId').anyOf(noteIds).delete();
+      await db.lessonNotes.bulkDelete(noteIds);
       await db.lessons.delete(id);
     });
   },

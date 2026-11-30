@@ -12,6 +12,7 @@ import {
   audioRepo,
   type Backup,
 } from '../../src/data';
+import { BACKUP_SCHEMA_VERSION } from '../../src/data/backup';
 import { loadBulkData, loadSampleData } from '../../src/data/devSeed';
 
 const lesson = (n = 8, title = 'Au marché') => lessonsRepo.create({ number: n, title, date: '2026-11-24' });
@@ -433,7 +434,7 @@ describe('backup v2 — audio recordings and shared carnet', () => {
     const { w } = await withAudio();
     const before = (await audioRepo.forItem(w.id))!;
     const file = clone(await backupRepo.exportAll());
-    expect(file.schemaVersion).toBe(3);
+    expect(file.schemaVersion).toBe(BACKUP_SCHEMA_VERSION);
     expect(file.kind).toBe('backup');
     expect(typeof file.data.audioClips[0].data).toBe('string');
 

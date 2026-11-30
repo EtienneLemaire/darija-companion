@@ -7,6 +7,7 @@ import {
   categoriesRepo,
   itemsRepo,
   lessonsRepo,
+  notesRepo,
   settingsRepo,
   toAskRepo,
   type LibraryFilters,
@@ -31,6 +32,21 @@ export const useLesson = (id: string | undefined) =>
 
 export const useLessonItems = (id: string | undefined) =>
   useLiveQuery(() => (id ? lessonsRepo.itemsOf(id) : []), [id]);
+
+export const useLessonNotes = (id: string | undefined) =>
+  useLiveQuery(() => (id ? notesRepo.forLesson(id) : []), [id]);
+
+export const useNotePhoto = (noteId: string | undefined) =>
+  useLiveQuery(async () => (noteId ? ((await notesRepo.photo(noteId)) ?? null) : null), [noteId]);
+
+/** Notebook items for Darija written in notes, keyed by the text as written (live: adding one updates the notes). */
+export const useNoteTermMatches = (terms: string[]) => {
+  // Terms never contain a line break (noteText.ts), so it is a safe separator.
+  const key = [...new Set(terms)].sort().join('\n');
+  return useLiveQuery(() => notesRepo.matchTerms(key ? key.split('\n') : []), [key]);
+};
+
+export const useMemoEntries = () => useLiveQuery(() => notesRepo.memo(), []);
 
 /** Every lesson date (lesson weekday inference). */
 export const useLessonDates = () => useLiveQuery(() => lessonsRepo.dates(), []);

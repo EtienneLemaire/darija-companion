@@ -47,14 +47,24 @@ function isStored(x: unknown): x is StoredFsrs {
   );
 }
 
+/**
+ * One 10-minute step, to learn and to relearn (REVIEW_V3_PLAN.md §3). A 1-minute step only tested
+ * short-term memory and brought the same card back within the session; "Su" on a new card now
+ * graduates it (~2 days), the next day's review is what makes it stick.
+ */
+const LEARNING_STEPS = ['10m'] as const;
+const RELEARNING_STEPS = ['10m'] as const;
+
 function toFsrs(card: SchedulableCard, now: number): FsrsCard {
   const s = card.schedulerState;
   if (card.state !== 'new' && isStored(s)) {
+    const steps = s.state === State.Relearning ? RELEARNING_STEPS : LEARNING_STEPS;
     return {
       stability: s.stability,
       difficulty: s.difficulty,
       scheduled_days: s.scheduled_days,
-      learning_steps: s.learning_steps,
+      // A card stored mid-way through older, longer steps (1 min / 10 min) resumes at the last step.
+      learning_steps: Math.min(s.learning_steps, steps.length - 1),
       reps: s.reps,
       lapses: s.lapses,
       state: s.state as State,
@@ -92,8 +102,8 @@ export function createFsrsScheduler(
     // memory state: same card + now → same interval (a preview only matches a rating at the same `now`).
     enable_fuzz: true,
     enable_short_term: true,
-    learning_steps: ['1m', '10m'],
-    relearning_steps: ['10m'],
+    learning_steps: [...LEARNING_STEPS],
+    relearning_steps: [...RELEARNING_STEPS],
   });
 
   return {

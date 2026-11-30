@@ -63,9 +63,14 @@ review just before forgetting makes the memory last much longer.
 - The scheduler (`src/scheduler`, ts-fsrs behind the `Scheduler` interface) is the single source of when a
   card is due. A new feature that wants to "repeat" something creates or rates cards; it doesn't run its own
   timer or calendar.
-- Current learning steps are 1 min / 10 min, then FSRS takes over. The "within the hour" review relies on the
-  learner doing a session right after capturing the lesson, so features around lesson capture should invite a
-  first review immediately ("Réviser les mots de cette leçon").
+- One 10-minute learning step, then FSRS takes over ("Su" on a new card → ~2 days). The "within the hour"
+  review relies on the learner doing a session right after capturing the lesson, so features around lesson
+  capture should invite a first review immediately ("Réviser les mots de cette leçon").
+- **One direction of a word at a time** ([REVIEW_V3_PLAN.md](../../../REVIEW_V3_PLAN.md)): a new word starts
+  with DJ→FR, its FR→DJ card comes once DJ→FR is learnt; one card per item per day. New cards: words being
+  learnt first, then the newest (latest lesson). An "Oublié" card comes back at most twice in a session.
+- The learner chooses what's worth learning: "Ne plus réviser ce mot" (fiche drawer in review) archives an
+  item. Don't add features that push items the learner set aside back into review.
 - Practice that isn't a real review (situations, extra drills) only logs, it doesn't reschedule — keep it
   that way so extra practice doesn't distort the schedule.
 - Limit new material: `dailyNewLimit` (default 5) protects the learner from a pile of due cards. Due reviews

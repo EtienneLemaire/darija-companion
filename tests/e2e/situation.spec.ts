@@ -61,9 +61,10 @@ test('sentence builder: intention, assemble from known words, compare with saved
   await page.getByLabel('Chercher un mot ou un verbe').fill('atay');
   await page.getByRole('button', { name: '+ atay · le thé' }).click();
   await expect(page.getByText('Je veux le thé')).toBeVisible();
-  await page.getByRole('button', { name: /Ajouter bgha/ }).click();
+  // Typed, then completed with a known word.
+  await page.getByLabel('Ma phrase').fill('bghit');
   await page.getByRole('button', { name: /Ajouter atay/ }).click();
-  await expect(page.getByLabel('Ma phrase')).toHaveValue('bgha atay');
+  await expect(page.getByLabel('Ma phrase')).toHaveValue('bghit atay');
   await page.getByRole('button', { name: 'Voir les exemples enregistrés' }).click();
   await expect(page.getByText("Ta phrase n'est pas corrigée automatiquement")).toBeVisible();
   await expect(page.getByText('Bghit wa7d atay, 3afak.')).toBeVisible();

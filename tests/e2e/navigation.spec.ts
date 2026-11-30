@@ -77,6 +77,61 @@ test('a library filter picked in a sheet: Back leaves the library', async ({ pag
   await expect(page).toHaveURL(/\/pratiquer$/);
 });
 
+test('lesson tabs replace the URL: Back leaves the lesson', async ({ page }) => {
+  await loadSample(page);
+  await page.goto('/lecons');
+  await page.getByRole('link', { name: /Au marché/ }).click();
+  await page.getByRole('radio', { name: /Éléments/ }).click();
+  await page.getByRole('radio', { name: 'Cours' }).click();
+  await expect(page).toHaveURL(/onglet=cours/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/lecons$/);
+});
+
+test('a note editor closes with Back, and the lesson stays', async ({ page }) => {
+  await loadSample(page);
+  await openFirstLesson(page);
+  await page.getByRole('radio', { name: 'Cours' }).click();
+  await page.getByRole('button', { name: '+ Note' }).click();
+  await expect(page.getByRole('dialog', { name: 'Nouvelle note' })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page).toHaveURL(/\/lecons\/[^/]+\?onglet=cours$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/lecons$/);
+});
+
+test('Mémo: a note opened from it, then Back, returns to the Mémo, then the library', async ({ page }) => {
+  await loadSample(page);
+  await nav(page, 'Bibliothèque');
+  await page.getByRole('link', { name: 'Mémo' }).click();
+  await page.getByRole('link', { name: /ghali, pas ghla/ }).click();
+  await expect(page).toHaveURL(/\/lecons\/[^/]+\?note=/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/bibliotheque\/memo$/);
+  await page.getByRole('main').getByRole('link', { name: 'Bibliothèque' }).click();
+  await expect(page).toHaveURL(/\/bibliotheque$/);
+  await page.goBack();
+  await expect(page).not.toHaveURL(/\/bibliotheque/);
+});
+
+test('a word sheet from a note: "Voir la fiche", then Back returns to the lesson', async ({ page }) => {
+  await loadSample(page);
+  await page.goto('/lecons');
+  await page.getByRole('link', { name: /Au marché/ }).click();
+  await page
+    .getByRole('article', { name: 'ghali, pas ghla' })
+    .getByRole('button', { name: 'ghali', exact: true })
+    .click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Voir la fiche' }).click();
+  await expect(page).toHaveURL(/\/element\/[^/]+$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/lecons\/[^/?]+$/);
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/lecons$/);
+});
+
 test('lesson form: Annuler and Enregistrer return to the lesson; Back then leaves it', async ({ page }) => {
   await loadSample(page);
   await openFirstLesson(page);
@@ -210,6 +265,36 @@ test('quitting a review returns to where it was opened; Back goes on from there'
   await expect(page).toHaveURL(/\/$/);
   await page.goBack();
   await expect(page).toHaveURL(/\/pratiquer$/);
+});
+
+test('review › fiche › "Ne plus réviser ce mot": next card, Annuler restores it; Back leaves the review', async ({
+  page,
+}) => {
+  await loadSample(page);
+  await nav(page, 'Pratiquer');
+  await nav(page, 'Accueil');
+  await page.getByRole('button', { name: 'Commencer la révision' }).click();
+  await expect(page.getByText('1 / 5')).toBeVisible();
+  await page.getByRole('button', { name: 'Afficher la réponse' }).click();
+  await page.getByRole('button', { name: 'Voir la fiche' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Ne plus réviser ce mot' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  const toast = page.getByRole('status').getByText(/^Retiré de la révision : /);
+  await expect(toast).toBeVisible();
+  const word = (await toast.textContent())!.replace(/^Retiré de la révision : /, '').replace(/Annuler$/, '');
+  // Next card, not rated: the session goes on with the others.
+  await expect(page.getByText('2 / 5')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Afficher la réponse' })).toBeVisible();
+
+  await page.getByRole('status').getByRole('button', { name: 'Annuler' }).click();
+  await expect(page.getByRole('status').getByText('Remis en révision')).toBeVisible();
+
+  // The sheet's history entry is gone: Back leaves the review for the screen it was opened from.
+  await page.goBack();
+  await expect(page).toHaveURL(/\/$/);
+  await page.goto('/bibliotheque');
+  await page.getByLabel('Rechercher').fill(word);
+  await expect(page.getByRole('link', { name: new RegExp(word) }).first()).toBeVisible();
 });
 
 test('"Ajouter 5 nouvelles cartes" after an extra session starts new cards', async ({ page }) => {
