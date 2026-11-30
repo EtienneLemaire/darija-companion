@@ -35,3 +35,13 @@ test('alphabet grid, form switch and letter sheet with notebook words', async ({
   await page.goto('/pratiquer/alphabet?lettre=hamza');
   await expect(page.getByRole('dialog', { name: 'hamza' }).getByText('Ses supports')).toBeVisible();
 });
+
+test('a letter with a recording plays its name; one without has no button', async ({ page }) => {
+  await page.goto('/pratiquer/alphabet?lettre=ba');
+  const listen = page.getByRole('button', { name: 'Écouter le nom' });
+  await expect(listen).toBeVisible();
+  const clip = await page.evaluate(async () => (await fetch('/src/assets/letters/ba.webm')).status);
+  expect(clip).toBe(200);
+  await page.goto('/pratiquer/alphabet?lettre=hamza');
+  await expect(page.getByRole('button', { name: 'Écouter le nom' })).toHaveCount(0);
+});

@@ -36,6 +36,25 @@ button.row:hover {
   background: var(--row-selected);
 }
 
+/* Row + a control beside it (ItemRow `action`) */
+.withAction {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.withAction:last-child {
+  border-bottom: 0;
+}
+.withAction > .row {
+  flex: 1;
+  min-width: 0;
+  border-bottom: 0;
+}
+.action {
+  flex: none;
+  padding-right: 12px;
+}
+
 .main {
   flex: 1;
   display: flex;

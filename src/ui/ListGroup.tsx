@@ -62,6 +62,11 @@ export interface ItemRowProps {
   onClick?: () => void;
   selected?: boolean;
   trailing?: ReactNode;
+  /**
+   * A control beside the row (e.g. an "À demander" mini button). Rendered outside the clickable
+   * area, since a button can't sit inside the row's own link or button.
+   */
+  action?: ReactNode;
 }
 
 /** One line of a list group: dj / fr · source / arabic or "+ arabe" / type tag / status dot. */
@@ -78,6 +83,7 @@ export function ItemRow({
   onClick,
   selected,
   trailing,
+  action,
 }: ItemRowProps) {
   const content = (
     <>
@@ -104,17 +110,22 @@ export function ItemRow({
     </>
   );
   const className = cx(s.row, selected && s.selected);
-  if (to)
-    return (
-      <Link to={to} className={className}>
-        {content}
-      </Link>
-    );
-  if (onClick)
-    return (
-      <button type="button" className={className} onClick={onClick}>
-        {content}
-      </button>
-    );
-  return <div className={className}>{content}</div>;
+  const row = to ? (
+    <Link to={to} className={className}>
+      {content}
+    </Link>
+  ) : onClick ? (
+    <button type="button" className={className} onClick={onClick}>
+      {content}
+    </button>
+  ) : (
+    <div className={className}>{content}</div>
+  );
+  if (!action) return row;
+  return (
+    <div className={s.withAction}>
+      {row}
+      <div className={s.action}>{action}</div>
+    </div>
+  );
 }

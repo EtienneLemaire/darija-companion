@@ -17,7 +17,9 @@ rhythm and display, managing themes and situations, installing the web app, and 
   without recordings, size shown), restores or merges a backup with a preview of what's inside.
 - **Share the notebook** with another learner (items, recordings, optionally lessons; never progress,
   questions or settings). An imported notebook arrives as **new cards**, paced by the daily new-card limit.
-- **Review rhythm**: new cards per day (0–100), cards per session (1–200), show Arabic by default, autoplay
+- **Review rhythm**: new cards per day (0–100), cards per session (1–200), **Jour de ta leçon** ("Automatique
+  (jeudi)" = inferred from the lessons, or a weekday: drives "Avant ta leçon de …" in Pratiquer and how long
+  "Mettre en pause" lasts in the review), show Arabic by default, autoplay
   audio, cloze cards ("phrase à compléter") — turning it on creates the cloze cards and says how many.
 - **Arabic suggestions** on/off, with an explanation of how they work and that nothing is saved without a tap.
 - **Themes and situations**: list with item counts, rename, delete, add (theme or situation).

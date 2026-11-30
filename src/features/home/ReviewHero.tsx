@@ -1,13 +1,11 @@
 import { useNavigate } from 'react-router-dom';
 import { useCardCounts } from '../../hooks/data';
+import { estimateMinutes } from '../../domain/queue';
 import { Button, HeroCard } from '../../ui';
-
-const SECONDS_PER_CARD = 30;
 
 function describe(counts: { due: number; newToday: number }) {
   const total = counts.due + counts.newToday;
-  const minutes = Math.max(1, Math.round((total * SECONDS_PER_CARD) / 60));
-  return { total, minutes };
+  return { total, minutes: estimateMinutes(total) };
 }
 
 /** "Révision du jour": due cards + today's new ones, with a time estimate (~30 s per card). */

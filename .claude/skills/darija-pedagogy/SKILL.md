@@ -98,8 +98,11 @@ Guidelines for any new exercise:
   pretend to judge pronunciation.
 - **Feedback is short, kind and in French.** Show the right form, what differed, and bring the item back
   later rather than lecturing.
-- **Self-rating stays with the learner** (Encore / Difficile / Bien / Facile). Automatic checks can inform,
-  not decide.
+- **Self-rating stays with the learner** (the app shows Oublié / Hésité / Su). Automatic checks can inform,
+  not decide: a typed answer compared with the answer may only *suggest* a rating (a ring around a button), a
+  hint *caps* it at Hésité (Su greyed out), and nothing is ever rated for the learner.
+- **A card that keeps being forgotten needs another approach, not more repetition**: after 4 lapses the review
+  offers to ask the teacher (*À demander*), add a trick, edit the fiche or pause the card until the lesson.
 - **Every exercise has an exit to *À demander*** when the learner meets a doubt ("je ne sais pas comment on
   dit…"), so the doubt reaches the teacher.
 

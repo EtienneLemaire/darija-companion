@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Layer | L2 under "Pratiquer"; letter fiche = local overlay (bottom sheet on phone, side panel ≥ 900 px), open letter in the URL `?lettre=ayn` |
-| Code | [AlphabetPage.tsx](../../src/features/alphabet/AlphabetPage.tsx), [LetterSheet.tsx](../../src/features/alphabet/LetterSheet.tsx), [letters.ts](../../src/domain/arabic/letters.ts) |
+| Code | [AlphabetPage.tsx](../../src/features/alphabet/AlphabetPage.tsx), [LetterSheet.tsx](../../src/features/alphabet/LetterSheet.tsx), [letters.ts](../../src/domain/arabic/letters.ts), [letterAudio.ts](../../src/features/alphabet/letterAudio.ts) (names recorded in `src/assets/letters/<id>.webm`) |
 | Moment | Consolidate (script, optional) |
 
 ## Goal
@@ -17,6 +17,8 @@ and the learner's own words that contain it.
   ق") and the signs (not counted among the 28).
 - Switches the form shown on the whole grid: Isolée / Début / Milieu / Fin, with visual cues: grey = the form
   doesn't change here, frame = only the dots distinguish it.
+- Hears a letter's name when tapping its tile, and again with **"Écouter le nom"** in the fiche. Letters
+  without a recording (tā marbūṭa, alif maqṣūra, hamza) have no button and stay silent.
 - Opens a letter: its name, Latin equivalent, forms, joining rule ("Ne s'attache jamais à la lettre
   suivante"), family (same shape, different dots), hamza seats, and **"Dans ton carnet"**: up to 6 of their
   words with the letter highlighted, filterable by form.
@@ -33,6 +35,9 @@ reinforces the course rather than generic vocabulary.
   Tap a tile → bottom sheet.
 - Desktop: grid + permanent side panel (ʿayn open by default); two sections (base / "Darija et signes").
 - The open letter is in the URL so other screens can link to a letter.
+- Letter names are bundled clips (one per letter id, recorded with the dev *Studio alphabet*), precached
+  by the service worker so they play offline. Opening a fiche from the URL doesn't play anything: only a tap
+  on a tile does.
 - No exercise and no scheduling here: reference + discovery.
 
 ## Links

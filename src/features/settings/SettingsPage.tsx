@@ -18,7 +18,14 @@ import {
   type ValidationReport,
 } from '../../data';
 import type { Settings } from '../../domain/types';
-import { useAudioTotalBytes, useCategories, useLastBackupAt, useSettings } from '../../hooks/data';
+import { inferLessonWeekday, WEEKDAY_NAMES } from '../../domain/lessonDay';
+import {
+  useAudioTotalBytes,
+  useCategories,
+  useLastBackupAt,
+  useLessonDates,
+  useSettings,
+} from '../../hooks/data';
 import { formatBytes } from '../../domain/audio/format';
 import { fileExportMode, readFileAsText, shareTextFile } from '../../platform/files';
 import { storagePersisted } from '../../platform/pwa';
@@ -33,6 +40,7 @@ import {
   Page,
   PageTitle,
   Section,
+  SelectField,
   TextField,
   useToast,
 } from '../../ui';
@@ -411,6 +419,10 @@ function ReviewSettings({ settings }: { settings: Settings }) {
   const toast = useToast();
   const [newLimit, setNewLimit] = useState(String(settings.dailyNewLimit));
   const [size, setSize] = useState(String(settings.sessionSize));
+  const lessonDates = useLessonDates();
+  const inferred = lessonDates ? inferLessonWeekday(lessonDates) : null;
+  // Monday first, as on a French calendar.
+  const weekdays = [1, 2, 3, 4, 5, 6, 0];
 
   const saveNumber = async (key: 'dailyNewLimit' | 'sessionSize', raw: string, min: number, max: number) => {
     const n = Math.round(Number(raw));
@@ -442,6 +454,19 @@ function ReviewSettings({ settings }: { settings: Settings }) {
             onBlur={() => void saveNumber('sessionSize', size, 1, 200)}
           />
         </div>
+        <SelectField
+          label="Jour de ta leçon"
+          hint="Pour « Avant ta leçon » dans Pratiquer, et pour mettre une carte en pause."
+          value={settings.lessonWeekday === null ? 'auto' : String(settings.lessonWeekday)}
+          onChange={(v) => void settingsRepo.set({ lessonWeekday: v === 'auto' ? null : Number(v) })}
+          options={[
+            {
+              value: 'auto',
+              label: inferred === null ? 'Automatique' : `Automatique (${WEEKDAY_NAMES[inferred]})`,
+            },
+            ...weekdays.map((d) => ({ value: String(d), label: WEEKDAY_NAMES[d] })),
+          ]}
+        />
         <Checkbox
           label="Afficher l'arabe par défaut en révision"
           checked={settings.showArabicByDefault}
@@ -584,6 +609,9 @@ function DevTools() {
         </LinkButton>
         <LinkButton to="/dev/prononciation" variant="secondary" size="sm" block>
           Labo prononciation (calibrage)
+        </LinkButton>
+        <LinkButton to="/dev/alphabet" variant="secondary" size="sm" block>
+          Studio alphabet (enregistrer les lettres)
         </LinkButton>
         <Button
           variant="secondary"

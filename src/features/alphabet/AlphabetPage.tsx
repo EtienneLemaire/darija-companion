@@ -12,6 +12,7 @@ import { useMediaQuery } from '../../hooks/data';
 import { cx, Page, PageHeader, PageTitle, Segmented } from '../../ui';
 import s from './Alphabet.module.css';
 import { LetterDetail, LetterSheet } from './LetterSheet';
+import { playLetter } from './letterAudio';
 
 // Read right to left: "Isolée" sits on the right, like the grid.
 const FORM_OPTIONS: { value: FormKey; label: string }[] = [
@@ -80,7 +81,7 @@ function Hint({ form, desktop }: { form: FormKey; desktop: boolean }) {
     return (
       <div className={s.hint}>
         <span>Lis de droite à gauche : alif est en haut à droite.</span>
-        <span>{desktop ? 'Clique' : 'Touche'} une lettre pour voir ses formes et tes mots.</span>
+        <span>{desktop ? 'Clique' : 'Touche'} une lettre pour l’entendre et voir ses formes.</span>
       </div>
     );
   if (form === 'final')
@@ -163,7 +164,10 @@ export function AlphabetPage() {
                 letter={l}
                 form={form}
                 selected={desktop ? l.id === open?.id : undefined}
-                onOpen={() => pick(l.id)}
+                onOpen={() => {
+                  pick(l.id);
+                  void playLetter(l.id);
+                }}
               />
             ))}
           </div>

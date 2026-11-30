@@ -12,7 +12,8 @@ import {
   type LibraryFilters,
   type SearchFilters,
 } from '../data';
-import { startOfWeek } from '../domain/dates';
+import { startOfWeek, todayIso } from '../domain/dates';
+import { daysBetween, effectiveLessonWeekday, nextLessonDate } from '../domain/lessonDay';
 import type { DarijaNumber } from '../domain/numbers';
 
 // Live (auto-refreshing) wrappers around the repositories. `undefined` = still loading.
@@ -29,6 +30,9 @@ export const useLesson = (id: string | undefined) =>
 
 export const useLessonItems = (id: string | undefined) =>
   useLiveQuery(() => (id ? lessonsRepo.itemsOf(id) : []), [id]);
+
+/** Every lesson date (lesson weekday inference). */
+export const useLessonDates = () => useLiveQuery(() => lessonsRepo.dates(), []);
 
 export const useNextLessonNumber = () => useLiveQuery(() => lessonsRepo.nextNumber(), []);
 
@@ -108,6 +112,56 @@ export const useAudioTotalBytes = () => useLiveQuery(() => audioRepo.totalBytes(
 export const useSettings = () => useLiveQuery(() => settingsRepo.get(), []);
 
 export const useOpenQuestions = () => useLiveQuery(() => toAskRepo.open(), []);
+
+/** Items that already have an open question ("Noté" on the review summary). */
+export const useOpenQuestionItemIds = () => useLiveQuery(() => toAskRepo.openItemIds(), []);
+
+/** Cards missed this week ("Revoir mes erreurs"). */
+export const useMistakeCount = () => useLiveQuery(() => cardsRepo.countMistakes(), []);
+
+/** Tomorrow's load (Fin de séance › Demain). */
+export const useForecast = () => useLiveQuery(() => cardsRepo.forecast(), []);
+
+export interface NextLesson {
+  /** 0 = dimanche … 6 = samedi; null when unknown (no setting, no clear pattern). */
+  weekday: number | null;
+  /** Midnight of the next lesson day, when the weekday is known. */
+  date?: Date;
+  daysLeft?: number;
+}
+
+/** Next lesson from the setting or the lesson dates (REVIEW_V2_PLAN.md §6.1). */
+export const useNextLesson = () =>
+  useLiveQuery(async (): Promise<NextLesson> => {
+    const [settings, dates] = await Promise.all([settingsRepo.get(), lessonsRepo.dates()]);
+    const weekday = effectiveLessonWeekday(settings, dates);
+    if (weekday === null) return { weekday };
+    const today = new Date();
+    const date = nextLessonDate(weekday, today, dates);
+    return { weekday, date, daysLeft: daysBetween(today, date) };
+  }, []);
+
+export interface RecentDay {
+  date: Date;
+  done: boolean;
+  lesson: boolean;
+  today: boolean;
+}
+
+/** The last 7 days, today last: reviewed or not, lesson or not (Fin de séance). No streak. */
+export const useRecentDays = () =>
+  useLiveQuery(async (): Promise<RecentDay[]> => {
+    const now = new Date();
+    const from = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
+    const [done, lessonDates] = await Promise.all([
+      cardsRepo.reviewDays(from, 7),
+      lessonsRepo.datesBetween(todayIso(from), todayIso(now)),
+    ]);
+    return done.map((d, i) => {
+      const date = new Date(from.getFullYear(), from.getMonth(), from.getDate() + i);
+      return { date, done: d, lesson: lessonDates.includes(todayIso(date)), today: i === 6 };
+    });
+  }, []);
 export const useAllQuestions = () => useLiveQuery(() => toAskRepo.all(), []);
 
 export const useBackupReminder = () => useLiveQuery(() => backupRepo.needsReminder(), []);

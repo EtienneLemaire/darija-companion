@@ -1,7 +1,8 @@
 import { todayIso } from '../../domain/dates';
 import type { Rating } from '../../domain/types';
 
-export type SessionMode = 'daily' | 'extra' | 'practice';
+/** `mistakes`: "Revoir mes erreurs" before the lesson; ratings are logged, never rescheduled. */
+export type SessionMode = 'daily' | 'extra' | 'practice' | 'mistakes';
 
 /**
  * A review session in progress. Ratings are written to the database as they happen; this only
@@ -62,6 +63,15 @@ export function applyRating(s: StoredSession, cardId: string, rating: Rating): S
   const ratings = { ...s.ratings, [cardId]: [...(s.ratings[cardId] ?? []), rating] };
   const index = s.index + 1;
   return { ...s, queue, ratings, index, finishedAt: index >= queue.length ? Date.now() : undefined };
+}
+
+/**
+ * Remove the copies of a card still ahead in the queue ("Mettre en pause": the "Oublié" rating put
+ * it back at the end). Cards already shown stay, so the index doesn't move.
+ */
+export function dropFromQueue(s: StoredSession, cardId: string): StoredSession {
+  const queue = [...s.queue.slice(0, s.index), ...s.queue.slice(s.index).filter((id) => id !== cardId)];
+  return { ...s, queue, finishedAt: s.index >= queue.length ? (s.finishedAt ?? Date.now()) : undefined };
 }
 
 export interface SessionSummary {

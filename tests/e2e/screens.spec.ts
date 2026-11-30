@@ -82,6 +82,50 @@ test('screenshots of the designed screens with sample data', async ({ page }) =>
 
   await page.goto('/pratiquer');
   await shot('15-pratiquer');
+
+  // Review v2 (REVIEW_V2_PLAN.md): question with the field, compared answer, hint.
+  await page.goto('/revision?nouvelles=5');
+  const typed = page.getByLabel('Ta réponse en darija');
+  for (let i = 0; i < 6 && !(await typed.isVisible()); i++) {
+    await page.getByRole('button', { name: 'Afficher la réponse' }).click();
+    await page.getByRole('button', { name: 'Su', exact: true }).click();
+    await page.waitForTimeout(200);
+  }
+  if (await typed.isVisible()) {
+    await shot('11b-revision-champ');
+    await typed.fill('flus');
+    await page.getByRole('button', { name: 'Afficher la réponse' }).click();
+    await expect(page.getByTestId('answer-tiles')).toBeVisible();
+    await shot('12c-revision-comparee');
+    await page.getByRole('button', { name: /^Oublié/ }).click();
+    await page.getByRole('button', { name: 'Indice', exact: true }).click();
+    await shot('11c-revision-indice');
+    await page.getByRole('button', { name: 'Afficher la réponse' }).click();
+    await shot('12d-revision-indice-reponse');
+  }
+  await page.getByRole('button', { name: 'Quitter la révision' }).click();
+
+  // A card that resists: the seeded `daba` card comes due in a month.
+  await page.clock.setFixedTime(new Date(Date.now() + 31 * 86_400_000));
+  await page.goto('/revision');
+  const leech = page.getByRole('heading', { name: 'Cette carte résiste' });
+  for (let i = 0; i < 20 && !(await leech.isVisible()); i++) {
+    await expect(page.getByRole('button', { name: 'Afficher la réponse' })).toBeVisible();
+    if (await page.getByText('maintenant', { exact: true }).isVisible()) {
+      await page.getByRole('button', { name: 'Je ne sais pas' }).click();
+      await page.getByRole('button', { name: 'Continuer', exact: true }).click();
+    } else {
+      await page.getByRole('button', { name: 'Afficher la réponse' }).click();
+      await page.getByRole('button', { name: 'Su', exact: true }).click();
+    }
+    await page.waitForTimeout(200);
+  }
+  await expect(leech).toBeVisible();
+  await shot('12e-carte-qui-resiste');
+  await page.getByRole('button', { name: 'Continuer sans rien changer' }).click();
+  await page.goto('/pratiquer');
+  await expect(page.getByText(/oubliée ou hésitée/)).toBeVisible();
+  await shot('15b-pratiquer-avant-la-lecon');
   await page.goto('/pratiquer/constructeur');
   // exact: the step-3 chip « Ajouter atay (le thé) » also contains « le thé ».
   await page.getByRole('button', { name: 'le thé', exact: true }).click();

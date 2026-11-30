@@ -27,6 +27,7 @@ export type Link = z.infer<typeof s.linkSchema>;
 export type Card = z.infer<typeof s.cardSchema>;
 export type ReviewLog = z.infer<typeof s.reviewLogSchema>;
 export type ToAsk = z.infer<typeof s.toAskSchema>;
+export type ToAskReason = NonNullable<ToAsk['reason']>;
 export type Settings = z.infer<typeof s.settingsSchema>;
 export type Meta = z.infer<typeof s.metaSchema>;
 export type AudioClip = z.infer<typeof s.audioClipSchema>;
@@ -91,6 +92,7 @@ export const DEFAULT_SETTINGS: Settings = {
   enableCloze: false,
   suggestArabic: true,
   autoPlayAudio: true,
+  lessonWeekday: null,
 };
 
 export const DIRECTION_LABEL: Record<Direction, string> = {

@@ -35,6 +35,8 @@ number to check.
 | Fiche (dictionary item) | « On dit « … » (…) pour « … » ? » |
 | Nombres (number fiche) | « Nombre 5 : khamsa » |
 | Écoute et répète | the item + what differed |
+| Révision › Cette carte résiste › Demander au prof | « daba (دابا) — maintenant : je n'arrive pas à la retenir, une astuce ? » (`itemId`, reason `leech`) |
+| Révision › Fin de séance › À retravailler › À demander | « flous (فلوس) — argent : à revoir avec toi » (`itemId`, reason `rework`) |
 
 ## Content and UX choices
 
@@ -48,7 +50,7 @@ number to check.
 
 ## Links
 
-- **Arrives from:** [Pratiquer](practice.md) row, [Leçon](lesson.md) "Tout voir".
+- **Arrives from:** [Pratiquer](practice.md) row (section "Avant ta leçon"), [Leçon](lesson.md) "Tout voir".
 - **Leads to:** back to Pratiquer only (back link is fixed, even when opened from a lesson).
 - **Written to from:** the screens in the table above.
 

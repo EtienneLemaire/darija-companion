@@ -257,6 +257,35 @@ describe('backup', () => {
     expect((await itemsRepo.get('from-backup'))!.french).toBe('depuis la sauvegarde');
   });
 
+  it('review v2 fields (hinted, toAsk itemId / reason) round-trip; files without them still import', async () => {
+    const { w } = await fixture();
+    const [c] = await cardsRepo.of(w.id);
+    await cardsRepo.rate(c.id, 'hard', { hinted: true });
+    await toAskRepo.add('l-flous — argent : à revoir avec toi', undefined, { itemId: w.id, reason: 'rework' });
+    const backup = clone(await backupRepo.exportAll());
+    db.close();
+    await db.delete();
+    await db.open();
+    const report = validateBackup(backup);
+    expect(report.ok).toBe(true);
+    await backupRepo.importReplace(report.backup!);
+    expect((await db.reviewLog.toArray()).some((l) => l.hinted)).toBe(true);
+    expect([...(await toAskRepo.openItemIds())]).toEqual([w.id]);
+    expect((await toAskRepo.openForItem(w.id))!.reason).toBe('rework');
+
+    // An older file: none of these fields.
+    for (const l of backup.data.reviewLog) delete l.hinted;
+    for (const t of backup.data.toAsk) {
+      delete t.itemId;
+      delete t.reason;
+    }
+    expect(validateBackup(backup).ok).toBe(true);
+    // A bad reason is refused.
+    const bad = clone(backup);
+    (bad.data.toAsk[0] as unknown as { reason: string }).reason = 'autre';
+    expect(validateBackup(bad).ok).toBe(false);
+  });
+
   it('merge maps categories with the same name onto the existing ones', async () => {
     await fixture();
     const backup = clone(await backupRepo.exportAll());

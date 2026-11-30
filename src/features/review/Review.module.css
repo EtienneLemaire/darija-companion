@@ -82,6 +82,161 @@
   display: flex;
   gap: 8px;
 }
+.half {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.preReveal {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Hint pill (REVIEW_V2_PLAN.md section 3) */
+.hintPill {
+  align-self: center;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--accent-bg);
+  border: 1px solid var(--accent-border);
+  color: var(--accent-text);
+  font-family: var(--font-ui);
+  letter-spacing: 0;
+}
+.hintLabel {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.hintText {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--accent-text-strong);
+}
+.hintCaption {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* Cette carte resiste */
+.leech {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.leechCard {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  padding: 14px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.leechPrompt,
+.leechAnswer {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.leechAnswer {
+  align-items: flex-end;
+  text-align: right;
+}
+.leechLabel {
+  font-size: 12px;
+  color: var(--muted);
+}
+.leechPromptText {
+  font-weight: 600;
+  font-size: 16px;
+}
+.leechDarija {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 20px;
+  color: var(--primary);
+}
+.leechAr {
+  font-size: 20px;
+}
+.leechPanel {
+  background: var(--accent-bg);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--r-xl);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.leechTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--accent-text-strong);
+}
+.leechText {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--accent-text);
+}
+.leechOptions {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+}
+.leechOption {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  background: none;
+  text-align: left;
+  font: inherit;
+  color: var(--text);
+  cursor: pointer;
+}
+.leechOption:last-child {
+  border-bottom: 0;
+}
+.leechOption:hover {
+  background: var(--row-selected);
+}
+.leechOption svg {
+  color: var(--muted);
+  flex: none;
+}
+.leechOptionMain {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.leechOptionTitle {
+  font-weight: 600;
+  font-size: 15px;
+}
+.leechOptionSub {
+  font-size: 13px;
+  color: var(--muted);
+}
+.leechFoot {
+  margin-top: auto;
+}
 .grow {
   flex: 1;
 }
@@ -137,4 +292,43 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+/* Fin de seance: Demain + last 7 days */
+.ahead {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.aheadRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.aheadLabel {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.aheadValue {
+  font-weight: 600;
+  font-size: 15px;
+  text-align: right;
+}
+.aheadDays {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.aheadNote {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
 }

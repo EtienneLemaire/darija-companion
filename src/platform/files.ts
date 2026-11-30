@@ -1,3 +1,4 @@
+import { bytesToBase64 } from '../domain/base64';
 import { isMobile, runtime } from './runtime';
 
 /** How `shareTextFile` will hand the file over here (Réglages help text). */
@@ -64,7 +65,59 @@ export async function shareTextFile(
   return true;
 }
 
-function download(fileName: string, content: string, mime: string) {
+/**
+ * Hand several binary files over at once, like `shareTextFile` (dev alphabet studio). Falls back
+ * to one download per file where the share sheet can't take them.
+ */
+export async function shareBinaryFiles(
+  files: readonly { name: string; data: ArrayBuffer; mime: string }[],
+): Promise<boolean> {
+  if (runtime() === 'apk') {
+    const [{ Filesystem, Directory }, { Share }] = await Promise.all([
+      import('@capacitor/filesystem'),
+      import('@capacitor/share'),
+    ]);
+    const uris = await Promise.all(
+      files.map(async (f) => {
+        const { uri } = await Filesystem.writeFile({
+          path: f.name,
+          data: bytesToBase64(f.data),
+          directory: Directory.Cache,
+        });
+        return uri;
+      }),
+    );
+    try {
+      await Share.share({ title: 'Fichiers audio', dialogTitle: 'Envoyer les fichiers', files: uris });
+      return true;
+    } catch (e) {
+      if (e instanceof Error && /cancel/i.test(e.message)) return false;
+      throw e;
+    }
+  }
+  const asFiles = files.map((f) => new File([f.data], f.name, { type: f.mime }));
+  let shareable = false;
+  try {
+    shareable = isMobile() && typeof navigator.canShare === 'function' && navigator.canShare({ files: asFiles });
+  } catch {
+    /* not shareable */
+  }
+  if (shareable) {
+    try {
+      await navigator.share({ files: asFiles });
+      return true;
+    } catch (e) {
+      if (e instanceof DOMException && e.name === 'AbortError') return false;
+    }
+  }
+  for (const f of files) {
+    download(f.name, f.data, f.mime);
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  return true;
+}
+
+function download(fileName: string, content: string | ArrayBuffer, mime: string) {
   const url = URL.createObjectURL(new Blob([content], { type: mime }));
   const a = document.createElement('a');
   a.href = url;

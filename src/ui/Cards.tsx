@@ -123,7 +123,7 @@ export function StatTile({
   tone?: 'primary' | 'accent' | 'danger';
 }) {
   return (
-    <div className={s.stat}>
+    <div className={cx(s.stat, s[`statBg_${tone}`])}>
       <div className={cx(s.statValue, s[`tone_${tone}`])}>{value}</div>
       <div className={s.statLabel}>{label}</div>
     </div>
@@ -161,6 +161,41 @@ export function WeekDots({ days }: { days: boolean[] }) {
         ))}
       </div>
     </section>
+  );
+}
+
+export interface DayDot {
+  /** "Lun", "Auj.", or "Leçon" on a lesson day. */
+  label: string;
+  /** Full name for screen readers: "lundi 24 novembre". */
+  name: string;
+  done: boolean;
+  lesson: boolean;
+  today: boolean;
+}
+
+/**
+ * The last 7 days (Fin de séance), oldest first: filled = reviewed that day, a ring on a lesson
+ * day. What was done, never a streak to lose.
+ */
+export function DayDots({ days }: { days: DayDot[] }) {
+  return (
+    <ol className={s.dayDots}>
+      {days.map((d, i) => (
+        <li
+          key={i}
+          className={cx(s.dayDot, d.today && s.dayToday)}
+          aria-label={`${d.name}${d.lesson ? ', leçon' : ''} : ${d.done ? 'révisé' : 'pas de révision'}`}
+        >
+          <span className={cx(s.ddot, d.done && s.ddotOn, d.lesson && s.ddotLesson)} aria-hidden="true">
+            {d.done && <Icon name="check" size={14} strokeWidth={2.6} />}
+          </span>
+          <span className={s.dayLabel} aria-hidden="true">
+            {d.label}
+          </span>
+        </li>
+      ))}
+    </ol>
   );
 }
 

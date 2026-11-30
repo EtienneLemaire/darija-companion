@@ -39,7 +39,8 @@ export default defineConfig({
         // Fonts: woff2 only (every target browser reads it; the woff fallbacks would double the
         // download).
         // (manifest.webmanifest is added by the plugin itself.)
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,json}'],
+        // webm: the letter names of the alphabet fiche.
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,json,webm}'],
         // Required: the lexicon chunk is ~2.1 MB, over Workbox's 2 MiB default, and would be
         // silently left out (Arabic suggestions broken offline).
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,

@@ -38,7 +38,7 @@ test('daily review: reveal, "Je ne sais pas", ratings, resume after reload, summ
   await expect(page.getByText('Révision du jour', { exact: true })).toBeVisible();
   await expect(page.getByText('5 cartes · 1 min')).toBeVisible();
   const tiles = page.getByRole('main');
-  await expect(tiles.getByText('Je savais', { exact: true })).toBeVisible();
+  await expect(tiles.getByText('Su', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'À retravailler' })).toBeVisible();
   // New cards are never added automatically, only on request.
   await expect(page.getByRole('button', { name: 'Ajouter 5 nouvelles cartes' })).toBeVisible();

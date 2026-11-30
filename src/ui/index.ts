@@ -10,7 +10,7 @@ export { HeroCard } from './HeroCard';
 export { Tabs, Segmented, type Option } from './Tabs';
 export { ArabicSuggestion } from './ArabicSuggestion';
 export { ArabicForms, type FormCell } from './ArabicForms';
-export { TextField, ArabicField, TextArea, SearchField, Checkbox } from './Field';
+export { TextField, ArabicField, TextArea, SelectField, SearchField, Checkbox } from './Field';
 export { BottomSheet } from './BottomSheet';
 export { Callout } from './Callout';
 export { InstallSheet, type InstallVariant } from './InstallSheet';
@@ -24,6 +24,8 @@ export {
   StatTile,
   InfoTile,
   WeekDots,
+  DayDots,
+  type DayDot,
   AudioButton,
   EmptyState,
   FeatureRow,
@@ -31,6 +33,7 @@ export {
 export { AudioRecorderField, type RecorderViewState } from './AudioRecorderField';
 export { ConjugatedForm, ConjugationTable, conjugationRows } from './ConjugationTable';
 export { ProgressBar, ReviewCard, RatingBar } from './Review';
+export { AnswerTiles } from './AnswerTiles';
 export {
   TakeStrips,
   AttemptDots,

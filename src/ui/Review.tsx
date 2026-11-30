@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { Rating } from '../domain/types';
 import s from './Review.module.css';
 import { cx } from './cx';
+import { Icon } from './Icon';
 
 export function ProgressBar({ value, max }: { value: number; max: number }) {
   const pct = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0;
@@ -35,6 +36,9 @@ export function ReviewCard({
   badge,
   promptAudio,
   answerAudio,
+  input,
+  hint,
+  comparison,
 }: {
   promptLabel: string;
   prompt: ReactNode;
@@ -50,6 +54,15 @@ export function ReviewCard({
   note?: ReactNode;
   /** Shown with the answer, e.g. "Dictionnaire · à vérifier". */
   badge?: ReactNode;
+  /**
+   * Optional typed answer (REVIEW_V2_PLAN.md §2.1), under the prompt. When set, the dashed
+   * "Dis-le à voix haute" block becomes a tinted line under the field.
+   */
+  input?: ReactNode;
+  /** The hint pill, under the prompt (before the reveal). */
+  hint?: ReactNode;
+  /** The typed answer compared with the answer (AnswerTiles), between the Arabic and the note. */
+  comparison?: ReactNode;
 }) {
   return (
     <section className={s.card}>
@@ -57,6 +70,7 @@ export function ReviewCard({
         <div className={s.promptLabel}>{promptLabel}</div>
         <div className={s.promptText}>{prompt}</div>
         {promptAudio && <div className={s.audioRow}>{promptAudio}</div>}
+        {!revealed && hint}
       </div>
       {revealed ? (
         <div className={s.answer}>
@@ -68,8 +82,17 @@ export function ReviewCard({
           )}
           {answerAudio && <div className={s.audioRow}>{answerAudio}</div>}
           {arabicControl}
+          {comparison}
           {note && <div className={s.answerNote}>{note}</div>}
           {badge && <div className={s.answerBadge}>{badge}</div>}
+        </div>
+      ) : input ? (
+        <div className={s.inputArea}>
+          {input}
+          <div className={s.sayLine}>
+            <Icon name="mic" size={16} />
+            Ou dis-le à voix haute, puis affiche la réponse.
+          </div>
         </div>
       ) : (
         <div className={s.hidden}>
@@ -93,16 +116,54 @@ const RATING_CHOICES: Array<{ rating: Rating; label: string }> = [
   { rating: 'good', label: 'Su' },
 ];
 
-export function RatingBar({ onRate }: { onRate: (r: Rating) => void }) {
+/** Why a rating is greyed out (title on the disabled button). */
+const DISABLED_REASON: Partial<Record<Rating, string>> = {
+  good: 'Pas proposé après un indice',
+};
+
+/**
+ * `suggested`: a ring around one button (typed answer compared, or capped by a hint); the learner
+ * still taps one, and the suggestion never takes the focus (Enter must not accept it blindly).
+ * `disabled`: shown but inert (aria-disabled, still focusable, with a title saying why).
+ */
+export function RatingBar({
+  onRate,
+  suggested,
+  suggestedLabel = 'suggéré',
+  disabled = [],
+}: {
+  onRate: (r: Rating) => void;
+  suggested?: Rating;
+  suggestedLabel?: string;
+  disabled?: Rating[];
+}) {
   return (
     <div className={s.ratingWrap}>
-      <div className={s.ratingQ}>Tu t'en es souvenu·e ?</div>
+      <div className={cx(s.ratingQ, suggested && s.ratingQSplit)}>
+        <span>Tu t'en es souvenu·e ?</span>
+        {suggested && <span className={s.ratingCaption}>Suggestion entourée, à toi de choisir</span>}
+      </div>
       <div className={s.ratings}>
-        {RATING_CHOICES.map(({ rating, label }) => (
-          <button key={rating} type="button" className={cx(s.rate, s[rating])} onClick={() => onRate(rating)}>
-            {label}
-          </button>
-        ))}
+        {RATING_CHOICES.map(({ rating, label }) => {
+          const off = disabled.includes(rating);
+          const isSuggested = suggested === rating && !off;
+          return (
+            <button
+              key={rating}
+              type="button"
+              className={cx(s.rate, s[rating], isSuggested && s.suggested, off && s.disabled)}
+              aria-disabled={off || undefined}
+              title={off ? DISABLED_REASON[rating] : undefined}
+              aria-label={isSuggested ? `${label} (${suggestedLabel})` : undefined}
+              onClick={() => {
+                if (!off) onRate(rating);
+              }}
+            >
+              {label}
+              {isSuggested && <span className={s.rateSub}>{suggestedLabel}</span>}
+            </button>
+          );
+        })}
       </div>
     </div>
   );

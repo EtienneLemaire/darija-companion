@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { buildQueue, groupByDirection } from '../../src/domain/queue';
 import { clozeFor } from '../../src/domain/cloze';
 import { fillTemplate, matchesTemplate, SENTENCE_TEMPLATES } from '../../src/domain/templates';
-import { applyRating, summarize, type StoredSession } from '../../src/features/review/session';
+import {
+  applyRating,
+  dropFromQueue,
+  readSession,
+  summarize,
+  writeSession,
+  type StoredSession,
+} from '../../src/features/review/session';
+import { todayIso } from '../../src/domain/dates';
 import type { Card, Direction } from '../../src/domain/types';
 
 let n = 0;
@@ -117,5 +125,27 @@ describe('review session state', () => {
     s = applyRating(s, 'a', 'good');
     expect(s.finishedAt).toBeDefined();
     expect(summarize(s)).toEqual({ cards: 3, goodOrEasy: 1, hard: 1, again: 1, toRework: ['a', 'c'] });
+  });
+
+  it('dropFromQueue removes the copies still ahead, not the cards already shown', () => {
+    let s = applyRating(base(), 'a', 'again');
+    expect(s.queue).toEqual(['a', 'b', 'c', 'a']);
+    s = dropFromQueue(s, 'a');
+    expect(s.queue).toEqual(['a', 'b', 'c']);
+    expect(s.index).toBe(1);
+    expect(s.finishedAt).toBeUndefined();
+    // Pausing the last card ends the session.
+    s = applyRating(applyRating(s, 'b', 'good'), 'c', 'again');
+    s = dropFromQueue(s, 'c');
+    expect(s.queue).toEqual(['a', 'b', 'c']);
+    expect(s.finishedAt).toBeDefined();
+  });
+
+  it('a stored v1 session still reads, and the mistakes mode round-trips', () => {
+    const old = { ...base(), day: todayIso() };
+    writeSession(old);
+    expect(readSession()).toEqual(old);
+    writeSession({ ...old, mode: 'mistakes' });
+    expect(readSession()!.mode).toBe('mistakes');
   });
 });

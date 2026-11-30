@@ -25,6 +25,16 @@ export const lessonsRepo = {
     return db.lessons.get(id);
   },
 
+  /** Every lesson date (YYYY-MM-DD), for the lesson weekday. */
+  async dates(): Promise<string[]> {
+    return (await db.lessons.toArray()).map((l) => l.date);
+  },
+
+  /** Lesson dates between `from` and `to` (YYYY-MM-DD, both included). */
+  async datesBetween(from: string, to: string): Promise<string[]> {
+    return (await this.dates()).filter((d) => d >= from && d <= to);
+  },
+
   async latest(): Promise<Lesson | undefined> {
     return (await this.list())[0];
   },

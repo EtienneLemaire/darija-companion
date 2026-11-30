@@ -1,12 +1,13 @@
 import { db } from '../db';
 import { newId } from '../../domain/ids';
 import { BASE_DIRECTIONS } from '../../domain/schemas';
-import { buildQueue } from '../../domain/queue';
+import { buildQueue, groupByDirection } from '../../domain/queue';
 import { itemStatusFromCards } from '../../domain/status';
 import { clozeFor, type Cloze } from '../../domain/cloze';
 import type { Card, Direction, Item, ItemStatus, Lesson, Rating, ReviewLog } from '../../domain/types';
 import { scheduler, type IntervalPreview } from '../../scheduler';
-import type { Mudari } from '../../domain/verbs';
+import { verbHeadword, type Mudari } from '../../domain/verbs';
+import type { AcceptedAnswer } from '../../domain/answerCheck';
 import { settingsRepo } from './settings';
 import { mudariOf } from './mudari';
 
@@ -37,10 +38,17 @@ export interface ReviewEntry {
   item: Item;
   /** Most recent lesson the item was taught in ("Vu en Leçon 08"). */
   lesson?: Lesson;
+  /** First lesson the item was taught in ("4 oublis depuis la Leçon 06"). */
+  firstLesson?: Lesson;
   /** Cloze cards: the sentence with one word blanked out. */
   cloze?: Cloze;
   /** Verbs: the inaccompli at `howa` (muḍāriʿ), shown next to the headword: `kteb / ykteb`. */
   mudari?: Mudari;
+  /**
+   * Accepted Latin answers for a typed answer (REVIEW_V2_PLAN.md §2.2), main first: the Darija
+   * (verbs: `kteb / ykteb`, then `kteb`), then the variants; a cloze card: the missing word only.
+   */
+  answers: AcceptedAnswer[];
 }
 
 export interface SessionPlan {
@@ -52,9 +60,13 @@ export interface SessionPlan {
 export interface RateResult {
   card: Card;
   log: ReviewLog;
-  /** False in practice mode on a card that was not due: nothing was rescheduled. */
+  /** False in practice mode on a card that was not due (or with `noSchedule`): nothing was rescheduled. */
   scheduled: boolean;
+  /** The card before the rating (the leech check compares lapses). */
+  before: Card;
 }
+
+const MISTAKE_WINDOW_DAYS = 7;
 
 /** True when a review counts for scheduling: the card is already in review and due, or anything outside practice. */
 const isDue = (c: Card, now: number) => c.state !== 'new' && c.due <= now;
@@ -178,12 +190,27 @@ export const cardsRepo = {
    * - `categoryId`: practice on a situation's items (due ones are rated normally, the others don't move).
    */
   async planSession(
-    opts: { now?: number; extraNew?: number; categoryId?: string; excludeCardIds?: string[] } = {},
+    opts: {
+      now?: number;
+      extraNew?: number;
+      categoryId?: string;
+      excludeCardIds?: string[];
+      /** "Revoir mes erreurs": cards missed this week (never rescheduled when rated). */
+      mistakes?: boolean;
+    } = {},
   ): Promise<SessionPlan> {
     const now = opts.now ?? Date.now();
     const settings = await settingsRepo.get();
     const includeCloze = settings.enableCloze;
     const exclude = new Set(opts.excludeCardIds ?? []);
+
+    if (opts.mistakes) {
+      const cards = (await this.mistakeCards(now)).filter((c) => !exclude.has(c.id));
+      return {
+        cardIds: groupByDirection(cards.slice(0, settings.sessionSize)).map((c) => c.id),
+        moreNewAvailable: 0,
+      };
+    }
 
     if (opts.categoryId) {
       const itemIds = (await db.itemCategories.where('categoryId').equals(opts.categoryId).toArray()).map(
@@ -251,7 +278,26 @@ export const cardsRepo = {
       );
     }
     const mudari = item.type === 'verb' ? (await mudariOf([item.id])).get(item.id) : undefined;
-    return { card, item, lesson: lessons[0], cloze, mudari };
+    let answers: AcceptedAnswer[];
+    if (card.direction === 'cloze' && cloze) answers = [{ text: cloze.answer }];
+    else {
+      const main = [verbHeadword(item.darijaLatin, mudari), item.darijaLatin];
+      const variants = await db.variants.where('itemId').equals(item.id).sortBy('createdAt');
+      const seen = new Set<string>();
+      answers = [
+        ...main.map((text) => ({ text })),
+        ...variants.map((v) => ({ text: v.darijaLatin, variant: true })),
+      ].filter((a) => !seen.has(a.text) && !!seen.add(a.text));
+    }
+    return {
+      card,
+      item,
+      lesson: lessons[0],
+      firstLesson: lessons[lessons.length - 1],
+      cloze,
+      mudari,
+      answers,
+    };
   },
 
   /** Interval each rating would give, for the buttons ("1 j / 3 j / 8 j"). */
@@ -262,19 +308,27 @@ export const cardsRepo = {
 
   /**
    * Record a rating. Written immediately, so a session interrupted by the app being killed
-   * loses nothing. In practice mode a card that was not due is only logged, not rescheduled.
+   * loses nothing. In practice mode a card that was not due is only logged, not rescheduled;
+   * with `noSchedule` ("Revoir mes erreurs") no card is ever rescheduled, even a due one.
+   * `hinted`: rated after the review hint (kept in the log).
    */
   async rate(
     cardId: string,
     rating: Rating,
-    opts: { now?: number; elapsedMs?: number; practice?: boolean } = {},
+    opts: {
+      now?: number;
+      elapsedMs?: number;
+      practice?: boolean;
+      noSchedule?: boolean;
+      hinted?: boolean;
+    } = {},
   ): Promise<RateResult> {
     const now = opts.now ?? Date.now();
     let result!: RateResult;
     await db.transaction('rw', db.cards, db.reviewLog, async () => {
       const card = await db.cards.get(cardId);
       if (!card) throw new Error(`Carte introuvable : ${cardId}`);
-      const practiceOnly = !!opts.practice && !isDue(card, now);
+      const practiceOnly = !!opts.noSchedule || (!!opts.practice && !isDue(card, now));
       const log: ReviewLog = {
         id: newId(),
         cardId,
@@ -284,6 +338,7 @@ export const cardsRepo = {
         elapsedMs: opts.elapsedMs !== undefined ? Math.max(0, Math.round(opts.elapsedMs)) : undefined,
         previousState: card.state,
         practice: practiceOnly || undefined,
+        hinted: opts.hinted || undefined,
       };
       let next = card;
       if (!practiceOnly) {
@@ -291,7 +346,7 @@ export const cardsRepo = {
         await db.cards.put(next);
       }
       await db.reviewLog.add(log);
-      result = { card: next, log, scheduled: !practiceOnly };
+      result = { card: next, log, scheduled: !practiceOnly, before: card };
     });
     return result;
   },
@@ -312,17 +367,87 @@ export const cardsRepo = {
       });
   },
 
-  /** Days (Mon=0 … Sun=6) of the week starting at `weekStart` with at least one review. */
-  async reviewDaysOfWeek(weekStart: Date): Promise<boolean[]> {
-    const start = weekStart.getTime();
-    const end = start + 7 * DAY;
-    const logs = await db.reviewLog.where('reviewedAt').between(start, end, true, false).toArray();
-    const days = Array<boolean>(7).fill(false);
+  /**
+   * "Mettre en pause" (REVIEW_V2_PLAN.md §4.2): the card won't come back before `until`. Only `due`
+   * and `updatedAt` change: the FSRS state is untouched and no review is logged.
+   */
+  async pauseUntil(cardId: string, until: number, now = Date.now()): Promise<void> {
+    await db.cards.update(cardId, { due: until, updatedAt: now });
+  },
+
+  /**
+   * "Revoir mes erreurs": cards with at least one rating "Oublié" or "Hésité" in the last 7 days,
+   * outside practice (so a mistakes session never feeds the next one). Most misses first, then the
+   * most recent. Archived items skipped; cloze cards only when enabled.
+   */
+  async mistakeCards(now = Date.now()): Promise<Card[]> {
+    const { enableCloze } = await settingsRepo.get();
+    const logs = await db.reviewLog
+      .where('reviewedAt')
+      .between(now - MISTAKE_WINDOW_DAYS * DAY, now, true, true)
+      .filter((l) => !l.practice && (l.rating === 'again' || l.rating === 'hard'))
+      .toArray();
+    const misses = new Map<string, { n: number; last: number }>();
     for (const l of logs) {
-      const d = new Date(l.reviewedAt);
-      days[(d.getDay() + 6) % 7] = true;
+      const m = misses.get(l.cardId) ?? { n: 0, last: 0 };
+      misses.set(l.cardId, { n: m.n + 1, last: Math.max(m.last, l.reviewedAt) });
     }
-    return days;
+    const cards = (await db.cards.bulkGet([...misses.keys()])).filter(
+      (c): c is Card => !!c && (enableCloze || c.direction !== 'cloze'),
+    );
+    const items = await db.items.bulkGet(cards.map((c) => c.itemId));
+    return cards
+      .filter((_, i) => items[i] && items[i]!.archivedAt === undefined)
+      .sort((a, b) => {
+        const ma = misses.get(a.id)!;
+        const mb = misses.get(b.id)!;
+        return mb.n - ma.n || mb.last - ma.last;
+      });
+  },
+
+  async countMistakes(now = Date.now()): Promise<number> {
+    return (await this.mistakeCards(now)).length;
+  },
+
+  /**
+   * Tomorrow's load (Fin de séance › Demain): cards due before the end of tomorrow, plus the new
+   * cards the daily limit will let in.
+   */
+  async forecast(now = Date.now()): Promise<{ cards: number }> {
+    const settings = await settingsRepo.get();
+    const d = new Date(now);
+    const endOfTomorrow = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 2).getTime();
+    const [due, fresh] = await Promise.all([
+      this.dueCards(endOfTomorrow - 1, { includeCloze: settings.enableCloze }),
+      this.newCards({ includeCloze: settings.enableCloze }),
+    ]);
+    const freshItems = new Set(fresh.map((c) => c.itemId)).size;
+    return { cards: due.length + Math.min(settings.dailyNewLimit, freshItems) };
+  },
+
+  /**
+   * One flag per day for `days` days from `from` (local midnight): at least one rating that day,
+   * practice included (practice is practice too).
+   */
+  async reviewDays(from: Date, days: number): Promise<boolean[]> {
+    const bounds = Array.from({ length: days + 1 }, (_, i) =>
+      new Date(from.getFullYear(), from.getMonth(), from.getDate() + i).getTime(),
+    );
+    const logs = await db.reviewLog
+      .where('reviewedAt')
+      .between(bounds[0], bounds[days], true, false)
+      .toArray();
+    const out = Array<boolean>(days).fill(false);
+    for (const l of logs) {
+      const i = bounds.findIndex((b, k) => k < days && l.reviewedAt >= b && l.reviewedAt < bounds[k + 1]);
+      if (i >= 0) out[i] = true;
+    }
+    return out;
+  },
+
+  /** Days (Mon=0 … Sun=6) of the week starting at `weekStart` with at least one review. */
+  reviewDaysOfWeek(weekStart: Date): Promise<boolean[]> {
+    return this.reviewDays(weekStart, 7);
   },
 
   async reviewCount(itemId: string): Promise<number> {

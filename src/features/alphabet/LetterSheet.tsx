@@ -11,6 +11,7 @@ import {
 import { useLetterExamples } from '../../hooks/data';
 import {
   ArabicForms,
+  AudioButton,
   BottomSheet,
   FilterChip,
   ItemRow,
@@ -19,6 +20,7 @@ import {
   type FormCell,
 } from '../../ui';
 import s from './Alphabet.module.css';
+import { useLetterAudio } from './letterAudio';
 
 const FORM_LABEL: Record<FormKey, string> = {
   isolated: 'Isolée',
@@ -103,6 +105,7 @@ export function LetterDetail({ letter, onPick, showName = true }: LetterDetailPr
   const [filterState, setFilter] = useState<{ id: string; key: string } | null>(null);
   const filter = filterState?.id === letter.id ? filterState.key : null;
 
+  const audio = useLetterAudio(letter.id);
   const family = familyOf(letter.id);
   const { cells, cellOf } = formCells(letter);
   const counted: FormCell[] = cells.map((c) => ({
@@ -163,6 +166,11 @@ export function LetterDetail({ letter, onPick, showName = true }: LetterDetailPr
             </div>
           )}
           <span className={s.sound}>{letter.sound}</span>
+          {audio.available && (
+            <div className={s.listen}>
+              <AudioButton playing={audio.playing} onClick={audio.toggle} label="Écouter le nom" />
+            </div>
+          )}
         </div>
       </div>
 

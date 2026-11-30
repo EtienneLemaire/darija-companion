@@ -1,21 +1,28 @@
-import { useOpenQuestions, usePronunciationPool, useSituationSummaries } from '../../hooks/data';
+import { daysLeftLabel, WEEKDAY_NAMES } from '../../domain/lessonDay';
+import {
+  useMistakeCount,
+  useNextLesson,
+  useOpenQuestions,
+  usePronunciationPool,
+  useSituationSummaries,
+} from '../../hooks/data';
 import { isRecordingSupported } from '../../platform/recorder';
 import { Badge, FeatureRow, Icon, ItemRow, ListGroup, Page, PageTitle, Section } from '../../ui';
 import { ReviewHero } from '../home/ReviewHero';
 import s from './Practice.module.css';
 
 /**
- * Practise hub: daily review, situations, sentence builder, questions for the next lesson,
- * pronunciation, alphabet, numbers.
+ * Practise hub: daily review, before the lesson (mistakes, questions for the teacher), situations,
+ * sentence builder, dictionary, pronunciation, alphabet, numbers.
  */
 export function PracticePage() {
   const situations = useSituationSummaries();
-  const questions = useOpenQuestions();
 
   return (
     <Page>
       <PageTitle>Pratiquer</PageTitle>
       <ReviewHero />
+      <BeforeLesson />
 
       <Section title="Situations">
         <ListGroup>
@@ -52,18 +59,6 @@ export function PracticePage() {
             trailing={<Icon name="chevronRight" size={16} />}
           />
           <ItemRow
-            to="/a-demander"
-            title="À demander au prof"
-            subtitle={
-              questions === undefined
-                ? undefined
-                : questions.length
-                  ? `${questions.length} question${questions.length > 1 ? 's' : ''} pour la prochaine leçon`
-                  : 'Rien de noté pour l’instant'
-            }
-            trailing={<Icon name="chevronRight" size={16} />}
-          />
-          <ItemRow
             to="/dictionnaire"
             title="Dictionnaire anglais → darija"
             subtitle="Comment on dit… ? Des propositions à vérifier"
@@ -93,6 +88,57 @@ export function PracticePage() {
         </ListGroup>
       </Section>
     </Page>
+  );
+}
+
+/**
+ * "Avant ta leçon de jeudi" (REVIEW_V2_PLAN.md §6.3): this week's mistakes, reviewed without
+ * changing any date, and the questions for the teacher.
+ */
+function BeforeLesson() {
+  const next = useNextLesson();
+  const mistakes = useMistakeCount();
+  const questions = useOpenQuestions();
+  const known = next !== undefined && next.weekday !== null;
+  const leeches = questions?.filter((q) => q.reason === 'leech').length ?? 0;
+  const n = questions?.length ?? 0;
+
+  return (
+    <Section
+      title={known ? `Avant ta leçon de ${WEEKDAY_NAMES[next.weekday!]}` : 'Avant ta prochaine leçon'}
+      aside={known && next.daysLeft !== undefined ? <Badge>{daysLeftLabel(next.daysLeft)}</Badge> : undefined}
+    >
+      <ListGroup>
+        <ItemRow
+          to={mistakes ? '/revision?erreurs' : undefined}
+          title={mistakes === 0 ? <span className={s.off}>Revoir mes erreurs</span> : 'Revoir mes erreurs'}
+          subtitle={
+            mistakes === undefined
+              ? undefined
+              : mistakes === 0
+                ? 'Aucune erreur cette semaine.'
+                : `${mistakes} carte${mistakes > 1 ? 's' : ''} oubliée${mistakes > 1 ? 's' : ''} ou hésitée${mistakes > 1 ? 's' : ''} cette semaine. Tes dates ne changent pas.`
+          }
+          trailing={mistakes ? <Icon name="chevronRight" size={16} /> : undefined}
+        />
+        <ItemRow
+          to="/a-demander"
+          title="À demander au prof"
+          subtitle={
+            questions === undefined
+              ? undefined
+              : n
+                ? `${n} question${n > 1 ? 's' : ''}${
+                    leeches
+                      ? `, dont ${leeches} carte${leeches > 1 ? 's' : ''} qui résiste${leeches > 1 ? 'nt' : ''}`
+                      : ''
+                  }`
+                : 'Rien de noté pour l’instant'
+          }
+          trailing={<Icon name="chevronRight" size={16} />}
+        />
+      </ListGroup>
+    </Section>
   );
 }
 

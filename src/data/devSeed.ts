@@ -294,6 +294,25 @@ export async function loadSampleData(): Promise<void> {
     categoryIds: [cafe],
   });
 
+  // A card that resists (REVIEW_V2_PLAN.md §4): learnt, forgotten 3 times, next review in a
+  // month. One more "Oublié" once it is due shows "Cette carte résiste" (e2e moves the clock).
+  const daba = await add(
+    { type: 'word', french: 'maintenant', darijaLatin: 'daba', darijaArabic: 'دابا' },
+    l05.id,
+  );
+  const now = Date.now();
+  await db.cards
+    .where('itemId')
+    .equals(daba.id)
+    .modify((c) => {
+      c.state = 'review';
+      c.reps = c.direction === 'fr_dj' ? 7 : 3;
+      c.lapses = c.direction === 'fr_dj' ? 3 : 0;
+      c.lastReviewedAt = now - 2 * 86_400_000;
+      c.due = now + (c.direction === 'fr_dj' ? 30 : 60) * 86_400_000;
+      c.updatedAt = now;
+    });
+
   void shra;
   void rkhis;
 }

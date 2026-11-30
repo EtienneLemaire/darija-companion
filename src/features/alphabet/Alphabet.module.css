@@ -259,6 +259,9 @@
   font-size: 14px;
   line-height: 20px;
 }
+.listen {
+  margin-top: 6px;
+}
 .note {
   padding: 10px 12px;
   border-radius: var(--r-md);

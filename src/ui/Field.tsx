@@ -127,6 +127,44 @@ export function TextArea({ label, hint, value, onChange, className, id, ...rest 
   );
 }
 
+/** Native select (the phone's own picker), styled like a text field. */
+export function SelectField({
+  label,
+  hint,
+  value,
+  onChange,
+  options,
+  className,
+  compact,
+}: {
+  label: ReactNode;
+  hint?: ReactNode;
+  value: string;
+  onChange: (value: string) => void;
+  options: Array<{ value: string; label: string }>;
+  className?: string;
+  compact?: boolean;
+}) {
+  const fieldId = useId();
+  return (
+    <FieldShell label={label} hint={hint} id={fieldId} className={className}>
+      <select
+        id={fieldId}
+        className={cx(s.input, s.select, compact && s.compact)}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-describedby={hint ? `${fieldId}-msg` : undefined}
+      >
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </FieldShell>
+  );
+}
+
 export function SearchField({
   value,
   onChange,

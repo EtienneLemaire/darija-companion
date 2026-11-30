@@ -1,5 +1,12 @@
 import type { Card, Direction } from './types';
 
+/** Time estimate for a review: ~30 s per card (Home hero, Fin de séance › Demain). */
+export const SECONDS_PER_CARD = 30;
+
+export function estimateMinutes(cards: number): number {
+  return Math.max(1, Math.round((cards * SECONDS_PER_CARD) / 60));
+}
+
 export interface QueueOptions {
   /** New cards allowed in this session (daily limit minus those already introduced today). */
   newLimit: number;

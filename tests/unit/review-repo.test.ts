@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { db } from '../../src/data/db';
-import { cardsRepo, categoriesRepo, itemsRepo, settingsRepo } from '../../src/data';
+import { cardsRepo, categoriesRepo, itemsRepo, lessonsRepo, settingsRepo, toAskRepo } from '../../src/data';
 
 const DAY = 86_400_000;
 const NOW = new Date(2026, 10, 28, 9).getTime();
@@ -164,5 +164,157 @@ describe('cloze cards', () => {
     await settingsRepo.set({ enableCloze: false });
     const fresh = await cardsRepo.newCards();
     expect(fresh.some((c) => c.direction === 'cloze')).toBe(false);
+  });
+});
+
+describe('review v2 — hint, leech, pause, mistakes, forecast, days', () => {
+  async function learnt(darija = 'daba', lapses = 3) {
+    const w = await itemsRepo.create(word('maintenant', darija));
+    const [c] = await cardsRepo.of(w.id);
+    await cardsRepo.rate(c.id, 'good', { now: NOW - 40 * DAY });
+    await cardsRepo.rate(c.id, 'good', { now: NOW - 39 * DAY });
+    await db.cards.update(c.id, { lapses, state: 'review' });
+    return { w, c: (await cardsRepo.get(c.id))! };
+  }
+
+  it('writes hinted in the log', async () => {
+    const [w] = await words(1);
+    const [c] = await cardsRepo.of(w.id);
+    const r = await cardsRepo.rate(c.id, 'hard', { now: NOW, hinted: true });
+    expect(r.log.hinted).toBe(true);
+    expect((await db.reviewLog.get(r.log.id))!.hinted).toBe(true);
+  });
+
+  it('lapses reach 4 on "Oublié" from review; never in practice on a card not due', async () => {
+    const { c } = await learnt('daba', 3);
+    const r = await cardsRepo.rate(c.id, 'again', { now: NOW });
+    expect(r.scheduled).toBe(true);
+    expect([r.before.lapses, r.card.lapses]).toEqual([3, 4]);
+    // Relearning: "Oublié" again doesn't count a new lapse.
+    const r2 = await cardsRepo.rate(c.id, 'again', { now: NOW + 60_000 });
+    expect(r2.card.lapses).toBe(4);
+    // Not due, practice: nothing scheduled, so no leech moment possible.
+    const { c: c2 } = await learnt('bzzaf', 7);
+    await db.cards.update(c2.id, { due: NOW + 10 * DAY });
+    const p = await cardsRepo.rate(c2.id, 'again', { now: NOW, practice: true });
+    expect(p.scheduled).toBe(false);
+    expect(p.card.lapses).toBe(7);
+  });
+
+  it('pauseUntil moves due only: scheduler state kept, no review log', async () => {
+    const { c } = await learnt();
+    const logs = await db.reviewLog.count();
+    await cardsRepo.pauseUntil(c.id, NOW + 5 * DAY, NOW);
+    const after = (await cardsRepo.get(c.id))!;
+    expect(after.due).toBe(NOW + 5 * DAY);
+    expect(after.updatedAt).toBe(NOW);
+    expect(after.schedulerState).toEqual(c.schedulerState);
+    expect(after.lapses).toBe(c.lapses);
+    expect(await db.reviewLog.count()).toBe(logs);
+  });
+
+  it('rate({ noSchedule }) on a due card leaves it due and logs practice', async () => {
+    const { c } = await learnt();
+    await db.cards.update(c.id, { due: NOW - DAY });
+    const before = (await cardsRepo.get(c.id))!;
+    const r = await cardsRepo.rate(c.id, 'again', { now: NOW, noSchedule: true });
+    expect(r.scheduled).toBe(false);
+    expect(r.log.practice).toBe(true);
+    expect(await cardsRepo.get(c.id)).toEqual(before);
+  });
+
+  it('mistakeCards: 7-day window, again/hard outside practice, most misses first', async () => {
+    const [a, b, c, d] = await words(4);
+    const card = async (id: string) => (await cardsRepo.of(id)).find((x) => x.direction === 'fr_dj')!;
+    const [ca, cb, cc, cd] = await Promise.all([a, b, c, d].map((w) => card(w.id)));
+    await cardsRepo.rate(ca.id, 'again', { now: NOW - DAY });
+    await cardsRepo.rate(ca.id, 'hard', { now: NOW - DAY + 60_000 });
+    await cardsRepo.rate(cb.id, 'hard', { now: NOW - 2 * 60_000 });
+    await cardsRepo.rate(cc.id, 'again', { now: NOW - 8 * DAY }); // too old
+    await cardsRepo.rate(cd.id, 'again', { now: NOW - 60_000, noSchedule: true }); // practice
+    const list = await cardsRepo.mistakeCards(NOW);
+    expect(list.map((x) => x.id)).toEqual([ca.id, cb.id]);
+    expect(await cardsRepo.countMistakes(NOW)).toBe(2);
+
+    // The plan lists them; rating them in this mode doesn't feed the next list.
+    const plan = await cardsRepo.planSession({ now: NOW, mistakes: true });
+    expect(plan.cardIds).toEqual([ca.id, cb.id]);
+    await cardsRepo.rate(cd.id, 'again', { now: NOW, noSchedule: true });
+    expect(await cardsRepo.countMistakes(NOW + 1)).toBe(2);
+
+    await itemsRepo.archive(a.id);
+    expect((await cardsRepo.mistakeCards(NOW)).map((x) => x.id)).toEqual([cb.id]);
+  });
+
+  it('forecast: due before the end of tomorrow + new cards up to the daily limit', async () => {
+    await settingsRepo.set({ dailyNewLimit: 2 });
+    const [a, b] = await words(5);
+    const now = Date.now();
+    const ca = (await cardsRepo.of(a.id))[0];
+    const cb = (await cardsRepo.of(b.id))[0];
+    await cardsRepo.rate(ca.id, 'good', { now });
+    await cardsRepo.rate(cb.id, 'good', { now });
+    await db.cards.update(ca.id, { due: now + DAY }); // tomorrow
+    await db.cards.update(cb.id, { due: now + 3 * DAY }); // later
+    // 5 items still have a new card each; the daily limit lets 2 in.
+    expect(await cardsRepo.forecast(now)).toEqual({ cards: 1 + 2 });
+  });
+
+  it('reviewDays across a month boundary (practice counts); reviewDaysOfWeek wraps it', async () => {
+    const [w] = await words(1);
+    const [c] = await cardsRepo.of(w.id);
+    const from = new Date(2026, 9, 29); // Thu 29 Oct
+    await cardsRepo.rate(c.id, 'good', { now: new Date(2026, 9, 31, 23, 30).getTime() });
+    await cardsRepo.rate(c.id, 'good', { now: new Date(2026, 10, 2, 8).getTime(), noSchedule: true });
+    expect(await cardsRepo.reviewDays(from, 7)).toEqual([false, false, true, false, true, false, false]);
+    expect(await cardsRepo.reviewDaysOfWeek(new Date(2026, 9, 26))).toEqual([
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+    ]);
+  });
+
+  it('reviewEntry: accepted answers (main, verb pair, variants) and the first lesson', async () => {
+    const l5 = await lessonsRepo.create({ number: 5, title: 'Courses', date: '2026-11-03' });
+    const l8 = await lessonsRepo.create({ number: 8, title: 'Marché', date: '2026-11-24' });
+    const flous = await itemsRepo.create(word("l'argent", 'l-flous'), { lessonId: l5.id });
+    await itemsRepo.linkToLesson(flous.id, l8.id);
+    await itemsRepo.addVariant(flous.id, { darijaLatin: 'flouss', source: 'manuel' });
+    const [c] = await cardsRepo.of(flous.id);
+    const e = (await cardsRepo.reviewEntry(c.id))!;
+    expect(e.answers).toEqual([{ text: 'l-flous' }, { text: 'flouss', variant: true }]);
+    expect(e.lesson!.number).toBe(8);
+    expect(e.firstLesson!.number).toBe(5);
+
+    const bgha = await itemsRepo.create({
+      type: 'verb',
+      french: 'vouloir',
+      darijaLatin: 'bgha',
+      verbForms: [{ tense: 'inaccompli', person: 'howa', darijaLatin: 'ybghi' }],
+    });
+    const [cv] = await cardsRepo.of(bgha.id);
+    expect((await cardsRepo.reviewEntry(cv.id))!.answers).toEqual([
+      { text: 'bgha / ybghi' },
+      { text: 'bgha' },
+    ]);
+  });
+});
+
+describe('toAsk — questions from the review', () => {
+  it('keeps the item and the reason; openForItem / openItemIds', async () => {
+    const [w] = await words(1);
+    const q = await toAskRepo.add('daba — maintenant : une astuce ?', undefined, {
+      itemId: w.id,
+      reason: 'leech',
+    });
+    await toAskRepo.add('Une question libre');
+    expect((await toAskRepo.openForItem(w.id))!.id).toBe(q.id);
+    expect([...(await toAskRepo.openItemIds())]).toEqual([w.id]);
+    await toAskRepo.markDone(q.id);
+    expect(await toAskRepo.openForItem(w.id)).toBeUndefined();
   });
 });

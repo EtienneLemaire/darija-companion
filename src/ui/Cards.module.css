@@ -162,6 +162,18 @@ a.example:hover {
   flex-direction: column;
   gap: 2px;
 }
+.statBg_primary {
+  background: var(--primary-tint);
+  border-color: transparent;
+}
+.statBg_accent {
+  background: var(--accent-bg);
+  border-color: transparent;
+}
+.statBg_danger {
+  background: var(--danger-bg);
+  border-color: transparent;
+}
 .statValue {
   font-family: var(--font-display);
   font-size: 26px;
@@ -229,6 +241,50 @@ a.example:hover {
 .wdotOn {
   background: var(--primary);
   border-color: var(--primary);
+}
+
+/* Last 7 days (Fin de seance) */
+.dayDots {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.dayDot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.ddot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1.5px dashed var(--border-dashed);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  box-sizing: border-box;
+}
+.ddotOn {
+  background: var(--primary);
+  border: 0;
+}
+.ddotLesson {
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 4px var(--accent-dot);
+}
+.dayLabel {
+  font-size: 11px;
+  color: var(--muted);
+}
+.dayToday .dayLabel {
+  font-weight: 700;
+  color: var(--text);
 }
 
 /* Audio button (recording of the pronunciation) */

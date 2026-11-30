@@ -34,7 +34,7 @@ to them during the lesson), and **they answer the *À demander* list** at the ne
 | **Focus** | `FocusLayout` | No nav, no update toast; close (✕) / back only. Full screen, one task | Révision (+ end-of-session), Écoute et répète (start, rounds, summary) |
 | **Overlay · global** | Portal, any screen | Bottom sheet; Android back / browser back closes it | Quick Add (+ "replace the draft?"), install sheet, update toast (AppLayout only), toasts |
 | **Overlay · local** | Inside one screen | Bottom sheet on phone, side panel ≥ 900 px; open state often in the URL | Letter fiche, number fiche, library filter pickers, pronunciation "Critères" |
-| **Dev** | `AppLayout` | Réglages › Développement only | `/dev/ui`, `/dev/prononciation` |
+| **Dev** | `AppLayout` | Réglages › Développement only | `/dev/ui`, `/dev/prononciation`, `/dev/alphabet` |
 
 Note on the sidebar (≥ 900 px): its footer holds a compact "Révision du jour" card, so review is always one
 click away on desktop.
@@ -53,7 +53,7 @@ click away on desktop.
 | [Proposer l'arabe](arabic-review.md) | `/bibliotheque/arabe` | L2 | Capture (completing) | `features/library/ArabicReviewPage.tsx` |
 | [Ajout rapide](quick-add.md) | — (global sheet) | Overlay | Capture | `features/capture/QuickAddSheet.tsx`, `QuickAddContext.tsx` |
 | [Pratiquer](practice.md) | `/pratiquer` | L1 | Consolidate | `features/practice/PracticePage.tsx` |
-| [Révision](review.md) | `/revision` | Focus | Consolidate | `features/review/ReviewPage.tsx`, `ReviewSummary.tsx` |
+| [Révision](review.md) | `/revision` (`?nouvelles=N`, `?situation=<id>`, `?erreurs`) | Focus | Consolidate | `features/review/ReviewPage.tsx`, `LeechPanel.tsx`, `ReviewSummary.tsx` |
 | [Situation](situation.md) | `/pratiquer/situation/:categoryId` | L2 | Consolidate, Feed | `features/practice/SituationPage.tsx` |
 | [Constructeur de phrases](sentence-builder.md) | `/pratiquer/constructeur` | L2 | Consolidate, Feed | `features/practice/SentenceBuilderPage.tsx` |
 | [À demander](to-ask.md) | `/a-demander` | L2 | Feed | `features/practice/ToAskPage.tsx`, `AskBox.tsx` |
@@ -63,7 +63,7 @@ click away on desktop.
 | [Nombres](numbers.md) | `/pratiquer/nombres` | L2 | Consolidate | `features/numbers/NumbersPage.tsx`, `NumberSheet.tsx` |
 | [Construire un nombre](number-builder.md) | `/pratiquer/nombres/construire` | L3 | Consolidate | `features/numbers/NumberBuilderPage.tsx` |
 | [Réglages](settings.md) | `/reglages` | L1 | Keep data safe | `features/settings/SettingsPage.tsx` |
-| [Outils de développement](dev-tools.md) | `/dev/ui`, `/dev/prononciation` | Dev | — | `features/dev/*` |
+| [Outils de développement](dev-tools.md) | `/dev/ui`, `/dev/prononciation`, `/dev/alphabet` | Dev | — | `features/dev/*` |
 | [Shell and global overlays](shell.md) | — | — | — | `app/*`, `features/install/*` |
 
 ## Link graph
@@ -109,6 +109,7 @@ flowchart LR
   E --> F
 
   P --> REV
+  P -->|Revoir mes erreurs| REV
   P --> SIT
   P --> SB[Constructeur]
   P --> ASK
@@ -127,6 +128,8 @@ flowchart LR
   PR -->|À demander| ASK
   N -->|À demander| ASK
   REV -->|Voir la fiche / À retravailler, drawer| FS[Fiche, lecture seule]
+  REV -->|Cette carte résiste › Modifier la fiche| E
+  REV -->|Demander au prof · À retravailler › À demander| ASK
   FS -->|+ À demander| ASK
   AL --> F
   N --> F
@@ -136,7 +139,8 @@ flowchart LR
 
 Writes to *À demander* (the "feed the next lesson" exits): Situation (AskBox), Constructeur, Dictionnaire
 (per result and "Introuvable"), Fiche (dictionary words; verb tense with only its base form), Nombres (number fiche), Écoute et répète (feedback
-and summary), Révision (read-only fiche drawer: AskBox), À demander itself. **Not** yet from: Alphabet, Leçon (it
+and summary), Révision (read-only fiche drawer: AskBox; *Cette carte résiste* › Demander au prof; Fin de séance ›
+À retravailler › À demander — both keep the item id), À demander itself. **Not** yet from: Alphabet, Leçon (it
 only lists them).
 
 ## Observations for re-layering

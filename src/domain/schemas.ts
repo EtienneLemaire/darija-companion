@@ -162,12 +162,18 @@ export const reviewLogSchema = z.object({
   previousState: cardStateSchema.optional(),
   /** Practice-mode rating (situation test on a card that was not due): scheduling untouched. */
   practice: z.boolean().optional(),
+  /** Rated after the review hint (REVIEW_V2_PLAN.md §3): "Su" wasn't offered. Not indexed. */
+  hinted: z.boolean().optional(),
 });
 
 export const toAskSchema = z.object({
   id,
   text: requiredText,
   categoryId: id.optional(),
+  /** The item the question is about, when it came from the review (REVIEW_V2_PLAN.md §1). */
+  itemId: id.optional(),
+  /** leech: "Cette carte résiste" › Demander au prof · rework: Fin de séance › À demander. */
+  reason: z.enum(['leech', 'rework']).optional(),
   createdAt: timestamp,
   doneAt: timestamp.optional(),
 });
@@ -182,6 +188,8 @@ export const settingsSchema = z.object({
   suggestArabic: z.boolean(),
   /** Play the item's recording at reveal (or with a Darija prompt), on by default. */
   autoPlayAudio: z.boolean(),
+  /** Weekday of the lesson, 0 = dimanche … 6 = samedi; null = inferred from the lessons. */
+  lessonWeekday: z.number().int().min(0).max(6).nullable(),
 });
 
 // ---------------------------------------------------------------------------

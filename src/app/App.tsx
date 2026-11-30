@@ -1,6 +1,7 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { QuickAddProvider } from '../features/capture/QuickAddContext';
 import { AlphabetPage } from '../features/alphabet/AlphabetPage';
+import { AlphabetStudio } from '../features/dev/AlphabetStudio';
 import { PronunciationLab } from '../features/dev/PronunciationLab';
 import { UiGallery } from '../features/dev/UiGallery';
 import { DictionaryPage } from '../features/dictionary/DictionaryPage';
@@ -57,6 +58,7 @@ export function App() {
               <Route path="reglages" element={<SettingsPage />} />
               <Route path="dev/ui" element={<UiGallery />} />
               <Route path="dev/prononciation" element={<PronunciationLab />} />
+              <Route path="dev/alphabet" element={<AlphabetStudio />} />
               <Route path="*" element={<NotFound />} />
             </Route>
           </Routes>
