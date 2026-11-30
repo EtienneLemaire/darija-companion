@@ -6,6 +6,7 @@ import { PERSONS, TENSES } from '../../domain/schemas';
 import {
   TENSE_LABEL,
   type AudioClip,
+  type Gender,
   type Item,
   type Person,
   type Tense,
@@ -23,6 +24,7 @@ import {
   Button,
   Checkbox,
   FilterChip,
+  GenderPicker,
   Page,
   PageHeader,
   PageTitle,
@@ -39,7 +41,7 @@ import s from './ItemEdit.module.css';
 
 const TITLE = { word: 'Modifier le mot', verb: 'Modifier le verbe', sentence: 'Modifier la phrase' } as const;
 const DISCARD =
-  'Quitter sans enregistrer ?\n\nTes modifications (sens, darija, arabe, prononciation, notes) seront perdues.';
+  'Quitter sans enregistrer ?\n\nTes modifications (sens, darija, genre, arabe, prononciation, notes) seront perdues.';
 
 /**
  * Edit form (plan Phase 4): main fields (saved with the bar that appears once something changed),
@@ -74,6 +76,7 @@ function EditForm({ detail, savedClip }: { detail: ItemDetail; savedClip: AudioC
   const arabicSources = useArabicSources();
   const suggestion = useArabicSuggestion(darijaArabic.trim() ? '' : darijaLatin, arabicSources);
   const [notes, setNotes] = useState(item.notes ?? '');
+  const [gender, setGender] = useState<Gender | undefined>(item.type === 'word' ? item.gender : undefined);
   const [verified, setVerified] = useState(item.type === 'sentence' && !!item.verified);
   const [errors, setErrors] = useState<{ french?: string; darijaLatin?: string }>({});
   // Read once: Refaire replaces the clip on save; the old one stays until then.
@@ -93,6 +96,7 @@ function EditForm({ detail, savedClip }: { detail: ItemDetail; savedClip: AudioC
     darijaLatin !== item.darijaLatin ||
     darijaArabic !== (item.darijaArabic ?? '') ||
     notes !== (item.notes ?? '') ||
+    (item.type === 'word' && gender !== item.gender) ||
     (item.type === 'sentence' && verified !== !!item.verified) ||
     audio.kind === 'set' ||
     (audio.kind === 'remove' && !!initialClip);
@@ -124,6 +128,7 @@ function EditForm({ detail, savedClip }: { detail: ItemDetail; savedClip: AudioC
         // Still the tapped suggestion → "suggested"; edited by hand → confirmed.
         arabicOrigin: suggested && darijaArabic.trim() === suggested.trim() ? 'suggested' : null,
         notes,
+        ...(item.type === 'word' ? { gender: gender ?? null } : {}),
         ...(item.type === 'sentence' ? { verified } : {}),
       },
       audioOpt,
@@ -159,6 +164,7 @@ function EditForm({ detail, savedClip }: { detail: ItemDetail; savedClip: AudioC
               : undefined
           }
         />
+        {item.type === 'word' && <GenderPicker value={gender} onChange={setGender} />}
         {suggestion && (
           <ArabicSuggestion
             suggestion={suggestion}

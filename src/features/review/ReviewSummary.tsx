@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { cardsRepo } from '../../data';
-import { ITEM_TYPE_TAG } from '../../domain/types';
+import { genderOf, ITEM_TYPE_TAG } from '../../domain/types';
 import { Button, ItemRow, ListGroup, PageTitle, Section, StatTile } from '../../ui';
 import { summarize, type StoredSession } from './session';
 import s from './Review.module.css';
@@ -53,6 +53,7 @@ export function ReviewSummary({
                 key={i.id}
                 to={`/element/${i.id}`}
                 title={i.darijaLatin}
+                gender={genderOf(i)}
                 subtitle={i.french}
                 arabic={i.darijaArabic}
                 tag={ITEM_TYPE_TAG[i.type]}

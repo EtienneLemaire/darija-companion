@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { lessonsRepo } from '../../data';
 import { formatLongDate, lessonNumberLabel } from '../../domain/dates';
-import { ITEM_TYPE_TAG, LESSON_STATUS_LABEL, type ItemType } from '../../domain/types';
+import { genderOf, ITEM_TYPE_TAG, LESSON_STATUS_LABEL, type ItemType } from '../../domain/types';
 import {
   useLessonItems,
   useLessonSummary,
@@ -133,6 +133,7 @@ export function LessonPage() {
               key={i.id}
               to={`/element/${i.id}`}
               title={i.darijaLatin}
+              gender={genderOf(i)}
               subtitle={i.french}
               arabic={i.darijaArabic}
               showMissingArabic

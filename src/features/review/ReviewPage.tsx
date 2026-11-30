@@ -2,11 +2,12 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { cardsRepo, type ReviewEntry } from '../../data';
 import { lessonNumberLabel, todayIso } from '../../domain/dates';
-import { DIRECTION_LABEL, ITEM_TYPE_LABEL, type Rating } from '../../domain/types';
+import { DIRECTION_LABEL, genderOf, ITEM_TYPE_LABEL, type Rating } from '../../domain/types';
 import { useCategory, useItemAudio, useSettings } from '../../hooks/data';
 import {
   Button,
   EmptyState,
+  GenderTag,
   Icon,
   IconButton,
   MissingChip,
@@ -237,7 +238,7 @@ function CardView({
     if (busy) return;
     setBusy(true);
     try {
-await cardsRepo.rate(cardId, rating, { elapsedMs: Date.now() - shownAt.current, practice });
+      await cardsRepo.rate(cardId, rating, { elapsedMs: Date.now() - shownAt.current, practice });
       onRated(cardId, rating);
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Erreur à l’enregistrement');
@@ -262,14 +263,22 @@ await cardsRepo.rate(cardId, rating, { elapsedMs: Date.now() - shownAt.current, 
   let prompt: ReactNode;
   let answer: ReactNode;
   let answerArabic: string | undefined;
+  // The gender belongs to the Darija word: shown with it, so only after the reveal when it's the answer.
+  const gender = <GenderTag gender={genderOf(item)} large />;
   if (card.direction === 'fr_dj') {
     prompt = item.french;
-    answer = item.darijaLatin;
+    answer = (
+      <>
+        {item.darijaLatin}
+        {gender}
+      </>
+    );
     answerArabic = item.darijaArabic;
   } else if (card.direction === 'dj_fr') {
     prompt = (
       <>
         {item.darijaLatin}
+        {gender}
         {item.darijaArabic && showArabic && (
           <div className={`ar ${s.promptAr}`} lang="ar">
             {item.darijaArabic}
@@ -312,7 +321,9 @@ await cardsRepo.rate(cardId, rating, { elapsedMs: Date.now() - shownAt.current, 
   // AUDIO_PLAN.md §3.3: a Darija prompt may play with the prompt; a Darija answer only after the reveal.
   const autoPlay = !!settings?.autoPlayAudio;
   const promptAudio =
-    hasAudio && card.direction === 'dj_fr' ? <ItemAudioButton itemId={item.id} autoPlay={autoPlay} /> : undefined;
+    hasAudio && card.direction === 'dj_fr' ? (
+      <ItemAudioButton itemId={item.id} autoPlay={autoPlay} />
+    ) : undefined;
   const answerAudio =
     hasAudio && card.direction !== 'dj_fr' && revealed ? (
       <ItemAudioButton itemId={item.id} autoPlay={autoPlay} />
@@ -339,7 +350,9 @@ await cardsRepo.rate(cardId, rating, { elapsedMs: Date.now() - shownAt.current, 
           }
           note={note || undefined}
           badge={
-            item.darijaOrigin === 'dictionary' ? <MissingChip>Dictionnaire · à vérifier</MissingChip> : undefined
+            item.darijaOrigin === 'dictionary' ? (
+              <MissingChip>Dictionnaire · à vérifier</MissingChip>
+            ) : undefined
           }
         />
         {!revealed && card.direction === 'dj_fr' && item.darijaArabic && !showArabic && (

@@ -225,7 +225,9 @@ export const itemsRepo = {
     const item: Item = withOrigin<Item>(
       data.type === 'sentence'
         ? { ...base, type: 'sentence', verified: data.verified, replyToId: data.replyToId }
-        : { ...base, type: data.type },
+        : data.type === 'word'
+          ? { ...base, type: 'word', ...(data.gender ? { gender: data.gender } : {}) }
+          : { ...base, type: data.type },
       data.arabicOrigin,
     );
 
@@ -293,6 +295,10 @@ export const itemsRepo = {
       if ('darijaArabic' in data) next.darijaArabic = blankToUndefined(data.darijaArabic);
       next = withOrigin(next, nextOrigin(current, next.darijaArabic, data.arabicOrigin));
       if ('notes' in data) next.notes = blankToUndefined(data.notes);
+      if (next.type === 'word' && 'gender' in data) {
+        if (data.gender) next.gender = data.gender;
+        else delete next.gender;
+      }
       if (next.type === 'sentence') {
         if (data.verified !== undefined) next.verified = data.verified;
         if ('replyToId' in data) next.replyToId = blankToUndefined(data.replyToId);

@@ -16,6 +16,7 @@ import {
   Callout,
   Checkbox,
   FilterChip,
+  GenderPicker,
   LessonChip,
   MissingChip,
   SearchField,
@@ -244,6 +245,7 @@ export function QuickAddSheet({ initialType, initialLessonId, prefill, onClose }
           arabicOrigin: isSuggested(d.darijaArabic, d.arabicSuggested) ? 'suggested' : undefined,
           darijaOrigin: d.darijaOrigin,
           notes: d.notes,
+          gender: d.type === 'word' ? d.gender : undefined,
           categoryIds: d.categoryIds,
           verbForms: d.type === 'verb' ? formsToInput(d.forms) : [],
           linkedItemIds: d.type === 'sentence' ? d.linkedItemIds : [],
@@ -296,6 +298,7 @@ export function QuickAddSheet({ initialType, initialLessonId, prefill, onClose }
     Number(!!d.darijaArabic.trim()) +
     Number(d.categoryIds.length > 0) +
     Number(!!d.notes.trim()) +
+    Number(d.type === 'word' && !!d.gender) +
     (d.type === 'verb' ? formsToInput(d.forms).length : 0) +
     (d.type === 'sentence' ? d.linkedItemIds.length + Number(d.verified) : 0);
   const detailHint = detailsOpen
@@ -310,7 +313,7 @@ export function QuickAddSheet({ initialType, initialLessonId, prefill, onClose }
           ? 'arabe, conjugaison, thème…'
           : d.type === 'sentence'
             ? 'arabe, mots liés, thème…'
-            : 'arabe, thème, notes';
+            : 'genre, arabe, thème, notes';
 
   const footer = (
     <>
@@ -479,6 +482,7 @@ export function QuickAddSheet({ initialType, initialLessonId, prefill, onClose }
 
         {detailsOpen && (
           <div className={s.detailsBody}>
+            {d.type === 'word' && <GenderPicker value={d.gender} onChange={(gender) => update({ gender })} />}
             {suggestion && (
               <ArabicSuggestion
                 suggestion={suggestion}
@@ -690,6 +694,7 @@ function hasDetails(d: Draft): boolean {
   return !!(
     d.darijaArabic.trim() ||
     d.notes.trim() ||
+    (d.type === 'word' && d.gender) ||
     d.categoryIds.length ||
     d.linkedItemIds.length ||
     d.verified ||

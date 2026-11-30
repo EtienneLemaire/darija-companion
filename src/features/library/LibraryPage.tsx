@@ -2,7 +2,14 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { LibraryFilters } from '../../data';
 import { lessonNumberLabel } from '../../domain/dates';
-import { ITEM_TYPE_TAG, STATUS_LABEL, type Item, type ItemStatus, type ItemType } from '../../domain/types';
+import {
+  genderOf,
+  ITEM_TYPE_TAG,
+  STATUS_LABEL,
+  type Item,
+  type ItemStatus,
+  type ItemType,
+} from '../../domain/types';
 import {
   useCategories,
   useItemCounts,
@@ -20,6 +27,7 @@ import {
   Button,
   EmptyState,
   FilterChip,
+  GenderTag,
   Icon,
   ItemRow,
   LinkButton,
@@ -320,6 +328,7 @@ export function LibraryPage() {
                 key={i.id}
                 to={`/element/${i.id}/modifier`}
                 title={i.darijaLatin}
+                gender={genderOf(i)}
                 subtitle={[i.french, ls.length ? `Leçon ${lessonNumberLabel(ls[ls.length - 1])}` : null]
                   .filter(Boolean)
                   .join(' · ')}
@@ -368,6 +377,7 @@ function TableRow({
     >
       <span role="cell" className={s.cellDj}>
         {item.darijaLatin}
+        <GenderTag gender={genderOf(item)} />
         {tag && <span className={s.tag}>{tag}</span>}
         {audio && <AudioMark />}
       </span>

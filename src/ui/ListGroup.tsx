@@ -1,8 +1,9 @@
 import type { HTMLAttributes, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import type { ItemStatus } from '../domain/types';
+import type { Gender, ItemStatus } from '../domain/types';
 import { STATUS_LABEL } from '../domain/types';
 import { MissingChip, TypeTag } from './Chip';
+import { GenderTag } from './Gender';
 import { Icon } from './Icon';
 import s from './ListGroup.module.css';
 import { cx } from './cx';
@@ -31,7 +32,12 @@ export function StatusLegend() {
 /** Small speaker icon: this item has a recording of its pronunciation. */
 export function AudioMark() {
   return (
-    <span className={s.audioMark} role="img" aria-label="Prononciation enregistrée" title="Prononciation enregistrée">
+    <span
+      className={s.audioMark}
+      role="img"
+      aria-label="Prononciation enregistrée"
+      title="Prononciation enregistrée"
+    >
       <Icon name="audio" size={14} />
     </span>
   );
@@ -40,6 +46,8 @@ export function AudioMark() {
 export interface ItemRowProps {
   /** Darija Latin, shown in teal. */
   title: ReactNode;
+  /** A word's gender: "m." / "f." after the title. */
+  gender?: Gender;
   /** French meaning (· source). */
   subtitle?: ReactNode;
   /** Arabic script; a node lets a caller highlight part of it. */
@@ -59,6 +67,7 @@ export interface ItemRowProps {
 /** One line of a list group: dj / fr · source / arabic or "+ arabe" / type tag / status dot. */
 export function ItemRow({
   title,
+  gender,
   subtitle,
   arabic,
   showMissingArabic,
@@ -75,7 +84,10 @@ export function ItemRow({
       {status && <StatusDot status={status} />}
       <div className={s.main}>
         <div className={s.titleLine}>
-          <span className={s.title}>{title}</span>
+          <span className={s.title}>
+            {title}
+            <GenderTag gender={gender} />
+          </span>
           {tag && <TypeTag>{tag}</TypeTag>}
           {audio && <AudioMark />}
         </div>

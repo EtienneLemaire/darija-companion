@@ -49,6 +49,13 @@ export const arabicOriginSchema = z.literal('suggested');
  */
 export const darijaOriginSchema = z.literal('dictionary');
 
+/**
+ * Grammatical gender of a word (masculin / féminin). Optional, set by the learner (never guessed
+ * from the ending: `dar` is feminine). Words only. Not indexed (no Dexie bump).
+ */
+export const GENDERS = ['m', 'f'] as const;
+export const genderSchema = z.enum(GENDERS);
+
 export const isoDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date invalide');
 
 // ---------------------------------------------------------------------------
@@ -80,7 +87,7 @@ const itemBase = {
   archivedAt: timestamp.optional(),
 };
 
-export const wordSchema = z.object({ ...itemBase, type: z.literal('word') });
+export const wordSchema = z.object({ ...itemBase, type: z.literal('word'), gender: genderSchema.optional() });
 export const verbSchema = z.object({ ...itemBase, type: z.literal('verb') });
 export const sentenceSchema = z.object({
   ...itemBase,
@@ -248,6 +255,8 @@ export const itemInputSchema = z.object({
   arabicOrigin: arabicOriginSchema.optional(),
   darijaOrigin: darijaOriginSchema.optional(),
   notes: optionalText,
+  /** Word only. */
+  gender: genderSchema.optional(),
   categoryIds: z.array(id).default([]),
   /** Verb only. */
   verbForms: z.array(verbFormInputSchema).default([]),
@@ -266,6 +275,8 @@ export const itemPatchSchema = z
     /** 'suggested' marks a tapped suggestion; null confirms it. Omitted: editing the Arabic confirms it. */
     arabicOrigin: arabicOriginSchema.nullable(),
     notes: z.string().trim(),
+    /** Word only. null clears it. */
+    gender: genderSchema.nullable(),
     verified: z.boolean(),
     replyToId: z.string(),
   })

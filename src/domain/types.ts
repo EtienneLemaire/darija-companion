@@ -11,6 +11,7 @@ export type Rating = z.infer<typeof s.ratingSchema>;
 export type LinkKind = z.infer<typeof s.linkKindSchema>;
 export type ArabicOrigin = z.infer<typeof s.arabicOriginSchema>;
 export type DarijaOrigin = z.infer<typeof s.darijaOriginSchema>;
+export type Gender = z.infer<typeof s.genderSchema>;
 
 export type Lesson = z.infer<typeof s.lessonSchema>;
 export type Item = z.infer<typeof s.itemSchema>;
@@ -61,6 +62,20 @@ export const TENSE_LABEL: Record<Tense, string> = {
   accompli: 'Accompli',
   inaccompli: 'Inaccompli',
 };
+
+export const GENDER_LABEL: Record<Gender, string> = {
+  m: 'masculin',
+  f: 'féminin',
+};
+
+/** Dictionary abbreviation shown next to the Darija (`mdrasa f.`). */
+export const GENDER_ABBR: Record<Gender, string> = {
+  m: 'm.',
+  f: 'f.',
+};
+
+/** A word's gender, if set (verbs and sentences have none). */
+export const genderOf = (item: Item): Gender | undefined => (item.type === 'word' ? item.gender : undefined);
 
 export const STATUS_LABEL: Record<ItemStatus, string> = {
   new: 'Nouveau',

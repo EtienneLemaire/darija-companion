@@ -1,4 +1,4 @@
-import type { DarijaOrigin, ItemType, Person, Tense } from '../../domain/types';
+import type { DarijaOrigin, Gender, ItemType, Person, Tense } from '../../domain/types';
 
 /**
  * Quick-add draft. Kept in localStorage rather than sessionStorage: Android may kill the
@@ -14,6 +14,8 @@ export interface Draft {
   /** The suggestion the user tapped; the Arabic is saved as "suggested" while it still matches. */
   arabicSuggested?: string;
   notes: string;
+  /** Word only. */
+  gender?: Gender;
   categoryIds: string[];
   forms: Record<Tense, Partial<Record<Person, { latin: string; arabic: string; suggested?: string }>>>;
   linkedItemIds: string[];

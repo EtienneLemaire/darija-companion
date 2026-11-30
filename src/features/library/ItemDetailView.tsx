@@ -3,7 +3,14 @@ import { Link, useNavigate } from 'react-router-dom';
 import { cardsRepo, itemsRepo, toAskRepo, type ItemDetail } from '../../data';
 import { lessonNumberLabel } from '../../domain/dates';
 import { TENSES } from '../../domain/schemas';
-import { ITEM_TYPE_LABEL, STATUS_LABEL, TENSE_LABEL, type Person, type Tense } from '../../domain/types';
+import {
+  genderOf,
+  ITEM_TYPE_LABEL,
+  STATUS_LABEL,
+  TENSE_LABEL,
+  type Person,
+  type Tense,
+} from '../../domain/types';
 import { useItemCards } from '../../hooks/data';
 import { useArabicSources, useArabicSuggestion } from '../../hooks/useArabicSuggestion';
 import { suggestArabic } from '../../domain/translit/suggest';
@@ -20,6 +27,7 @@ import {
   InfoTile,
   RelatedChip,
   Section,
+  GenderTag,
   Segmented,
   StatusDot,
   TextField,
@@ -51,7 +59,10 @@ export function ItemDetailView({ detail }: { detail: ItemDetail }) {
           <span className={s.type}>{ITEM_TYPE_LABEL[item.type]}</span>
         </div>
         <div className={s.forms}>
-          <div className={item.type === 'sentence' ? s.djSentence : s.dj}>{item.darijaLatin}</div>
+          <div className={item.type === 'sentence' ? s.djSentence : s.dj}>
+            {item.darijaLatin}
+            <GenderTag gender={genderOf(item)} large />
+          </div>
           {item.darijaArabic && (
             <div className={`ar ${item.type === 'sentence' ? s.arSentence : s.ar}`} lang="ar">
               {item.darijaArabic}
