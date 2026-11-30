@@ -54,3 +54,14 @@
   color: var(--primary);
   margin-right: 2px;
 }
+.install {
+  border: 1px solid var(--accent-border);
+}
+.install > :last-child {
+  justify-content: flex-end;
+}
+.installTitle {
+  font-weight: 600;
+  font-size: 15px;
+  margin-bottom: 2px;
+}

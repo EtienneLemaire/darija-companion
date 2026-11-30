@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   backupFileName,
   backupRepo,
@@ -20,8 +20,10 @@ import {
 import type { Settings } from '../../domain/types';
 import { useAudioTotalBytes, useCategories, useLastBackupAt, useSettings } from '../../hooks/data';
 import { formatBytes } from '../../domain/audio/format';
-import { isNative } from '../../platform/native';
-import { readFileAsText, shareTextFile } from '../../platform/files';
+import { fileExportMode, readFileAsText, shareTextFile } from '../../platform/files';
+import { storagePersisted } from '../../platform/pwa';
+import { isIOS, runtime, runtimeLabel } from '../../platform/runtime';
+import { useInstall } from '../install/useInstall';
 import {
   Button,
   Callout,
@@ -77,6 +79,8 @@ export function SettingsPage() {
     <Page>
       <PageTitle>Réglages</PageTitle>
 
+      <InstallSection />
+
       <BackupSection />
 
       {settings && <ReviewSettings settings={settings} />}
@@ -102,11 +106,10 @@ export function SettingsPage() {
 
       <Section title="À propos">
         <button type="button" className={s.version} onClick={tapVersion}>
-          Darija Companion · version {__APP_VERSION__}
-          {isNative() ? ' · Android' : ' · navigateur'}
+          Darija Companion · version {__APP_VERSION__} · {runtimeLabel()}
         </button>
         <p className={s.text}>
-          Tes données restent uniquement sur ce téléphone. La sauvegarde JSON est ta copie de secours.
+          Tes données restent uniquement sur cet appareil. La sauvegarde JSON est ta copie de secours.
         </p>
         <p className={s.text}>
           Suggestions d'écriture arabe et dictionnaire anglais → darija :{' '}
@@ -119,6 +122,43 @@ export function SettingsPage() {
 
       {devtools && <DevTools />}
     </Page>
+  );
+}
+
+/** "Installer l'application", while running in a browser tab (PWA_PLAN.md §5). */
+function InstallSection() {
+  const installer = useInstall();
+  if (!installer.available) return null;
+  return (
+    <Section title="Application">
+      <div className={s.card}>
+        <Button block onClick={installer.install}>
+          Installer l'application
+        </Button>
+        <p className={s.text}>
+          Elle s'ouvre ensuite depuis ton écran d'accueil et marche sans internet, comme une vraie app.
+        </p>
+      </div>
+      {installer.sheet}
+    </Section>
+  );
+}
+
+/** "Stockage protégé" from navigator.storage.persisted() (PWA_PLAN.md §8). Web only. */
+function PersistenceStatus() {
+  const [persisted, setPersisted] = useState<boolean | undefined>(undefined);
+  useEffect(() => {
+    let live = true;
+    void storagePersisted().then((p) => live && setPersisted(p));
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (runtime() === 'apk' || persisted === undefined) return null;
+  return (
+    <p className={s.text}>
+      {persisted ? 'Stockage protégé ✓' : 'Stockage non garanti — exporte régulièrement.'}
+    </p>
   );
 }
 
@@ -188,7 +228,7 @@ function BackupSection() {
     if (
       mode === 'replace' &&
       !window.confirm(
-        'Remplacer toutes les données de ce téléphone par celles de la sauvegarde ?\n\nTout ce qui n’est pas dans le fichier sera effacé.',
+        'Remplacer toutes les données de cet appareil par celles de la sauvegarde ?\n\nTout ce qui n’est pas dans le fichier sera effacé.',
       )
     )
       return;
@@ -227,6 +267,7 @@ function BackupSection() {
           <span className={s.strong}>Dernière sauvegarde : </span>
           {last === undefined ? 'jamais' : `${formatDate(last)} (${ago(last)})`}
         </p>
+        <PersistenceStatus />
         {!!audioBytes && (
           <Checkbox
             label={`Inclure les enregistrements audio (≈ ${formatBytes(audioBytes)})`}
@@ -238,8 +279,8 @@ function BackupSection() {
           Exporter une sauvegarde
         </Button>
         <p className={s.text}>
-          {isNative()
-            ? 'Le fichier s’ouvre dans le menu de partage : choisis Drive, Fichiers ou un e-mail.'
+          {fileExportMode() === 'share'
+            ? 'Le fichier s’ouvre dans le menu de partage : choisis Fichiers, Drive ou un e-mail.'
             : 'Le fichier JSON est téléchargé.'}{' '}
           Les enregistrements prennent environ 3 Ko par mot.
         </p>
@@ -270,7 +311,9 @@ function BackupSection() {
           <input
             ref={fileInput}
             type="file"
-            accept="application/json,.json"
+            // iOS sometimes greys out .json files with a MIME list: no filter there, the import
+            // validates the file anyway.
+            accept={isIOS() ? undefined : 'application/json,.json'}
             className="visually-hidden"
             tabIndex={-1}
             aria-label="Choisir un fichier de sauvegarde"

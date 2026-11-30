@@ -2,6 +2,26 @@ import type { SVGProps } from 'react';
 
 /** Icons drawn from the Claude Design screens (24×24, stroked). */
 const PATHS = {
+  // iOS "Partager": square with an arrow up (install steps).
+  share: (
+    <>
+      <path d="M8 9H6a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V10a1 1 0 0 0-1-1h-2" />
+      <path d="M12 3v12M8 7l4-4 4 4" />
+    </>
+  ),
+  addSquare: (
+    <>
+      <rect x="4" y="4" width="16" height="16" rx="3" />
+      <path d="M12 8v8M8 12h8" />
+    </>
+  ),
+  moreVertical: (
+    <>
+      <circle cx="12" cy="5" r="1" />
+      <circle cx="12" cy="12" r="1" />
+      <circle cx="12" cy="19" r="1" />
+    </>
+  ),
   home: <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
   lessons: (
     <>

@@ -3,6 +3,7 @@ import { newId } from '../../domain/ids';
 import { itemInputSchema, itemPatchSchema, verbFormInputSchema } from '../../domain/schemas';
 import {
   buildSearchTokens,
+  collapseDoubles,
   duplicateKey,
   matchesQuery,
   normalizeChars,
@@ -14,6 +15,7 @@ import { letterOf, type FormKey } from '../../domain/arabic/letters';
 import { clozeFor } from '../../domain/cloze';
 import { lookupKey, normalizeArabic } from '../../domain/translit/key';
 import { matchesTemplate, SENTENCE_TEMPLATES } from '../../domain/templates';
+import type { DarijaNumber } from '../../domain/numbers';
 import type {
   ArabicOrigin,
   AudioInput,
@@ -822,6 +824,31 @@ export const itemsRepo = {
           Number(a.item.type === 'sentence') - Number(b.item.type === 'sentence') ||
           a.item.darijaArabic!.length - b.item.darijaArabic!.length ||
           a.item.darijaLatin.localeCompare(b.item.darijaLatin),
+      )
+      .slice(0, limit);
+  },
+
+  /**
+   * Non-archived items whose Darija (Latin or Arabic) contains the number as a whole word, in any
+   * of its usual spellings ("tlt mya" also matches "tltmya"). Words and verbs first, then shorter.
+   */
+  async withNumber(number: DarijaNumber, limit = Infinity): Promise<Item[]> {
+    const key = (t: string) => collapseDoubles(queryTerms(t).join(''));
+    const targets = new Set([number.latin, ...number.variants, number.arabic].map(key).filter(Boolean));
+    const contains = (text: string | undefined) => {
+      if (!text) return false;
+      const words = queryTerms(text).map(collapseDoubles);
+      return words.some((w, i) => targets.has(w) || (i + 1 < words.length && targets.has(w + words[i + 1])));
+    };
+    const items = await db.items
+      .filter((i) => i.archivedAt === undefined && (contains(i.darijaLatin) || contains(i.darijaArabic)))
+      .toArray();
+    return items
+      .sort(
+        (a, b) =>
+          Number(a.type === 'sentence') - Number(b.type === 'sentence') ||
+          a.darijaLatin.length - b.darijaLatin.length ||
+          a.darijaLatin.localeCompare(b.darijaLatin),
       )
       .slice(0, limit);
   },

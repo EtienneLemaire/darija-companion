@@ -35,8 +35,15 @@ export class DarijaDb extends Dexie {
   meta!: EntityTable<Meta, 'key'>;
   audioClips!: EntityTable<AudioClip, 'id'>;
 
-  constructor(name = DB_NAME) {
+  constructor(name = DB_NAME, { onVersionChange = reloadPage }: { onVersionChange?: () => void } = {}) {
     super(name);
+
+    // A newer version of the app (another tab or window, PWA_PLAN.md §3) wants to upgrade the
+    // schema: let it, and reload into the new version instead of blocking it.
+    this.on('versionchange', () => {
+      this.close();
+      onVersionChange();
+    });
 
     // v1 — see IMPLEMENTATION_PLAN.md §3. Every later change bumps the version with an
     // upgrade() and a unit test migrating a fixture of the previous version (plan §6).
@@ -70,6 +77,10 @@ export class DarijaDb extends Dexie {
       tx.table('meta').add({ key: 'schemaVersion', value: SCHEMA_VERSION });
     });
   }
+}
+
+function reloadPage() {
+  if (typeof location !== 'undefined') location.reload();
 }
 
 export const db = new DarijaDb();

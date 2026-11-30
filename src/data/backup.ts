@@ -3,6 +3,7 @@ import { db } from './db';
 import * as s from '../domain/schemas';
 import { base64ToBytes, bytesToBase64 } from '../domain/base64';
 import { clozeFor } from '../domain/cloze';
+import { backupReminderDue } from '../domain/reminders';
 import type {
   AudioClip,
   AudioClipFileRow,
@@ -555,14 +556,18 @@ export const backupRepo = {
     return typeof row?.value === 'number' ? row.value : undefined;
   },
 
-  /** Home reminder: last backup (or, if never, the first item) is older than 14 days. */
-  async needsReminder(now = Date.now(), days = 14): Promise<{ due: boolean; lastBackupAt?: number }> {
+  /**
+   * Home reminder (PWA_PLAN.md §8): last backup (or, if never, the first item) older than 14 days,
+   * with at least 20 items in the notebook.
+   */
+  async needsReminder(
+    now = Date.now(),
+    opts: { days?: number; minItems?: number } = {},
+  ): Promise<{ due: boolean; lastBackupAt?: number }> {
     const last = await this.lastBackupAt();
-    const reference = last ?? (await db.items.orderBy('updatedAt').first())?.createdAt;
-    return {
-      due: reference !== undefined && now - reference > days * 24 * 60 * 60 * 1000,
-      lastBackupAt: last,
-    };
+    const firstItemAt = last === undefined ? (await db.items.orderBy('updatedAt').first())?.createdAt : undefined;
+    const itemCount = await db.items.count();
+    return { due: backupReminderDue({ now, lastBackupAt: last, firstItemAt, itemCount }, opts), lastBackupAt: last };
   },
 };
 

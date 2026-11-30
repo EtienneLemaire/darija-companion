@@ -16,7 +16,7 @@ interface BottomSheetProps {
   auto?: boolean;
 }
 
-/** Dark backdrop, grab handle, scrollable body, sticky footer. Android back closes it. */
+/** Dark backdrop, grab handle, scrollable body, sticky footer. Back (Android button, back gesture, browser back) closes it. */
 export function BottomSheet({
   open,
   title,
@@ -31,7 +31,7 @@ export function BottomSheet({
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
-  useBackHandler(open, () => onCloseRef.current());
+  useBackHandler(open, () => onCloseRef.current(), { history: true });
 
   useEffect(() => {
     if (!open) return;

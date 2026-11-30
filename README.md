@@ -1,7 +1,7 @@
 # Darija Companion
 
-Personal Darija notebook — React + TypeScript + Vite, packaged as an Android APK with Capacitor 6.
-See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) and [darija_companion_design_plan.md](darija_companion_design_plan.md).
+Darija notebook — React + TypeScript + Vite, packaged as an Android APK with Capacitor 6 **and** as an
+installable web app (PWA) on Vercel, from the same build ([PWA_PLAN.md](PWA_PLAN.md)). See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) and [darija_companion_design_plan.md](darija_companion_design_plan.md).
 
 Status: Phases 0–8 done — Release 1 (carnet), Release 2 (révision) and the MVP (situations, sentence builder).
 
@@ -11,7 +11,9 @@ Status: Phases 0–8 done — Release 1 (carnet), Release 2 (révision) and the 
 |---|---|
 | `npm run dev` | Dev server (open in desktop Chrome, mobile emulation). Also reachable from the phone on the LAN. |
 | `npm test` | Unit tests (Vitest + fake-indexeddb). **Run from PowerShell / a `C:\` path** — under Git Bash the lowercase `c:` drive letter makes Vitest load two copies of itself ("failed to find the runner"). |
-| `npm run e2e` | Playwright, Pixel 7 emulation (`npx playwright test screens` writes screenshots of every designed screen to `test-results/screens/`). |
+| `npm run e2e` | Playwright: `pixel7` (Chromium), `iphone` (WebKit) and `pwa` (service worker / offline, against `vite preview` on :5175). `--project=pixel7` for the quick run. `npx playwright test screens` writes screenshots of every designed screen to `test-results/screens/`. |
+| `npm run build && npm run preview` | Production build with the service worker (it is off on the dev server). |
+| `npm run icons` | Regenerate the PWA icons in `public/` from `public/icon.svg` (committed; not run on Vercel). |
 | `npm run lint` / `npm run typecheck` | ESLint (incl. the "UI never imports the DB" rule) / tsc. |
 | `npm run apk` | Web build → `cap sync` → signed release APK. |
 | `npm run install:phone` | `adb install -r` the release APK. **Keeps the app data.** |
@@ -25,6 +27,19 @@ Phone setup (once): Developer options → USB debugging, plug in, accept the PC'
 3. `npm run apk && npm run install:phone`
 
 Never uninstall to update: uninstalling erases IndexedDB.
+
+## Releasing the web app (Vercel)
+
+Vercel project: framework preset Vite, build `npm run build`, output `dist`, Node 22, production branch
+`main` (settings also in [vercel.json](vercel.json), with the SPA rewrite, cache headers and CSP). Every pull
+request gets a preview URL: test there on a real phone before merging.
+
+Deploying = releasing. Bump `version` in `package.json` first; open apps show "Nouvelle version disponible"
+on Accueil (never during a review) and switch on "Recharger". The APK built from the same commit never
+registers the service worker.
+
+The web app and the APK on the same phone are two separate storages: moving between them is
+export → import. On iOS the installed app's storage is also separate from Safari's.
 
 ## The signing key — back it up
 
@@ -56,7 +71,7 @@ src/domain     Zod schemas, types, search normaliser, status, review queue, cloz
 src/scheduler  Scheduler interface + ts-fsrs adapter, interval formatting
 src/data       Dexie db (v1), repositories, backup (export / validate / replace / merge), seed, dev sample + 2 000-item perf data
 src/hooks      live-query hooks over the repositories
-src/platform   Capacitor adapters (back button, status bar, share / file)
+src/platform   Capacitor adapters (back button, status bar, share / file), runtime (apk / pwa / browser), PWA (service worker, install prompt)
 android/       Capacitor Android project (icon, splash, signing config)
 ```
 

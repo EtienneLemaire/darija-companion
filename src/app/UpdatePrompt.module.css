@@ -1,0 +1,38 @@
+.bar {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  /* Above the bottom nav. */
+  bottom: calc(var(--nav-h) + 12px + var(--safe-bottom));
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--text);
+  color: #fff;
+  border-radius: var(--r-lg);
+  padding: 8px 8px 8px 16px;
+  box-shadow: 0 6px 20px rgba(23, 34, 33, 0.25);
+  font: 500 14px var(--font-ui);
+  animation: in 0.2s ease-out;
+}
+.text {
+  flex: 1;
+}
+.later {
+  color: #fff;
+}
+@media (min-width: 900px) {
+  .bar {
+    left: auto;
+    right: 24px;
+    bottom: 24px;
+    max-width: 420px;
+  }
+}
+@keyframes in {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}

@@ -13,6 +13,7 @@ import {
   type SearchFilters,
 } from '../data';
 import { startOfWeek } from '../domain/dates';
+import type { DarijaNumber } from '../domain/numbers';
 
 // Live (auto-refreshing) wrappers around the repositories. `undefined` = still loading.
 
@@ -146,3 +147,7 @@ export const useKnownWords = () => useLiveQuery(() => itemsRepo.knownWords(), []
 /** Notebook items containing a letter (alphabet sheet). Pass `undefined` while the sheet is closed. */
 export const useLetterExamples = (char: string | undefined) =>
   useLiveQuery(() => (char ? itemsRepo.withArabicLetter(char) : []), [char]);
+
+/** Notebook items containing a number (numbers sheet). Pass `undefined` while the sheet is closed. */
+export const useNumberExamples = (number: DarijaNumber | undefined) =>
+  useLiveQuery(() => (number ? itemsRepo.withNumber(number) : []), [number]);

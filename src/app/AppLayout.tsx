@@ -4,6 +4,7 @@ import { SidebarReview } from '../features/home/ReviewHero';
 import { useAndroidBackButton } from '../platform/native';
 import { BottomNav, Sidebar } from '../ui';
 import s from './AppLayout.module.css';
+import { UpdatePrompt } from './UpdatePrompt';
 
 /** Bottom nav below 900px, sidebar from 900px. */
 export function AppLayout() {
@@ -22,6 +23,7 @@ export function AppLayout() {
         <Outlet />
       </div>
       <BottomNav />
+      <UpdatePrompt />
     </div>
   );
 }

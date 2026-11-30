@@ -12,6 +12,8 @@ import { ArabicReviewPage } from '../features/library/ArabicReviewPage';
 import { ItemDetailPage } from '../features/library/ItemDetailPage';
 import { ItemEditPage } from '../features/library/ItemEditPage';
 import { LibraryPage } from '../features/library/LibraryPage';
+import { NumberBuilderPage } from '../features/numbers/NumberBuilderPage';
+import { NumbersPage } from '../features/numbers/NumbersPage';
 import { PracticePage } from '../features/practice/PracticePage';
 import { SentenceBuilderPage } from '../features/practice/SentenceBuilderPage';
 import { SituationPage } from '../features/practice/SituationPage';
@@ -48,6 +50,8 @@ export function App() {
               <Route path="pratiquer/situation/:categoryId" element={<SituationPage />} />
               <Route path="pratiquer/constructeur" element={<SentenceBuilderPage />} />
               <Route path="pratiquer/alphabet" element={<AlphabetPage />} />
+              <Route path="pratiquer/nombres" element={<NumbersPage />} />
+              <Route path="pratiquer/nombres/construire" element={<NumberBuilderPage />} />
               <Route path="a-demander" element={<ToAskPage />} />
               <Route path="dictionnaire" element={<DictionaryPage />} />
               <Route path="reglages" element={<SettingsPage />} />

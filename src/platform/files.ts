@@ -1,10 +1,27 @@
-import { isNative } from './native';
+import { isMobile, runtime } from './runtime';
+
+/** How `shareTextFile` will hand the file over here (Réglages help text). */
+export function fileExportMode(): 'share' | 'download' {
+  if (runtime() === 'apk') return 'share';
+  return isMobile() && typeof navigator.canShare === 'function' && typeof File === 'function'
+    ? 'share'
+    : 'download';
+}
+
+function canShareFile(file: File): boolean {
+  try {
+    return isMobile() && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] });
+  } catch {
+    return false;
+  }
+}
 
 /**
- * Hand a text file to the user.
- * - Android: written to the app's cache dir with @capacitor/filesystem, then opened in the share
+ * Hand a text file to the user (PWA_PLAN.md §7).
+ * - APK: written to the app's cache dir with @capacitor/filesystem, then opened in the share
  *   sheet with @capacitor/share (Drive, Files, email…).
- * - Browser (dev): a regular download.
+ * - Phone browser / installed web app: Web Share with a File (iOS "Enregistrer dans Fichiers").
+ * - Otherwise (desktop, no Web Share): a regular download.
  * Returns false if the user dismissed the share sheet.
  */
 export async function shareTextFile(
@@ -12,7 +29,7 @@ export async function shareTextFile(
   content: string,
   mime = 'application/json',
 ): Promise<boolean> {
-  if (isNative()) {
+  if (runtime() === 'apk') {
     const [{ Filesystem, Directory, Encoding }, { Share }] = await Promise.all([
       import('@capacitor/filesystem'),
       import('@capacitor/share'),
@@ -32,6 +49,22 @@ export async function shareTextFile(
       throw e;
     }
   }
+  const file = typeof File === 'function' ? new File([content], fileName, { type: mime }) : null;
+  if (file && canShareFile(file)) {
+    try {
+      await navigator.share({ files: [file], title: fileName });
+      return true;
+    } catch (e) {
+      if (e instanceof DOMException && e.name === 'AbortError') return false;
+      // NotAllowedError (the tap's user activation expired during the export) and the like:
+      // fall back to a download.
+    }
+  }
+  download(fileName, content, mime);
+  return true;
+}
+
+function download(fileName: string, content: string, mime: string) {
   const url = URL.createObjectURL(new Blob([content], { type: mime }));
   const a = document.createElement('a');
   a.href = url;
@@ -40,7 +73,6 @@ export async function shareTextFile(
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
-  return true;
 }
 
 /** Read a file picked with <input type="file"> (the Android file picker inside the WebView). */

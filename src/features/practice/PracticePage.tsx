@@ -6,7 +6,7 @@ import s from './Practice.module.css';
 
 /**
  * Practise hub: daily review, situations, sentence builder, questions for the next lesson,
- * pronunciation, alphabet.
+ * pronunciation, alphabet, numbers.
  */
 export function PracticePage() {
   const situations = useSituationSummaries();
@@ -82,6 +82,12 @@ export function PracticePage() {
             to="/pratiquer/alphabet"
             title="Alphabet arabe"
             subtitle="Les lettres, leurs 4 formes et leur nom"
+            trailing={<Icon name="chevronRight" size={16} />}
+          />
+          <ItemRow
+            to="/pratiquer/nombres"
+            title="Nombres"
+            subtitle="Compter, dire un prix, en dirhams et en ryal"
             trailing={<Icon name="chevronRight" size={16} />}
           />
         </ListGroup>

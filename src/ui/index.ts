@@ -12,6 +12,7 @@ export { ArabicForms, type FormCell } from './ArabicForms';
 export { TextField, ArabicField, TextArea, SearchField, Checkbox } from './Field';
 export { BottomSheet } from './BottomSheet';
 export { Callout } from './Callout';
+export { InstallSheet, type InstallVariant } from './InstallSheet';
 export {
   LessonCard,
   QuickAddGrid,

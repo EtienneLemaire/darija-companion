@@ -300,10 +300,11 @@ describe('backup', () => {
 
   it('reminds after 14 days without a backup', async () => {
     await fixture();
-    expect((await backupRepo.needsReminder(Date.now())).due).toBe(false);
-    expect((await backupRepo.needsReminder(Date.now() + 15 * 86_400_000)).due).toBe(true);
+    const few = { minItems: 1 };
+    expect((await backupRepo.needsReminder(Date.now(), few)).due).toBe(false);
+    expect((await backupRepo.needsReminder(Date.now() + 15 * 86_400_000, few)).due).toBe(true);
     await backupRepo.exportAll(Date.now() + 15 * 86_400_000);
-    expect((await backupRepo.needsReminder(Date.now() + 16 * 86_400_000)).due).toBe(false);
+    expect((await backupRepo.needsReminder(Date.now() + 16 * 86_400_000, few)).due).toBe(false);
   });
 });
 

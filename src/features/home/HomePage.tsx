@@ -1,5 +1,11 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatLongDate, formatShortDate, lessonNumberLabel } from '../../domain/dates';
+import {
+  BACKUP_REMINDER_SNOOZE_DAYS,
+  dismissedRecently,
+  installHintVisible,
+} from '../../domain/reminders';
 import type { ItemType } from '../../domain/types';
 import {
   useBackupReminder,
@@ -7,7 +13,9 @@ import {
   useSituationSummaries,
   useWeekReviewDays,
 } from '../../hooks/data';
+import { isMobile, runtime } from '../../platform/runtime';
 import {
+  Button,
   Callout,
   ChipLink,
   EmptyState,
@@ -23,8 +31,12 @@ import {
   WeekDots,
 } from '../../ui';
 import { useQuickAdd } from '../capture/QuickAddContext';
+import { BACKUP_REMINDER_KEY, dismissNow, INSTALL_HINT_KEY, readDismissedAt } from '../install/dismissals';
+import { useInstall } from '../install/useInstall';
 import { ReviewHero } from './ReviewHero';
 import s from './HomePage.module.css';
+
+const dayMonth = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' });
 
 export function HomePage() {
   const summaries = useLessonSummaries();
@@ -35,6 +47,18 @@ export function HomePage() {
   const week = useWeekReviewDays();
   const backup = useBackupReminder();
   const quickAdd = useQuickAdd();
+  const installer = useInstall();
+  const [installDismissedAt, setInstallDismissedAt] = useState(() => readDismissedAt(INSTALL_HINT_KEY));
+  const [backupDismissedAt, setBackupDismissedAt] = useState(() => readDismissedAt(BACKUP_REMINDER_KEY));
+  const showInstall =
+    installer.available &&
+    installHintVisible({ runtime: runtime(), mobile: isMobile(), dismissedAt: installDismissedAt });
+  const showBackup = !!backup?.due && !dismissedRecently(backupDismissedAt, BACKUP_REMINDER_SNOOZE_DAYS);
+  const later = (key: string, set: (t: number) => void) => () => {
+    const now = Date.now();
+    dismissNow(key, now);
+    set(now);
+  };
 
   const latest = summaries?.[0];
   // From Home, new items go to the latest lesson if it is still in progress.
@@ -65,20 +89,45 @@ export function HomePage() {
         </div>
       </div>
 
-      <ReviewHero />
-
-      {backup?.due && (
+      {showInstall && (
         <Callout
           tone="accent"
-          row
           actions={
-            <LinkButton to="/reglages" variant="accentOutline" size="sm">
-              Sauvegarder
-            </LinkButton>
+            <>
+              <Button variant="ghost" size="sm" onClick={later(INSTALL_HINT_KEY, setInstallDismissedAt)}>
+                Plus tard
+              </Button>
+              <Button size="sm" onClick={installer.install}>
+                Installer
+              </Button>
+            </>
+          }
+          className={s.install}
+        >
+          <div className={s.installTitle}>Installe Darija Companion</div>
+          Elle marche ensuite sans internet, comme une vraie app.
+        </Callout>
+      )}
+      {installer.sheet}
+
+      <ReviewHero />
+
+      {showBackup && backup && (
+        <Callout
+          tone="accent"
+          actions={
+            <>
+              <Button variant="ghost" size="sm" onClick={later(BACKUP_REMINDER_KEY, setBackupDismissedAt)}>
+                Plus tard
+              </Button>
+              <LinkButton to="/reglages" variant="accentOutline" size="sm">
+                Sauvegarder
+              </LinkButton>
+            </>
           }
         >
           {backup.lastBackupAt
-            ? 'Dernière sauvegarde il y a plus de deux semaines.'
+            ? `Ta dernière sauvegarde date du ${dayMonth.format(backup.lastBackupAt)}.`
             : 'Pas encore de sauvegarde.'}
           <br />
           <span className="muted">Un export JSON, et tes leçons sont à l’abri.</span>
@@ -109,6 +158,12 @@ export function HomePage() {
             }
           >
             Crée la leçon de la semaine, puis ajoute les mots vus en cours.
+            {runtime() !== 'apk' && (
+              <>
+                <br />
+                Tout reste sur ton appareil. Pense à exporter une sauvegarde de temps en temps (Réglages).
+              </>
+            )}
           </EmptyState>
         )}
       </Section>

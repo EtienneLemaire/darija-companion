@@ -95,6 +95,15 @@ test('screenshots of the designed screens with sample data', async ({ page }) =>
   await page.waitForTimeout(400); // let the sheet finish rising
   await page.screenshot({ path: 'test-results/screens/21-alphabet-fiche.png' });
 
+  await page.goto('/pratiquer/nombres');
+  await shot('21b-nombres');
+  await page.goto('/pratiquer/nombres?nombre=5');
+  await expect(page.getByRole('dialog', { name: 'Nombre 5' })).toBeVisible();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: 'test-results/screens/21c-nombres-fiche.png' });
+  await page.goto('/pratiquer/nombres/construire');
+  await shot('21d-nombres-construire');
+
   // Dictionary (DICTIONARY_PLAN.md §7): empty, results, nothing found.
   await page.goto('/dictionnaire');
   await shot('22-dictionnaire');

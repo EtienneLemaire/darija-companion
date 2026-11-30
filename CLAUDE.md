@@ -4,9 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Darija Companion: a personal, offline Moroccan Arabic (Darija) notebook + spaced-repetition app for one user on one
-Android phone. React 18 + TypeScript + Vite, packaged as a sideloaded APK with Capacitor 6. No backend, no
-network at runtime; data lives only in IndexedDB on the phone, and JSON export is the only backup. **The UI is in
+Darija Companion: an offline Moroccan Arabic (Darija) notebook + spaced-repetition app. React 18 + TypeScript +
+Vite, shipped two ways from the same `dist/`: a sideloaded Android APK (Capacitor 6) and an installable web app
+(PWA) on Vercel for Android and iOS ([PWA_PLAN.md](PWA_PLAN.md)). No backend, no accounts; data lives only in
+IndexedDB on the device, and JSON export is the only backup. The only network traffic at runtime is the web
+app's service worker checking for a new version. **The UI is in
 French** — keep user-facing strings French (routes too: `/reglages`, `/revision`, `/pratiquer/alphabet`).
 
 ## Commands
@@ -17,7 +19,9 @@ French** — keep user-facing strings French (routes too: `/reglages`, `/revisio
 | `adb reverse tcp:5173 tcp:5173` | Then open `http://localhost:5173` on the phone: the mic (`getUserMedia`) needs a secure context, which the LAN address isn't |
 | `npm test` | Vitest unit tests (jsdom + fake-indexeddb) |
 | `npx vitest run tests/unit/queue.test.ts` / `npx vitest run -t "name"` | Single test file / test by name |
-| `npm run e2e` | Playwright, Pixel 7 emulation, starts its own Vite on :5174 |
+| `npm run e2e` | Playwright projects `pixel7` (Chromium), `iphone` (WebKit; slow IndexedDB on Windows, long timeouts) and `pwa` (`pwa.spec.ts` against `vite preview` on :5175: service worker, offline). Starts Vite on :5174 |
+| `npm run build && npm run preview` | Test the service worker (never registered on the dev server nor in the APK) |
+| `npm run icons` | Regenerate PWA icons in `public/` from `public/icon.svg` (config: `pwa-assets.config.ts`; output committed) |
 | `npx playwright test tests/e2e/review.spec.ts` | Single e2e spec. `npx playwright test screens` writes screenshots of every screen to `test-results/screens/` |
 | `npm run lint` / `npm run typecheck` | ESLint / `tsc -b` |
 | `npm run build` | typecheck + Vite build to `dist/` |
@@ -41,7 +45,10 @@ Layers, with dependencies pointing down:
 - `src/domain` — pure logic: Zod schemas/types, search normalisation, status, review queue, cloze, sentence
   templates, `arabic/` (letter table and forms), `translit/` (Latin → Arabic suggestion engine).
 - `src/scheduler` — `Scheduler` interface + ts-fsrs adapter. It is the only module that imports `ts-fsrs`.
-- `src/platform` — Capacitor adapters (Android back button, status bar, share/file) and audio: `recorder.ts` (the
+- `src/platform` — `runtime.ts` (`runtime()`: `apk` | `pwa` | `browser`, `isIOS()`, `isStandalone()`: screens ask
+  here, never `navigator.userAgent`), `pwa.ts` (service worker registration via `virtual:pwa-register`, update
+  state, deferred `beforeinstallprompt`), Capacitor adapters (back button: on web, bottom sheets push a history
+  entry so back closes them; status bar; share/file: Capacitor → Web Share with a `File` on phones → download) and audio: `recorder.ts` (the
   only code touching `getUserMedia` / `MediaRecorder`), `audioCodec.ts` (decode → trim → Opus 24 kbps via WebCodecs,
   lazily imported), `player.ts` (one shared player app-wide). The recorder also has a session mode
   (`open()` / `close()`: one stream for many takes) and a dev-only scripted fake (`window.__darijaFakeRecorder`)
@@ -68,7 +75,11 @@ Rules enforced or relied on:
   CC BY-NC 4.0 and must stay credited in Réglages › À propos.
 - Anything that must survive Android killing the WebView (quick-add drafts, the day's review session) goes to
   `localStorage`, not `sessionStorage`.
-- All assets (fonts via `@fontsource`, lexicon) are bundled — nothing may be fetched from the network at runtime.
+- All assets (fonts via `@fontsource`, lexicon) are bundled — nothing may be fetched from the network at runtime
+  (the service worker's update check is the only exception; `vercel.json`'s CSP enforces it). The service worker
+  precaches the whole build: keep `maximumFileSizeToCacheInBytes` in `vite.config.ts` above the lexicon chunk
+  (~2.1 MB), or it is silently left out and Arabic suggestions break offline.
+- The update toast lives in `AppLayout` only, never on `FocusLayout` screens (review, exercises).
 - Audio ([AUDIO_PLAN.md](AUDIO_PLAN.md)): one recording per item in the `audioClips` table (Dexie v2), bytes as
   `ArrayBuffer`, base64 in backups (format v2). Trimming / normalising is pure code in `src/domain/audio/`
   (with a hand-written WebM muxer, no dependency). Forms save the take with the item (`itemsRepo.create/update`
@@ -78,6 +89,11 @@ Rules enforced or relied on:
 Tests: unit tests in `tests/unit` get a fresh DB before each test ([tests/unit/setup.ts](tests/unit/setup.ts)). E2E
 tests use `loadSample()` from [tests/e2e/helpers.ts](tests/e2e/helpers.ts), which loads the dev sample data via the
 Réglages screen (dev tools are always visible on the dev server; on device, tap the version line 5 times).
+
+## Releasing the web app
+
+Vercel deploys `main` (`vercel.json`: SPA rewrite, `no-cache` on `sw.js` / `index.html`, CSP). Bump `version`
+first, as for the APK. Changing the domain later strands users' data (storage is per origin).
 
 ## Releasing to the phone
 
