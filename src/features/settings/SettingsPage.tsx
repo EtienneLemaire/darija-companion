@@ -184,9 +184,19 @@ function BackupSection() {
   const exportNow = async () => {
     setBusy(true);
     try {
-      const backup = await backupRepo.exportAll(Date.now(), { includeAudio });
+      // Recordings left out on purpose: the file isn't a full backup.
+      const complete = includeAudio || !audioBytes;
+      const backup = await backupRepo.exportAll(Date.now(), { includeAudio: complete });
       const shared = await shareTextFile(backupFileName(), JSON.stringify(backup));
-      toast(shared ? 'Sauvegarde exportée' : 'Export annulé');
+      // Only a file actually handed over, with everything in it, counts as "Dernière sauvegarde".
+      if (shared && complete) await backupRepo.markBackedUp(backup.exportedAt);
+      toast(
+        !shared
+          ? 'Export annulé'
+          : complete
+            ? 'Sauvegarde exportée'
+            : 'Exportée sans les enregistrements : ce n’est pas une sauvegarde complète',
+      );
     } catch (e) {
       toast(e instanceof Error ? `Export impossible : ${e.message}` : 'Export impossible');
     } finally {
@@ -282,6 +292,12 @@ function BackupSection() {
             checked={includeAudio}
             onChange={setIncludeAudio}
           />
+        )}
+        {!!audioBytes && !includeAudio && (
+          <p className={s.text}>
+            Sans les enregistrements, l’export ne compte pas comme sauvegarde : la date ci-dessus et le rappel
+            ne changent pas.
+          </p>
         )}
         <Button block disabled={busy} onClick={() => void exportNow()}>
           Exporter une sauvegarde

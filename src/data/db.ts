@@ -18,7 +18,7 @@ import { starterCategories } from './seed';
 
 export const DB_NAME = 'darija-companion';
 /** Current Dexie schema version (kept in meta.schemaVersion). */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export class DarijaDb extends Dexie {
   lessons!: EntityTable<Lesson, 'id'>;
@@ -68,6 +68,32 @@ export class DarijaDb extends Dexie {
       .stores({ audioClips: 'id, &[ownerType+ownerId], updatedAt, bytes' })
       .upgrade(async (tx) => {
         await tx.table('meta').put({ key: 'schemaVersion', value: 2 });
+      });
+
+    // v3 — `updatedAt` on variants, categories and toAsk, so a backup merge can tell which side
+    // changed last (it used to fall back to createdAt, so edits there never merged). No index change.
+    this.version(3)
+      .stores({})
+      .upgrade(async (tx) => {
+        await tx
+          .table('variants')
+          .toCollection()
+          .modify((v: { createdAt: number; updatedAt?: number }) => {
+            v.updatedAt ??= v.createdAt;
+          });
+        await tx
+          .table('categories')
+          .toCollection()
+          .modify((c: { createdAt: number; updatedAt?: number }) => {
+            c.updatedAt ??= c.createdAt;
+          });
+        await tx
+          .table('toAsk')
+          .toCollection()
+          .modify((t: { createdAt: number; doneAt?: number; updatedAt?: number }) => {
+            t.updatedAt ??= t.doneAt ?? t.createdAt;
+          });
+        await tx.table('meta').put({ key: 'schemaVersion', value: 3 });
       });
 
     // First launch: starter topics (spec §7) and situations (spec §6).

@@ -5,9 +5,22 @@ import { todayIso } from '../../domain/dates';
 import { lessonInputSchema } from '../../domain/schemas';
 import type { LessonStatus } from '../../domain/types';
 import { useLesson, useLessonSummary, useNextLessonNumber } from '../../hooks/data';
-import { Button, Page, PageHeader, PageTitle, Segmented, TextArea, TextField, useToast } from '../../ui';
+import { under, useLeave, useUnsavedChangesGuard } from '../../platform/navigation';
+import {
+  Button,
+  Page,
+  PageHeader,
+  PageTitle,
+  Segmented,
+  TextArea,
+  TextField,
+  useAsyncAction,
+  useToast,
+} from '../../ui';
 import { NotFound } from '../../app/NotFound';
 import s from './Lessons.module.css';
+
+const DISCARD = 'Quitter sans enregistrer ?\n\nTes modifications de la leçon seront perdues.';
 
 interface FormState {
   number: string;
@@ -23,45 +36,58 @@ export function LessonFormPage() {
   const { lessonId } = useParams();
   const editing = !!lessonId;
   const navigate = useNavigate();
+  const leave = useLeave();
   const toast = useToast();
+  const { busy, run } = useAsyncAction();
   const existing = useLesson(lessonId);
   const summary = useLessonSummary(lessonId);
   const nextNumber = useNextLessonNumber();
 
   const [form, setForm] = useState<FormState | null>(null);
+  // The form as first filled: anything else is unsaved.
+  const [initial, setInitial] = useState<FormState | null>(null);
   const [errors, setErrors] = useState<Partial<Record<keyof FormState, string>>>({});
 
   // Initialise once the data is there.
   useEffect(() => {
     if (form) return;
+    let first: FormState | null = null;
     if (editing && existing) {
-      setForm({
+      first = {
         number: String(existing.number),
         title: existing.title,
         date: existing.date,
         reference: existing.reference ?? '',
         notes: existing.notes ?? '',
         status: existing.status,
-      });
+      };
     } else if (!editing && nextNumber !== undefined) {
-      setForm({
+      first = {
         number: String(nextNumber),
         title: '',
         date: todayIso(),
         reference: '',
         notes: '',
         status: 'in_progress',
-      });
+      };
+    }
+    if (first) {
+      setForm(first);
+      setInitial(first);
     }
   }, [editing, existing, nextNumber, form]);
 
-  if (editing && existing === undefined && summary === undefined) return null;
+  const dirty = !!form && !!initial && JSON.stringify(form) !== JSON.stringify(initial);
+  // Leaving with unsaved changes (back link, tabs, Android / browser back) asks first.
+  const allowLeave = useUnsavedChangesGuard(dirty, DISCARD);
+
+  if (editing && existing === undefined) return null;
   if (editing && !existing) return <NotFound what="Cette leçon" />;
   if (!form) return null;
 
   const set = (patch: Partial<FormState>) => setForm({ ...form, ...patch });
 
-  const submit = async (e: FormEvent) => {
+  const submit = (e: FormEvent) => {
     e.preventDefault();
     const parsed = lessonInputSchema.safeParse(form);
     if (!parsed.success) {
@@ -70,14 +96,19 @@ export function LessonFormPage() {
       setErrors(errs);
       return;
     }
-    if (editing) {
-      await lessonsRepo.update(lessonId!, parsed.data);
-      toast('Leçon mise à jour');
-      navigate(`/lecons/${lessonId}`, { replace: true });
-    } else {
-      const lesson = await lessonsRepo.create(parsed.data);
-      navigate(`/lecons/${lesson.id}`, { replace: true });
-    }
+    void run(async () => {
+      if (editing) {
+        await lessonsRepo.update(lessonId!, parsed.data);
+        toast('Leçon mise à jour');
+        allowLeave();
+        leave.up(`/lecons/${lessonId}`);
+      } else {
+        const lesson = await lessonsRepo.create(parsed.data);
+        allowLeave();
+        // The new lesson takes the form's place: Back doesn't return to an empty form.
+        navigate(`/lecons/${lesson.id}`, { replace: true });
+      }
+    });
   };
 
   const remove = async () => {
@@ -89,9 +120,13 @@ export function LessonFormPage() {
           : 'Elle ne contient aucun élément.'),
     );
     if (!ok) return;
-    await lessonsRepo.delete(lessonId!);
-    toast('Leçon supprimée');
-    navigate('/lecons', { replace: true });
+    await run(async () => {
+      await lessonsRepo.delete(lessonId!);
+      toast('Leçon supprimée');
+      allowLeave();
+      // Back past the deleted lesson's pages (lesson, form), to where the learner was before.
+      leave.afterDelete(under(`/lecons/${lessonId}`), '/lecons');
+    });
   };
 
   return (
@@ -102,7 +137,7 @@ export function LessonFormPage() {
       />
       <PageTitle>{editing ? 'Modifier la leçon' : 'Nouvelle leçon'}</PageTitle>
 
-      <form className={s.form} onSubmit={(e) => void submit(e)} noValidate>
+      <form className={s.form} onSubmit={submit} noValidate>
         <div className={s.twoCols}>
           <TextField
             label="Numéro"
@@ -155,14 +190,14 @@ export function LessonFormPage() {
         </div>
 
         <div className={s.formActions}>
-          <Button type="submit" size="lg" block>
+          <Button type="submit" size="lg" block disabled={busy}>
             {editing ? 'Enregistrer' : 'Créer la leçon'}
           </Button>
         </div>
 
         {editing && (
           <div className={s.danger}>
-            <Button variant="danger" block onClick={() => void remove()}>
+            <Button variant="danger" block disabled={busy} onClick={() => void remove()}>
               Supprimer la leçon
             </Button>
           </div>

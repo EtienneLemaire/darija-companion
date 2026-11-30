@@ -29,19 +29,23 @@ export const categoriesRepo = {
     if (!clean) throw new Error('Nom de thème vide');
     const existing = await db.categories.where('name').equals(clean).first();
     if (existing) return existing;
+    const now = Date.now();
     const cat: Category = {
       id: newId(),
       name: clean,
       description: opts.description?.trim() || undefined,
       isSituation: !!opts.isSituation,
-      createdAt: Date.now(),
+      createdAt: now,
+      updatedAt: now,
     };
     await db.categories.add(cat);
     return cat;
   },
 
   async rename(id: string, name: string): Promise<void> {
-    await db.categories.update(id, { name: name.trim() });
+    const clean = name.trim();
+    if (!clean) throw new Error('Nom de thème vide');
+    await db.categories.update(id, { name: clean, updatedAt: Date.now() });
   },
 
   /** Deleting a category only removes the tags; items are kept. */

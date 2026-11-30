@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useRef, useState, type FormEvent, type MutableRefObject } from 'react';
+import { useLocation, useParams } from 'react-router-dom';
 import { categoriesRepo, itemsRepo, type ItemDetail } from '../../data';
 import { lessonNumberLabel } from '../../domain/dates';
 import { PERSONS, TENSES } from '../../domain/schemas';
@@ -15,7 +15,7 @@ import {
 import { useCategories, useItemAudio, useItemDetail, useLessons } from '../../hooks/data';
 import { useArabicSources, useArabicSuggestion } from '../../hooks/useArabicSuggestion';
 import { suggestArabic } from '../../domain/translit/suggest';
-import { useBackHandler } from '../../platform/backButton';
+import { under, useLeave, useUnsavedChangesGuard } from '../../platform/navigation';
 import {
   ActionPill,
   ArabicField,
@@ -32,6 +32,7 @@ import {
   Segmented,
   TextArea,
   TextField,
+  useAsyncAction,
   useToast,
 } from '../../ui';
 import { NotFound } from '../../app/NotFound';
@@ -41,7 +42,7 @@ import s from './ItemEdit.module.css';
 
 const TITLE = { word: 'Modifier le mot', verb: 'Modifier le verbe', sentence: 'Modifier la phrase' } as const;
 const DISCARD =
-  'Quitter sans enregistrer ?\n\nTes modifications (sens, darija, genre, arabe, prononciation, notes) seront perdues.';
+  'Quitter sans enregistrer ?\n\nTes modifications (sens, darija, genre, arabe, prononciation, notes, conjugaison) seront perdues.';
 
 /**
  * Edit form (plan Phase 4): main fields (saved with the bar that appears once something changed),
@@ -61,8 +62,9 @@ type AudioChange = { kind: 'keep' } | { kind: 'set'; take: AudioTake } | { kind:
 
 function EditForm({ detail, savedClip }: { detail: ItemDetail; savedClip: AudioClip | null }) {
   const { item } = detail;
-  const navigate = useNavigate();
+  const leave = useLeave();
   const toast = useToast();
+  const { busy, run } = useAsyncAction();
   const [french, setFrench] = useState(item.french);
   const [darijaLatin, setDarijaLatin] = useState(item.darijaLatin);
   const location = useLocation();
@@ -85,13 +87,15 @@ function EditForm({ detail, savedClip }: { detail: ItemDetail; savedClip: AudioC
   const shownAudio: AudioTake | null =
     audio.kind === 'set' ? audio.take : audio.kind === 'remove' ? null : initialClip;
   const prof = detail.variants.find((v) => v.source === 'prof');
-  // Opened straight from the library (or the fiche): leave to wherever we came from.
-  const leave = () => {
-    if ((window.history.state as { idx?: number } | null)?.idx) navigate(-1);
-    else navigate(`/element/${item.id}`, { replace: true });
-  };
+  const fiche = `/element/${item.id}`;
+  // Opened from the library, the fiche, a review…: leave to wherever we came from.
+  const leaveForm = () => leave.back(fiche);
+  // Verbs: the conjugation table has its own button, but unsaved rows count as unsaved changes too
+  // (the guard asks before leaving, and the save bar saves them with the main fields).
+  const [formsChanged, setFormsChanged] = useState(false);
+  const saveForms = useRef<(() => Promise<void>) | null>(null);
 
-  const dirty =
+  const mainDirty =
     french !== item.french ||
     darijaLatin !== item.darijaLatin ||
     darijaArabic !== (item.darijaArabic ?? '') ||
@@ -100,13 +104,11 @@ function EditForm({ detail, savedClip }: { detail: ItemDetail; savedClip: AudioC
     (item.type === 'sentence' && verified !== !!item.verified) ||
     audio.kind === 'set' ||
     (audio.kind === 'remove' && !!initialClip);
-  // Unsaved main fields: ask before leaving (back link, Fiche, Android back button).
-  const confirmDiscard = () => !dirty || window.confirm(DISCARD);
-  useBackHandler(dirty, () => {
-    if (confirmDiscard()) leave();
-  });
+  const dirty = mainDirty || formsChanged;
+  // Unsaved main fields or conjugation: any way of leaving (back link, Fiche, tabs, Android / browser back) asks first.
+  const allowLeave = useUnsavedChangesGuard(dirty, DISCARD);
 
-  const save = async (e: FormEvent) => {
+  const save = (e: FormEvent) => {
     e.preventDefault();
     const errs: typeof errors = {};
     if (!french.trim()) errs.french = 'Champ obligatoire';
@@ -119,38 +121,39 @@ function EditForm({ detail, savedClip }: { detail: ItemDetail; savedClip: AudioC
         : audio.kind === 'remove' && initialClip
           ? { audio: null }
           : {};
-    await itemsRepo.update(
-      item.id,
-      {
-        french,
-        darijaLatin,
-        darijaArabic,
-        // Still the tapped suggestion → "suggested"; edited by hand → confirmed.
-        arabicOrigin: suggested && darijaArabic.trim() === suggested.trim() ? 'suggested' : null,
-        notes,
-        ...(item.type === 'word' ? { gender: gender ?? null } : {}),
-        ...(item.type === 'sentence' ? { verified } : {}),
-      },
-      audioOpt,
-    );
-    toast('Enregistré');
-    leave();
+    void run(async () => {
+      if (mainDirty)
+        await itemsRepo.update(
+          item.id,
+          {
+            french,
+            darijaLatin,
+            darijaArabic,
+            // Still the tapped suggestion → "suggested"; edited by hand → confirmed.
+            arabicOrigin: suggested && darijaArabic.trim() === suggested.trim() ? 'suggested' : null,
+            notes,
+            ...(item.type === 'word' ? { gender: gender ?? null } : {}),
+            ...(item.type === 'sentence' ? { verified } : {}),
+          },
+          audioOpt,
+        );
+      if (formsChanged) await saveForms.current?.();
+      toast('Enregistré');
+      allowLeave();
+      leaveForm();
+    });
   };
 
   return (
     <Page withHeader>
       <PageHeader
         backLabel={dirty ? 'Annuler' : 'Retour'}
-        onBack={() => confirmDiscard() && leave()}
-        action={
-          <ActionPill onClick={() => confirmDiscard() && navigate(`/element/${item.id}`, { replace: true })}>
-            Fiche
-          </ActionPill>
-        }
+        onBack={leaveForm}
+        action={<ActionPill onClick={() => leave.up(fiche)}>Fiche</ActionPill>}
       />
       <PageTitle>{TITLE[item.type]}</PageTitle>
 
-      <form id="item-edit" className={s.form} onSubmit={(e) => void save(e)} noValidate>
+      <form id="item-edit" className={s.form} onSubmit={save} noValidate>
         <TextField label="Sens en français" value={french} onChange={setFrench} error={errors.french} />
         <TextField
           label="Darija (forme affichée)"
@@ -205,7 +208,7 @@ function EditForm({ detail, savedClip }: { detail: ItemDetail; savedClip: AudioC
           <div className={s.saveBar}>
             <div className={s.saveInner}>
               <span className={s.saveLabel}>Modifications non enregistrées</span>
-              <Button type="submit" form="item-edit">
+              <Button type="submit" form="item-edit" disabled={busy}>
                 Enregistrer
               </Button>
             </div>
@@ -223,12 +226,19 @@ function EditForm({ detail, savedClip }: { detail: ItemDetail; savedClip: AudioC
           if (v.darijaArabic) setDarijaArabic(v.darijaArabic);
         }}
       />
-      {item.type === 'verb' && <VerbForms verbId={item.id} forms={detail.verbForms} />}
+      {item.type === 'verb' && (
+        <VerbForms
+          verbId={item.id}
+          forms={detail.verbForms}
+          onChanged={setFormsChanged}
+          saveRef={saveForms}
+        />
+      )}
       {item.type === 'sentence' && <SentenceLinks detail={detail} />}
       <RelatedItems detail={detail} />
       <Themes itemId={item.id} selected={detail.categories.map((c) => c.id)} />
       <Lessons itemId={item.id} selected={detail.lessons.map((l) => l.id)} />
-      <Danger item={item} />
+      <Danger item={item} allowLeave={allowLeave} />
     </Page>
   );
 }
@@ -418,9 +428,23 @@ function toState(forms: ItemDetail['verbForms']): FormsState {
   return st;
 }
 
-/** All 8 persons of both tenses; only filled rows are saved, cleared rows are deleted. */
-function VerbForms({ verbId, forms }: { verbId: string; forms: ItemDetail['verbForms'] }) {
+/**
+ * All 8 persons of both tenses; only filled rows are saved, cleared rows are deleted, in one
+ * transaction. `onChanged` / `saveRef` let the page guard and save unsaved rows with the main fields.
+ */
+function VerbForms({
+  verbId,
+  forms,
+  onChanged,
+  saveRef,
+}: {
+  verbId: string;
+  forms: ItemDetail['verbForms'];
+  onChanged: (changed: boolean) => void;
+  saveRef: MutableRefObject<(() => Promise<void>) | null>;
+}) {
   const toast = useToast();
+  const { busy, run } = useAsyncAction();
   const [tense, setTense] = useState<Tense>('inaccompli');
   const [state, setState] = useState<FormsState>(() => toState(forms));
   const arabicSources = useArabicSources();
@@ -438,14 +462,18 @@ function VerbForms({ verbId, forms }: { verbId: string; forms: ItemDetail['verbF
     }),
   );
 
-  const save = async () => {
+  useEffect(() => onChanged(changed), [changed, onChanged]);
+
+  const persist = async () => {
+    const set: Parameters<typeof itemsRepo.saveVerbForms>[1]['set'] = [];
+    const remove: string[] = [];
     for (const t of TENSES)
       for (const p of PERSONS) {
         const cur = state[t][p];
         const orig = forms.find((f) => f.tense === t && f.person === p);
         if (cur?.latin.trim()) {
           if (cur.latin.trim() !== orig?.darijaLatin || cur.arabic.trim() !== (orig?.darijaArabic ?? ''))
-            await itemsRepo.setVerbForm(verbId, {
+            set.push({
               tense: t,
               person: p,
               darijaLatin: cur.latin,
@@ -453,11 +481,15 @@ function VerbForms({ verbId, forms }: { verbId: string; forms: ItemDetail['verbF
               arabicOrigin: cur.suggested && cur.arabic.trim() === cur.suggested.trim() ? 'suggested' : null,
             });
         } else if (orig) {
-          await itemsRepo.deleteVerbForm(orig.id);
+          remove.push(orig.id);
         }
       }
-    toast('Conjugaison enregistrée');
+    await itemsRepo.saveVerbForms(verbId, { set, remove });
   };
+  // The page's save bar saves the table too.
+  useEffect(() => {
+    saveRef.current = persist;
+  });
 
   return (
     <Section title="Conjugaison">
@@ -507,7 +539,17 @@ function VerbForms({ verbId, forms }: { verbId: string; forms: ItemDetail['verbF
           );
         })}
       </div>
-      <Button variant="secondary" size="sm" disabled={!changed} onClick={() => void save()}>
+      <Button
+        variant="secondary"
+        size="sm"
+        disabled={!changed || busy}
+        onClick={() =>
+          void run(async () => {
+            await persist();
+            toast('Conjugaison enregistrée');
+          })
+        }
+      >
         Enregistrer la conjugaison
       </Button>
     </Section>
@@ -634,16 +676,24 @@ function Lessons({ itemId, selected }: { itemId: string; selected: string[] }) {
   );
 }
 
-function Danger({ item }: { item: Item }) {
+function Danger({ item, allowLeave }: { item: Item; allowLeave: () => void }) {
   const toast = useToast();
-  const navigate = useNavigate();
+  const leave = useLeave();
+  const { busy, run } = useAsyncAction();
+  const fiche = `/element/${item.id}`;
   return (
     <section className={s.danger}>
       {item.archivedAt ? (
         <Button
           variant="secondary"
           block
-          onClick={() => void itemsRepo.unarchive(item.id).then(() => toast('Désarchivé'))}
+          disabled={busy}
+          onClick={() =>
+            void run(async () => {
+              await itemsRepo.unarchive(item.id);
+              toast('Désarchivé');
+            })
+          }
         >
           Désarchiver
         </Button>
@@ -651,10 +701,12 @@ function Danger({ item }: { item: Item }) {
         <Button
           variant="secondary"
           block
+          disabled={busy}
           onClick={() =>
-            void itemsRepo.archive(item.id).then(() => {
+            void run(async () => {
+              await itemsRepo.archive(item.id);
               toast('Archivé : retiré des listes et des révisions');
-              navigate(`/element/${item.id}`, { replace: true });
+              leave.up(fiche);
             })
           }
         >
@@ -665,6 +717,7 @@ function Danger({ item }: { item: Item }) {
       <Button
         variant="danger"
         block
+        disabled={busy}
         onClick={() => {
           if (
             !window.confirm(
@@ -672,9 +725,12 @@ function Danger({ item }: { item: Item }) {
             )
           )
             return;
-          void itemsRepo.deletePermanently(item.id).then(() => {
+          void run(async () => {
+            await itemsRepo.deletePermanently(item.id);
             toast('Élément supprimé');
-            navigate('/bibliotheque', { replace: true });
+            allowLeave();
+            // Back past the deleted item's pages (fiche, this form), to where the learner was before.
+            leave.afterDelete(under(fiche), '/bibliotheque');
           });
         }}
       >

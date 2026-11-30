@@ -26,9 +26,10 @@ import { settingsRepo } from './repositories/settings';
 export const BACKUP_APP = 'darija-companion';
 /**
  * Bumped together with the Dexie schema version. v2: `audioClips` (bytes in base64) and `kind`.
- * v1 files still import (no recordings, kind = backup).
+ * v3: `updatedAt` on variants, categories and toAsk. v1 / v2 files still import (no recordings,
+ * kind = backup; a missing `updatedAt` is taken from `createdAt`, or `doneAt` for a question).
  */
-export const BACKUP_SCHEMA_VERSION = 2;
+export const BACKUP_SCHEMA_VERSION = 3;
 
 /**
  * 'backup': the learner's own copy (everything). 'carnet': a notebook given to another learner,
@@ -103,18 +104,31 @@ const audioClipFromFile = s.audioClipFileSchema
 
 const toFileRow = (c: AudioClip): AudioClipFileRow => ({ ...c, data: bytesToBase64(c.data) });
 
+/** Rows from a format 1 / 2 file have no `updatedAt`: take it from `fallback` before validating. */
+const withUpdatedAt = <T extends z.ZodTypeAny>(
+  schema: T,
+  fallback: (row: Record<string, unknown>) => unknown,
+) =>
+  z.preprocess(
+    (row) =>
+      row && typeof row === 'object' && !('updatedAt' in row)
+        ? { ...row, updatedAt: fallback(row as Record<string, unknown>) }
+        : row,
+    schema,
+  );
+
 const TABLE_SCHEMAS: { [K in TableName]: z.ZodType<BackupData[K][number], z.ZodTypeDef, unknown> } = {
   lessons: s.lessonSchema,
   items: s.itemSchema,
   verbForms: s.verbFormSchema,
-  variants: s.variantSchema,
-  categories: s.categorySchema,
+  variants: withUpdatedAt(s.variantSchema, (r) => r.createdAt),
+  categories: withUpdatedAt(s.categorySchema, (r) => r.createdAt),
   itemCategories: s.itemCategorySchema,
   lessonItems: s.lessonItemSchema,
   links: s.linkSchema,
   cards: s.cardSchema,
   reviewLog: s.reviewLogSchema,
-  toAsk: s.toAskSchema,
+  toAsk: withUpdatedAt(s.toAskSchema, (r) => r.doneAt ?? r.createdAt),
   meta: s.metaSchema,
   audioClips: audioClipFromFile as unknown as z.ZodType<AudioClip, z.ZodTypeDef, unknown>,
 };
@@ -337,8 +351,9 @@ export interface ImportResult {
 
 export const backupRepo = {
   /**
-   * Every table, as one JSON-serialisable object (recordings in base64). Also records the backup
-   * date. `includeAudio: false` leaves the recordings out (smaller file).
+   * Every table, as one JSON-serialisable object (recordings in base64). `includeAudio: false`
+   * leaves the recordings out (smaller file). Doesn't record the backup date: the caller does,
+   * with `markBackedUp`, once the file was actually handed over.
    */
   async exportAll(now = Date.now(), opts: { includeAudio?: boolean } = {}): Promise<BackupFile> {
     const includeAudio = opts.includeAudio ?? true;
@@ -351,7 +366,6 @@ export const backupRepo = {
       }
     });
     data.meta = data.meta.filter((m) => !LOCAL_META.has(m.key));
-    await db.meta.put({ key: 'lastBackupAt', value: now });
     return {
       app: BACKUP_APP,
       schemaVersion: BACKUP_SCHEMA_VERSION,
@@ -399,6 +413,14 @@ export const backupRepo = {
     };
   },
 
+  /**
+   * The export was saved or shared (not cancelled) and holds everything: from now on it is "Dernière
+   * sauvegarde" and the Home reminder waits again. An export without the recordings doesn't count.
+   */
+  async markBackedUp(at: number): Promise<void> {
+    await db.meta.put({ key: 'lastBackupAt', value: at });
+  },
+
   validate: validateBackup,
 
   /** Erase everything and load the backup, in one transaction (all or nothing). Not for a carnet. */
@@ -435,7 +457,8 @@ export const backupRepo = {
     const settings = kind === 'carnet' ? await settingsRepo.get() : undefined;
     let newCards = 0;
     await db.transaction('rw', Object.values(t), async () => {
-      // Categories: unique by name → map incoming ids onto existing ones.
+      // Categories: unique by name → map incoming ids onto existing ones. Same id on both sides:
+      // the newest wins (a rename made on the other device).
       const catMap = new Map<string, string>();
       let n = 0;
       for (const c of d.categories) {
@@ -445,8 +468,8 @@ export const backupRepo = {
           catMap.set(c.id, byName.id);
           continue;
         }
-        if (!byId) {
-          await db.categories.add(c);
+        if (!byId || c.updatedAt > byId.updatedAt) {
+          await db.categories.put(c);
           n++;
         }
       }

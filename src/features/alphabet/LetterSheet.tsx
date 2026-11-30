@@ -261,7 +261,7 @@ export function LetterSheet({
   onClose: () => void;
 }) {
   return (
-    <BottomSheet open={!!letter} auto title={letter?.nameFr ?? ''} onClose={onClose}>
+    <BottomSheet open={!!letter} auto history={false} title={letter?.nameFr ?? ''} onClose={onClose}>
       {letter && <LetterDetail letter={letter} onPick={onPick} showName={false} />}
     </BottomSheet>
   );

@@ -34,7 +34,14 @@ No navigation, no update toast: one task, full screen. Android back still works.
 
 ## Rules the layers rely on
 
-- Bottom sheets push a history entry on the web, so Back closes the sheet before leaving the page.
+- Bottom sheets push a history entry on the web, so Back closes the sheet before leaving the page, except
+  sheets whose open state is in the URL (letter, number fiche): opening them pushes that URL instead.
+- Screens leave through `useLeave()` ([navigation.ts](../../src/platform/navigation.ts)): `back` (to the caller),
+  `up` (to the parent, never pushed), `afterDelete` (past the deleted thing's pages). ESLint forbids
+  `navigate(-n)` and `history.back()` elsewhere. After any back link, save, cancel, quit or delete, Back goes
+  where the learner expects ([navigation.spec.ts](../../tests/e2e/navigation.spec.ts)).
+- Forms with unsaved changes (lesson form, item edit) use `useUnsavedChangesGuard`: every way of leaving asks.
+  It needs the data router (`createBrowserRouter` in App.tsx).
 - State that must survive Android killing the WebView (Quick Add draft, review session) lives in
   `localStorage`.
 - Screens ask `platform/runtime` (`apk` | `pwa` | `browser`) to decide what to show (install card, storage

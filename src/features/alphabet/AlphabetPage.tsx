@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useLeave } from '../../platform/navigation';
 import {
   displayForms,
   familyOf,
@@ -115,18 +116,26 @@ const SIGNS = LETTERS.filter((l) => l.group === 'special');
  * The open letter lives in the URL (`?lettre=ayn`) so other screens can link to it.
  */
 export function AlphabetPage() {
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
   const desktop = useMediaQuery('(min-width: 900px)');
   const [form, setForm] = useState<FormKey>('isolated');
 
   const fromUrl = letterById(params.get('lettre'));
   const open = desktop ? (fromUrl ?? letterById(DESKTOP_DEFAULT)!) : fromUrl;
-  const pick = (id: string | undefined) => {
+  const leave = useLeave();
+  const urlWith = (id: string | undefined) => {
     const next = new URLSearchParams(params);
     if (id) next.set('lettre', id);
     else next.delete('lettre');
-    setParams(next, { replace: true });
+    const search = next.toString();
+    return `${pathname}${search ? `?${search}` : ''}`;
   };
+  // Phone: opening the sheet is a history entry of its own (Back closes it); switching letter in it,
+  // or picking on desktop (side panel), replaces it.
+  const pick = (id: string) => navigate(urlWith(id), { replace: desktop || !!fromUrl });
+  const closeSheet = () => leave.up(urlWith(undefined), { exact: true });
 
   const sections: { title?: string; note?: string; letters: ArabicLetter[] }[] = desktop
     ? [{ letters: BASE }, { title: 'Darija et signes', letters: [...DARIJA, ...SIGNS] }]
@@ -193,7 +202,7 @@ export function AlphabetPage() {
     <Page withHeader>
       <PageHeader backLabel="Pratiquer" backTo="/pratiquer" />
       {grid}
-      <LetterSheet letter={open} onPick={pick} onClose={() => pick(undefined)} />
+      <LetterSheet letter={open} onPick={pick} onClose={closeSheet} />
     </Page>
   );
 }

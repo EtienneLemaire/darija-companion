@@ -33,6 +33,7 @@ import {
   type SessionMode,
   type StoredSession,
 } from './session';
+import { useLeave } from '../../platform/navigation';
 import { ReviewSummary } from './ReviewSummary';
 import { LeechPanel } from './LeechPanel';
 import { ItemAudioButton } from '../audio/ItemAudioButton';
@@ -49,6 +50,7 @@ import s from './Review.module.css';
 export function ReviewPage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
+  const leave = useLeave();
   const toast = useToast();
   const categoryId = params.get('situation') ?? undefined;
   const extraNew = Number(params.get('nouvelles')) || undefined;
@@ -96,14 +98,14 @@ export function ReviewPage() {
     };
   }, [mode, categoryId, extraNew]);
 
+  // Back to the screen the session was opened from (the fallback when the app was opened here).
   const quit = () =>
-    navigate(
+    leave.back(
       mode === 'mistakes'
         ? '/pratiquer'
         : mode === 'practice' && categoryId
           ? `/pratiquer/situation/${categoryId}`
           : '/',
-      { replace: true },
     );
 
   const onRated = useCallback(

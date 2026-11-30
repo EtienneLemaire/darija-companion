@@ -69,7 +69,13 @@ export function NumberDetail({ number }: { number: DarijaNumber }) {
 /** Phone: the fiche in a bottom sheet (Android back closes it first). */
 export function NumberSheet({ number, onClose }: { number: DarijaNumber | undefined; onClose: () => void }) {
   return (
-    <BottomSheet open={!!number} auto title={number ? `Nombre ${number.n}` : ''} onClose={onClose}>
+    <BottomSheet
+      open={!!number}
+      auto
+      history={false}
+      title={number ? `Nombre ${number.n}` : ''}
+      onClose={onClose}
+    >
       {number && <NumberDetail number={number} />}
     </BottomSheet>
   );

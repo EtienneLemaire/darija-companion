@@ -87,6 +87,8 @@ export function createRecorder(): Recorder {
   let startedAt = 0;
   let ctx: AudioContext | null = null;
   let raf = 0;
+  /** Bumped by open() and close(): an open() that resolves after a close() drops its stream. */
+  let openings = 0;
 
   const stopTracks = (s: MediaStream | null) => s?.getTracks().forEach((t) => t.stop());
 
@@ -103,10 +105,18 @@ export function createRecorder(): Recorder {
   return {
     async open(opts = {}) {
       if (session) return;
-      session = await openStream(opts.processing ?? 'default');
+      const generation = ++openings;
+      const opened = await openStream(opts.processing ?? 'default');
+      // close() was called while the permission prompt was up (the learner left): don't keep the mic.
+      if (generation !== openings) {
+        stopTracks(opened);
+        return;
+      }
+      session = opened;
     },
 
     close() {
+      openings++;
       if (recorder && recorder.state !== 'inactive') {
         recorder.onstop = null;
         recorder.stop();

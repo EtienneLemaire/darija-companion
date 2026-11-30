@@ -31,13 +31,20 @@ export const STARTER_SITUATIONS: Array<{ name: string; description: string }> = 
 export function starterCategories(now: number): Category[] {
   // createdAt is staggered by 1 ms so the starter order is stable when sorting by it.
   return [
-    ...STARTER_TOPICS.map((name, i) => ({ id: newId(), name, isSituation: false, createdAt: now + i })),
+    ...STARTER_TOPICS.map((name, i) => ({
+      id: newId(),
+      name,
+      isSituation: false,
+      createdAt: now + i,
+      updatedAt: now + i,
+    })),
     ...STARTER_SITUATIONS.map((s, i) => ({
       id: newId(),
       name: s.name,
       description: s.description,
       isSituation: true,
       createdAt: now + STARTER_TOPICS.length + i,
+      updatedAt: now + STARTER_TOPICS.length + i,
     })),
   ];
 }

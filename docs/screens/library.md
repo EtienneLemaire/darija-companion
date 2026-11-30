@@ -42,6 +42,8 @@ default Mots), then **filter chips**:
 
 - **All filters live in the URL** (`q`, `type`, `statut`, `lecon`, `theme`, `incomplets`, `verifier`, `tri`,
   `archives`, `sel`), so other screens can deep-link ("Compléter" from a lesson) and Back keeps them.
+  Changing a filter replaces the history entry (Back leaves the library, it doesn't undo filters); a filter
+  picked in a sheet is applied once the sheet's own history entry is gone.
 - Items of another type that match a filter carry a type tag.
 - Pagination: 100 rows, then "Afficher plus (N)".
 - With **Incomplets** on and Arabic suggestions enabled: "Proposer l'arabe pour N éléments" →

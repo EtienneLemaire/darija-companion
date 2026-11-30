@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core';
 import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { handleOverlayBack } from './backButton';
+import { historyIndex } from './navigation';
 
 export const isNative = () => Capacitor.isNativePlatform();
 
@@ -32,11 +33,11 @@ export function useAndroidBackButton(): void {
     let remove: (() => void) | undefined;
     let cancelled = false;
     void import('@capacitor/app').then(async ({ App }) => {
-      const handle = await App.addListener('backButton', ({ canGoBack }) => {
+      const handle = await App.addListener('backButton', () => {
         if (handleOverlayBack()) return;
         if (location.pathname === '/') {
           void App.exitApp();
-        } else if (canGoBack && window.history.length > 1) {
+        } else if (historyIndex() > 0) {
           navigate(-1);
         } else {
           navigate('/', { replace: true });

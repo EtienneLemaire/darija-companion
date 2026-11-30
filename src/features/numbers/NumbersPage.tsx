@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useLeave } from '../../platform/navigation';
 import { NUMBER_GROUPS, numberByValue, type DarijaNumber, type NumberGroupId } from '../../domain/numbers';
 import { useMediaQuery } from '../../hooks/data';
 import { cx, LinkButton, Page, PageHeader, PageTitle, Segmented } from '../../ui';
@@ -41,7 +42,9 @@ function NumberTile({
  * (`?nombre=5`), like the alphabet's letter.
  */
 export function NumbersPage() {
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
   const desktop = useMediaQuery('(min-width: 900px)');
   const fromUrl = numberByValue(params.has('nombre') ? Number(params.get('nombre')) : undefined);
   const [groupId, setGroupId] = useState<NumberGroupId>(
@@ -50,12 +53,17 @@ export function NumbersPage() {
   const group = NUMBER_GROUPS.find((g) => g.id === groupId)!;
 
   const open = desktop ? (fromUrl ?? numberByValue(DESKTOP_DEFAULT)!) : fromUrl;
-  const pick = (n: number | undefined) => {
+  const leave = useLeave();
+  const urlWith = (n: number | undefined) => {
     const next = new URLSearchParams(params);
     if (n === undefined) next.delete('nombre');
     else next.set('nombre', String(n));
-    setParams(next, { replace: true });
+    const search = next.toString();
+    return `${pathname}${search ? `?${search}` : ''}`;
   };
+  // Phone: opening the sheet is a history entry of its own (Back closes it); desktop replaces.
+  const pick = (n: number) => navigate(urlWith(n), { replace: desktop || !!fromUrl });
+  const closeSheet = () => leave.up(urlWith(undefined), { exact: true });
 
   const grid = (
     <div className={s.gridCol}>
@@ -103,7 +111,7 @@ export function NumbersPage() {
     <Page withHeader>
       <PageHeader backLabel="Pratiquer" backTo="/pratiquer" />
       {grid}
-      <NumberSheet number={open} onClose={() => pick(undefined)} />
+      <NumberSheet number={open} onClose={closeSheet} />
     </Page>
   );
 }

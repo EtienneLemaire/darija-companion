@@ -1,5 +1,6 @@
 import type { HTMLAttributes, ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import { useLeave } from '../platform/navigation';
 import { Icon } from './Icon';
 import s from './Page.module.css';
 import { cx } from './cx';
@@ -15,25 +16,39 @@ export function Page({
 
 interface PageHeaderProps {
   backLabel: string;
-  /** Where "back" goes. Omit to go back in history. */
+  /**
+   * The parent screen. Back returns to it: back in history when we came from it, otherwise it
+   * replaces this page (never pushed, or Back would come back here).
+   */
   backTo?: string;
   /** Custom "back" handler, used when backTo is omitted (default: back in history). */
   onBack?: () => void;
+  /** Without backTo: where back goes when there is no history (app opened on this page). Default Home. */
+  fallback?: string;
   action?: ReactNode;
 }
 
 /** Back link + optional action pill ("Modifier"). */
-export function PageHeader({ backLabel, backTo, onBack, action }: PageHeaderProps) {
-  const navigate = useNavigate();
+export function PageHeader({ backLabel, backTo, onBack, fallback = '/', action }: PageHeaderProps) {
+  const leave = useLeave();
   return (
     <div className={s.header}>
       {backTo ? (
-        <Link to={backTo} className={s.back}>
+        <Link
+          to={backTo}
+          replace
+          className={s.back}
+          onClick={(e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+            e.preventDefault();
+            leave.up(backTo);
+          }}
+        >
           <Icon name="chevronLeft" size={18} strokeWidth={2} />
           {backLabel}
         </Link>
       ) : (
-        <button type="button" className={s.back} onClick={onBack ?? (() => navigate(-1))}>
+        <button type="button" className={s.back} onClick={onBack ?? (() => leave.back(fallback))}>
           <Icon name="chevronLeft" size={18} strokeWidth={2} />
           {backLabel}
         </button>

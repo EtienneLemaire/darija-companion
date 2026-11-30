@@ -24,7 +24,8 @@ export const toAskRepo = {
     categoryId?: string,
     opts: { itemId?: string; reason?: ToAskReason } = {},
   ): Promise<ToAsk> {
-    const t: ToAsk = { id: newId(), text: text.trim(), categoryId, createdAt: Date.now() };
+    const now = Date.now();
+    const t: ToAsk = { id: newId(), text: text.trim(), categoryId, createdAt: now, updatedAt: now };
     if (opts.itemId) t.itemId = opts.itemId;
     if (opts.reason) t.reason = opts.reason;
     if (!t.text) throw new Error('Texte vide');
@@ -43,7 +44,8 @@ export const toAskRepo = {
   },
 
   async markDone(id: string): Promise<void> {
-    await db.toAsk.update(id, { doneAt: Date.now() });
+    const now = Date.now();
+    await db.toAsk.update(id, { doneAt: now, updatedAt: now });
   },
 
   async reopen(id: string): Promise<void> {
@@ -52,6 +54,7 @@ export const toAskRepo = {
       .equals(id)
       .modify((t) => {
         delete t.doneAt;
+        t.updatedAt = Date.now();
       });
   },
 

@@ -36,16 +36,21 @@ Two save models on one page, labelled as such:
    Arabic suggestion + Écriture arabe (hint while it's still the untouched suggestion: stays "suggérée"),
    pronunciation (`AudioField`), Notes du prof / Contexte, Vérifiée par le prof (sentences).
    A **sticky save bar** "Modifications non enregistrées · Enregistrer" appears only once something changed.
-   Leaving with unsaved changes (back link, "Fiche" pill, Android back) asks for confirmation.
+   Leaving with unsaved changes any way (back link, "Fiche" pill, tab bar, Android / browser back, swipe)
+   asks for confirmation; saving leaves without asking.
 2. **Sections — "enregistré aussitôt"** (tag on each section): Variantes et orthographes (radio = preferred
    form, add / edit / delete; changing preference never deletes), Conjugaison (verbs: all 8 persons × 2
-   tenses, its own "Enregistrer la conjugaison" button), Mots et verbes utilisés + Réponse possible
+   tenses, its own "Enregistrer la conjugaison" button, saved in one transaction; unsaved rows count as
+   unsaved changes: the save bar appears, leaving asks, and the bar's "Enregistrer" saves them with the
+   main fields), Mots et verbes utilisés + Réponse possible
    (sentences, search pickers), Éléments liés, Thèmes et situations (+ new theme inline), Leçons.
 3. **Danger zone**: Archiver / Désarchiver (+ explanation), "Supprimer définitivement" (confirm listing what is
    lost).
 
 Header: back label "Retour" (or "Annuler" when dirty) returns to wherever the user came from; pill
-**"Fiche"** opens the fiche (replacing this entry).
+**"Fiche"** goes up to the fiche (back in history when the form was opened from it, otherwise replacing this
+entry). Archiver does the same. "Supprimer définitivement" goes back past the deleted item's pages (fiche,
+form) to the screen before them, or to the library when there is none.
 
 ## States
 
@@ -58,7 +63,7 @@ Header: back label "Retour" (or "Annuler" when dirty) returns to wherever the us
 
 - **Arrives from:** [Bibliothèque](library.md) rows (phone), desktop panel "Modifier", [Fiche](item-detail.md)
   "Modifier" and "+ arabe · suggestion".
-- **Leads to:** back to the caller, [Fiche](item-detail.md), [Bibliothèque](library.md) after a permanent delete.
+- **Leads to:** back to the caller, [Fiche](item-detail.md), the screen before the fiche after a permanent delete.
 
 ## Notes for later
 

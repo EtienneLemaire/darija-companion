@@ -394,6 +394,7 @@ export async function loadBulkData(count = 2000): Promise<void> {
       source: 'prof',
       isPreferred: true,
       createdAt: now,
+      updatedAt: now,
     });
     for (const direction of ['fr_dj', 'dj_fr'] as const) {
       const reviewed = i % 4 !== 0;

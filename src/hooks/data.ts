@@ -25,8 +25,9 @@ export const useLessonSummary = (id: string | undefined) =>
 
 export const useLessons = () => useLiveQuery(() => lessonsRepo.list(), []);
 
+/** `undefined` while loading, `null` when there is no such lesson. */
 export const useLesson = (id: string | undefined) =>
-  useLiveQuery(() => (id ? lessonsRepo.get(id) : undefined), [id]);
+  useLiveQuery(async () => (id ? ((await lessonsRepo.get(id)) ?? null) : null), [id]);
 
 export const useLessonItems = (id: string | undefined) =>
   useLiveQuery(() => (id ? lessonsRepo.itemsOf(id) : []), [id]);

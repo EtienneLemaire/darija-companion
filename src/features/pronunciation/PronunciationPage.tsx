@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { hasBlockingCheck, MIC_PROCESSING } from '../../domain/audio/analysis';
 import { eligible, matchesFilter, type PoolFilter } from '../../domain/pronunciation/picker';
 import { MAX_ATTEMPTS, SESSION_LENGTH } from '../../domain/pronunciation/session';
 import { usePronunciationPool } from '../../hooks/data';
+import { useLeave } from '../../platform/navigation';
 import { readHistory } from '../../platform/pronunciationHistory';
 import { createRecorder, isRecordingSupported, RecorderError, type Recorder } from '../../platform/recorder';
 import { Badge, Button, Callout, FilterChip, Icon, IconButton } from '../../ui';
@@ -25,7 +25,7 @@ const FILTERS: Array<{ value: PoolFilter; label: string }> = [
  * the background. Nothing here touches the review schedule.
  */
 export function PronunciationPage() {
-  const navigate = useNavigate();
+  const leave = useLeave();
   const pool = usePronunciationPool();
   const [filter, setFilter] = useState<PoolFilter>('all');
   const [game, setGame] = useState<{ key: number; filter: PoolFilter } | null>(null);
@@ -44,7 +44,7 @@ export function PronunciationPage() {
   const lessonHasClips = !!pool?.items.some((i) => matchesFilter(i, 'lesson', latestLessonId));
   const available = pool ? eligible(pool.items, filter, history, latestLessonId).length : 0;
   const total = Math.min(SESSION_LENGTH, available);
-  const quit = () => navigate('/pratiquer', { replace: true });
+  const quit = () => leave.back('/pratiquer');
 
   const start = async (f: PoolFilter) => {
     if (opening) return;

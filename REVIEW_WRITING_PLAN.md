@@ -7,8 +7,16 @@ Companion to [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md). Second of three w
 **Goal:** on a review card, the learner can type the answer in Arabic script before revealing it. When the
 answer is revealed, the app shows what they wrote next to the correct Arabic, letter by letter.
 
+> **Update after [REVIEW_V2_PLAN.md](REVIEW_V2_PLAN.md) shipped:** the review now has an optional *typed Latin*
+> answer with a script-agnostic comparison core in `src/domain/answerCheck.ts` (units → Levenshtein → verdict
+> → suggested rating) and the tile UI `src/ui/AnswerTiles.tsx` (`dir` prop). This plan should reuse them:
+> add an Arabic unit splitter and equivalence table next to `answerCheck` instead of a separate
+> `arabic/compare.ts`, render with `AnswerTiles dir="rtl"`, and make Arabic a *Latin / عربي* switch on the
+> same field rather than a second button. The comparison may then *suggest* a rating like the Latin one (the
+> learner still taps). §2–§4 below predate this and are to be revised.
+
 **Decided:**
-- **Optional.** A button on the card. Ignoring it changes nothing in today's review.
+- **Optional.** A switch on the review's answer field (Latin / عربي). Ignoring it changes nothing in today's review.
 - **Visual only.** The comparison never rates the card, never changes FSRS scheduling and isn't saved. The
   learner still taps Encore / Difficile / Bien / Facile.
 - **Lenient.** Spelling variants that don't matter for a learner count as correct (§3.2).

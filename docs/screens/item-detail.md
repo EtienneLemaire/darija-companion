@@ -85,7 +85,7 @@ pre-filled with « headword » : .
 
 - The fiche links only to other fiches and lessons. Practising this one item ("me tester sur ce mot",
   "écoute et répète") isn't possible from here.
-- Back is history-based ("Retour"), which suits the many entry points; a deep link opened cold has nowhere
-  to go back to.
+- Back is history-based ("Retour"), which suits the many entry points; a deep link opened cold goes back to
+  the library.
 - Coloured conjugation still needs a check on a real iPhone (Arabic joins across colours) and the teacher's
   review of the ending tables; vowel moves in the stem (plan §8) are not done yet.

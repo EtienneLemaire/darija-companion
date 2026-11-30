@@ -28,7 +28,8 @@ number with how to use it with a noun and the learner's words that contain it.
 ## Content and UX choices
 
 - Same pattern as the Alphabet: grid + fiche, sheet on phone, side panel on desktop (5 open by default), state
-  in the URL. The group opened follows the number in the URL.
+  in the URL, opening a fiche on the phone is its own history entry (Back closes it). The group opened follows
+  the number in the URL.
 - CTA at the bottom of the grid → [Construire un nombre](number-builder.md).
 - Numbers are shipped content (`domain/numbers`), not notebook items: they are not reviewed as cards.
 

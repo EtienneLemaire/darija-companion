@@ -216,6 +216,9 @@ describe('backup', () => {
       logs: await db.reviewLog.count(),
     };
     const backup = clone(await backupRepo.exportAll());
+    // The export alone isn't a backup: the screen records it once the file was handed over.
+    expect(await backupRepo.lastBackupAt()).toBeUndefined();
+    await backupRepo.markBackedUp(backup.exportedAt);
     expect(await backupRepo.lastBackupAt()).toBe(backup.exportedAt);
 
     db.close();
@@ -302,6 +305,80 @@ describe('backup', () => {
     expect((await itemsRepo.detail('tagged'))!.categories.map((c) => c.id)).toEqual([cafeHere.id]);
   });
 
+  it('merge applies newer variant edits, answered questions and theme renames; older ones never win', async () => {
+    const { w } = await fixture();
+    const backup = clone(await backupRepo.exportAll());
+    const later = Date.now() + 60_000;
+    // Changed on the other device after this one's data: the file is newer.
+    const variant = backup.data.variants.find((v) => v.itemId === w.id && v.source === 'manuel')!;
+    Object.assign(variant, { darijaArabic: 'فلوس', notes: 'à Fès', updatedAt: later });
+    Object.assign(backup.data.toAsk[0], { doneAt: later, updatedAt: later });
+    const topic = backup.data.categories.find((c) => c.name === 'Courses et argent')!;
+    Object.assign(topic, { name: 'Argent', updatedAt: later });
+    // Changed here after the export: this device is newer. (Starter rows are dated a few ms
+    // ahead for a stable order: date the file's copy back, as if exported a while ago.)
+    const cafe = (await categoriesRepo.situations()).find((c) => c.name === 'Au café')!;
+    backup.data.categories.find((c) => c.id === cafe.id)!.updatedAt = cafe.createdAt - 60_000;
+    await categoriesRepo.rename(cafe.id, 'Au café du coin');
+
+    await backupRepo.importMerge(validateBackup(backup).backup!);
+    expect(await db.variants.get(variant.id)).toMatchObject({ darijaArabic: 'فلوس', notes: 'à Fès' });
+    expect(await toAskRepo.open()).toHaveLength(0);
+    expect((await categoriesRepo.get(topic.id))!.name).toBe('Argent');
+    expect((await categoriesRepo.get(cafe.id))!.name).toBe('Au café du coin');
+  });
+
+  it('every write to variants, themes and questions moves their updatedAt', async () => {
+    const { w } = await fixture();
+    const t0 = Date.now() - 1;
+    const back = async () => {
+      // Make every row look old, then check the write below moves it forward.
+      await db.variants.toCollection().modify({ updatedAt: 0 });
+      await db.categories.toCollection().modify({ updatedAt: 0 });
+      await db.toAsk.toCollection().modify({ updatedAt: 0 });
+    };
+    const manuel = (await db.variants.where('itemId').equals(w.id).toArray()).find((v) => v.source === 'manuel')!;
+    await back();
+    await itemsRepo.updateVariant(manuel.id, { notes: 'oral' });
+    expect((await db.variants.get(manuel.id))!.updatedAt).toBeGreaterThan(t0);
+    await back();
+    await itemsRepo.setPreferredVariant(manuel.id); // the prof form loses the flag, this one gets it
+    expect((await db.variants.where('itemId').equals(w.id).toArray()).every((v) => v.updatedAt > t0)).toBe(true);
+    const [q] = await toAskRepo.open();
+    await back();
+    await toAskRepo.markDone(q.id);
+    expect((await db.toAsk.get(q.id))!.updatedAt).toBeGreaterThan(t0);
+    await back();
+    await toAskRepo.reopen(q.id);
+    expect((await db.toAsk.get(q.id))!.updatedAt).toBeGreaterThan(t0);
+    const [topic] = await categoriesRepo.topics();
+    await back();
+    await categoriesRepo.rename(topic.id, 'Nouveau nom');
+    expect((await categoriesRepo.get(topic.id))!.updatedAt).toBeGreaterThan(t0);
+    await expect(categoriesRepo.rename(topic.id, '  ')).rejects.toThrow();
+  });
+
+  it('a format 2 file (no updatedAt on variants, themes, questions) still imports', async () => {
+    await fixture();
+    await toAskRepo.markDone((await toAskRepo.open())[0].id);
+    const backup = clone(await backupRepo.exportAll());
+    const old = clone(backup) as unknown as {
+      schemaVersion: number;
+      data: Record<'variants' | 'categories' | 'toAsk', Array<Record<string, unknown>>>;
+    };
+    old.schemaVersion = 2;
+    for (const table of ['variants', 'categories', 'toAsk'] as const)
+      for (const row of old.data[table]) delete row.updatedAt;
+    const report = validateBackup(old);
+    expect(report.ok).toBe(true);
+    const d = report.backup!.data;
+    expect(d.variants.every((v) => v.updatedAt === v.createdAt)).toBe(true);
+    expect(d.categories.every((c) => c.updatedAt === c.createdAt)).toBe(true);
+    expect(d.toAsk[0].updatedAt).toBe(d.toAsk[0].doneAt);
+    await backupRepo.importReplace(report.backup!);
+    expect(await db.variants.count()).toBe(backup.data.variants.length);
+  });
+
   it('rejects files that are not valid backups, with a readable report', () => {
     expect(validateBackup({ hello: 'world' }).ok).toBe(false);
     expect(validateBackup(null).errors[0].message).toMatch(/racine|attendu|Expected|Required/i);
@@ -332,7 +409,7 @@ describe('backup', () => {
     const few = { minItems: 1 };
     expect((await backupRepo.needsReminder(Date.now(), few)).due).toBe(false);
     expect((await backupRepo.needsReminder(Date.now() + 15 * 86_400_000, few)).due).toBe(true);
-    await backupRepo.exportAll(Date.now() + 15 * 86_400_000);
+    await backupRepo.markBackedUp(Date.now() + 15 * 86_400_000);
     expect((await backupRepo.needsReminder(Date.now() + 16 * 86_400_000, few)).due).toBe(false);
   });
 });
@@ -356,7 +433,7 @@ describe('backup v2 — audio recordings and shared carnet', () => {
     const { w } = await withAudio();
     const before = (await audioRepo.forItem(w.id))!;
     const file = clone(await backupRepo.exportAll());
-    expect(file.schemaVersion).toBe(2);
+    expect(file.schemaVersion).toBe(3);
     expect(file.kind).toBe('backup');
     expect(typeof file.data.audioClips[0].data).toBe('string');
 

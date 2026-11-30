@@ -117,7 +117,7 @@ test('export with audio → wipe → replace import: the recording is still ther
     schemaVersion: number;
     data: { audioClips: Array<{ data: string; bytes: number }> };
   };
-  expect(json.schemaVersion).toBe(2);
+  expect(json.schemaVersion).toBe(3);
   expect(json.data.audioClips).toHaveLength(1);
   expect(json.data.audioClips[0].bytes).toBeLessThan(20_000);
 

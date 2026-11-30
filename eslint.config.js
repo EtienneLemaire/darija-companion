@@ -33,4 +33,27 @@ export default tseslint.config(
     files: ['src/data/**', 'tests/**'],
     rules: { 'no-restricted-imports': 'off' },
   },
+  {
+    // Navigation rule (src/platform/navigation.ts): screens leave through useLeave(), so Back never
+    // lands on a duplicate or on the screen just left.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/platform/**'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "CallExpression[callee.name='navigate'][arguments.0.type='UnaryExpression']",
+          message: 'Use useLeave() (platform/navigation.ts): back / up / afterDelete.',
+        },
+        {
+          selector: "CallExpression[callee.name='navigate'][arguments.0.type='Literal'][arguments.0.raw=/^-?\\d+$/]",
+          message: 'Use useLeave() (platform/navigation.ts): back / up / afterDelete.',
+        },
+        {
+          selector: "MemberExpression[object.property.name='history'][property.name=/^(back|go|forward)$/]",
+          message: 'History moves belong in src/platform (navigation.ts, backButton.ts).',
+        },
+      ],
+    },
+  },
 );

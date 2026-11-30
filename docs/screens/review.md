@@ -89,7 +89,9 @@ the scheduler (FSRS) decide when it comes back. Short daily sessions, interrupte
 
 - **Arrives from:** Home hero, Pratiquer hero, desktop sidebar card, [Situation](situation.md) "Me tester sur
   cette situation", [Pratiquer](practice.md) "Revoir mes erreurs".
-- **Leads to:** close → Home (the situation in practice mode, [Pratiquer](practice.md) in mistakes mode);
+- **Leads to:** close / Terminer → back to the screen the session was opened from (when opened cold: Home,
+  the situation in practice mode, [Pratiquer](practice.md) in mistakes mode). "Ajouter N nouvelles cartes"
+  replaces the session's history entry and always starts a new session;
   "Voir la fiche" and summary rows → [Fiche](item-detail.md) read-only in a drawer; "Modifier la fiche" →
   [Modifier](item-edit.md) (back resumes the session); [À demander](to-ask.md) (write only: drawer, "Demander
   au prof", summary rows); "Ajouter N nouvelles cartes" → `/revision?nouvelles=N`.

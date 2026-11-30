@@ -58,7 +58,7 @@ rhythm, doubled consonants, syllable count. Experimental. Never touches the revi
 ## Links
 
 - **Arrives from:** [Pratiquer](practice.md) "Écoute et répète".
-- **Leads to:** close → Pratiquer; [À demander](to-ask.md) (write).
+- **Leads to:** close → back to the screen it was opened from (Pratiquer when opened cold); [À demander](to-ask.md) (write).
 - **Depends on:** recordings made in [Ajout rapide](quick-add.md) / [Modifier](item-edit.md); calibration in
   [`/dev/prononciation`](dev-tools.md).
 

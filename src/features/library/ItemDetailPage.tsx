@@ -16,6 +16,7 @@ export function ItemDetailPage() {
     <Page withHeader>
       <PageHeader
         backLabel="Retour"
+        fallback="/bibliotheque"
         action={<ActionPill to={`/element/${detail.item.id}/modifier`}>Modifier</ActionPill>}
       />
       <ItemDetailView detail={detail} />

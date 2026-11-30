@@ -68,7 +68,9 @@ Rules enforced or relied on:
   its cards. Every rating is a `reviewLog` row.
 - Schema changes: bump the Dexie version in [src/data/db.ts](src/data/db.ts) with an `upgrade()` and add a unit test
   migrating a fixture of the previous version. Backup import validation (Zod, [src/data/backup.ts](src/data/backup.ts))
-  must follow. Backup merge = newest `updatedAt` wins per row; device-local meta isn't exported.
+  must follow. Backup merge = newest `updatedAt` wins per row; device-local meta isn't exported. Every
+  mergeable row has `updatedAt` (variants, categories, toAsk since Dexie v3 / backup format 3, older files
+  fall back to `createdAt`): any write to a row must move it, or the change never survives a merge.
 - Arabic suggestions: the DODa lexicon is a lazily loaded JSON chunk ([src/data/lexicon/load.ts](src/data/lexicon/load.ts));
   suggestions combine notebook + lexicon + rules. A suggestion is **never saved automatically and never the answer
   key**: suggested Arabic carries `arabicOrigin: 'suggested'` until the user confirms or edits it. DODa is
@@ -80,6 +82,13 @@ Rules enforced or relied on:
   precaches the whole build: keep `maximumFileSizeToCacheInBytes` in `vite.config.ts` above the lexicon chunk
   (~2.1 MB), or it is silently left out and Arabic suggestions break offline.
 - The update toast lives in `AppLayout` only, never on `FocusLayout` screens (review, exercises).
+- Navigation ([src/platform/navigation.ts](src/platform/navigation.ts)): screens leave through `useLeave()`:
+  `back(fallback)` (to the caller), `up(parent)` (back in history if the parent is the previous entry,
+  else replace; never push the parent), `afterDelete(gone, fallback)`. ESLint forbids `navigate(-n)` and
+  `history.back()` outside `src/platform`. Forms with unsaved changes use `useUnsavedChangesGuard` (needs the
+  data router, `createBrowserRouter` in `App.tsx`). A sheet whose open state is in the URL pushes that URL
+  and passes `history={false}` to `BottomSheet`; a URL change made from a history sheet waits for
+  `afterOverlaysClosed()`. Every new flow gets a "then Back" case in `tests/e2e/navigation.spec.ts`.
 - Audio ([AUDIO_PLAN.md](AUDIO_PLAN.md)): one recording per item in the `audioClips` table (Dexie v2), bytes as
   `ArrayBuffer`, base64 in backups (format v2). Trimming / normalising is pure code in `src/domain/audio/`
   (with a hand-written WebM muxer, no dependency). Forms save the take with the item (`itemsRepo.create/update`

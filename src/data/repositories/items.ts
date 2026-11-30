@@ -165,11 +165,20 @@ async function syncPreferred(item: Item): Promise<void> {
   const match =
     variants.find((v) => v.source === 'prof' && v.darijaLatin === item.darijaLatin) ??
     variants.find((v) => v.darijaLatin === item.darijaLatin);
+  await markPreferred(item.id, match?.id);
+}
+
+/** Only `preferredId` is preferred; rows whose flag changes get a new `updatedAt` (backup merge). */
+async function markPreferred(itemId: string, preferredId: string | undefined): Promise<void> {
+  const now = Date.now();
   await db.variants
     .where('itemId')
-    .equals(item.id)
+    .equals(itemId)
     .modify((v) => {
-      v.isPreferred = v.id === match?.id;
+      const preferred = v.id === preferredId;
+      if (v.isPreferred === preferred) return;
+      v.isPreferred = preferred;
+      v.updatedAt = now;
     });
 }
 
@@ -247,6 +256,7 @@ export const itemsRepo = {
             source: 'prof',
             isPreferred: true,
             createdAt: now,
+            updatedAt: now,
           },
           data.arabicOrigin,
         ),
@@ -336,12 +346,7 @@ export const itemsRepo = {
         v.darijaArabic ? v.arabicOrigin : item.arabicOrigin,
       );
       await db.items.put(next);
-      await db.variants
-        .where('itemId')
-        .equals(v.itemId)
-        .modify((x) => {
-          x.isPreferred = x.id === variantId;
-        });
+      await markPreferred(v.itemId, variantId);
       await refreshTokens(v.itemId);
     });
   },
@@ -372,6 +377,7 @@ export const itemsRepo = {
       if (patch.darijaArabic !== undefined) next.darijaArabic = blankToUndefined(patch.darijaArabic);
       if (patch.notes !== undefined) next.notes = blankToUndefined(patch.notes);
       next = withOrigin(next, nextOrigin(v, next.darijaArabic, patch.arabicOrigin));
+      next.updatedAt = Date.now();
       await db.variants.put(next);
       await refreshTokens(v.itemId);
     });
@@ -715,6 +721,20 @@ export const itemsRepo = {
     });
   },
 
+  /** The conjugation table of the edit form, in one transaction: all rows are saved, or none. */
+  async saveVerbForms(
+    verbId: string,
+    changes: {
+      set: Array<Omit<VerbFormInput, 'arabicOrigin'> & { arabicOrigin?: ArabicOrigin | null }>;
+      remove: string[];
+    },
+  ): Promise<void> {
+    await db.transaction('rw', db.items, db.variants, db.verbForms, async () => {
+      for (const f of changes.set) await this.setVerbForm(verbId, f);
+      for (const id of changes.remove) await this.deleteVerbForm(id);
+    });
+  },
+
   async addVariant(
     itemId: string,
     v: {
@@ -725,6 +745,7 @@ export const itemsRepo = {
       notes?: string;
     },
   ): Promise<Variant> {
+    const now = Date.now();
     const base: Variant = {
       id: newId(),
       itemId,
@@ -733,7 +754,8 @@ export const itemsRepo = {
       source: v.source.trim(),
       notes: blankToUndefined(v.notes),
       isPreferred: false,
-      createdAt: Date.now(),
+      createdAt: now,
+      updatedAt: now,
     };
     const variant = withOrigin(base, v.arabicOrigin);
     await db.transaction('rw', db.items, db.variants, db.verbForms, async () => {
@@ -891,12 +913,15 @@ export const itemsRepo = {
     await db.transaction('rw', db.items, db.variants, async () => {
       const item = await db.items.get(itemId);
       if (!item?.arabicOrigin) return;
-      await db.items.put({ ...withOrigin(item, undefined), updatedAt: Date.now() });
+      const now = Date.now();
+      await db.items.put({ ...withOrigin(item, undefined), updatedAt: now });
       await db.variants
         .where('itemId')
         .equals(itemId)
         .modify((v) => {
-          if (v.darijaArabic === item.darijaArabic) delete v.arabicOrigin;
+          if (v.darijaArabic !== item.darijaArabic || !v.arabicOrigin) return;
+          delete v.arabicOrigin;
+          v.updatedAt = now;
         });
     });
   },

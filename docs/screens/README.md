@@ -29,7 +29,7 @@ to them during the lesson), and **they answer the *À demander* list** at the ne
 | Layer | Shell | Navigation | Screens |
 |---|---|---|---|
 | **L1 · Tab** | `AppLayout` | Bottom nav (< 900 px) / sidebar (≥ 900 px), always visible | Accueil, Leçons, Bibliothèque, Pratiquer, Réglages |
-| **L2 · Sub-page** | `AppLayout` | `PageHeader` with a back link; the tab stays highlighted when the URL starts with the tab's path | Leçon, Lesson form, Fiche, Item edit, Proposer l'arabe, Situation, Constructeur, À demander, Dictionnaire, Alphabet, Nombres |
+| **L2 · Sub-page** | `AppLayout` | `PageHeader` with a back link that goes *up* (back in history when the parent is the previous entry, otherwise replacing this page; never pushed); the tab stays highlighted when the URL starts with the tab's path | Leçon, Lesson form, Fiche, Item edit, Proposer l'arabe, Situation, Constructeur, À demander, Dictionnaire, Alphabet, Nombres |
 | **L3 · Sub-sub-page** | `AppLayout` | Back link to its L2 parent | Construire un nombre |
 | **Focus** | `FocusLayout` | No nav, no update toast; close (✕) / back only. Full screen, one task | Révision (+ end-of-session), Écoute et répète (start, rounds, summary) |
 | **Overlay · global** | Portal, any screen | Bottom sheet; Android back / browser back closes it | Quick Add (+ "replace the draft?"), install sheet, update toast (AppLayout only), toasts |
@@ -165,8 +165,9 @@ where the structure is already under pressure.
 5. **Situations are both a theme and a page.** They're created in Réglages (Thèmes et situations), attached to
    items in Quick Add / Modifier, browsed in Pratiquer and Home, and tested through Révision
    (`?situation=`). Four screens own one concept.
-6. **Focus screens close to fixed places**: Révision closes to `/` (or back to its situation); Écoute et
-   répète closes to `/pratiquer`. A new focus flow launched from elsewhere will need "return to caller".
+6. **Focus screens return to their caller**: Révision and Écoute et répète go back to the screen they were
+   opened from; their fixed places (`/`, the situation, `/pratiquer`) are only the fallback when the app was
+   opened on them.
 7. **Overlays with state in the URL** (`?lettre=`, `?nombre=`, `?sel=`, library filters) can be linked to
    from other screens; Quick Add cannot (its state is a `localStorage` draft) and is opened only through
    `useQuickAdd().open()`.

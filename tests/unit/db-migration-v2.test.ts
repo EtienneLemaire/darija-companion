@@ -1,6 +1,6 @@
 import Dexie from 'dexie';
 import { afterEach, describe, expect, it } from 'vitest';
-import { DarijaDb } from '../../src/data/db';
+import { DarijaDb, SCHEMA_VERSION } from '../../src/data/db';
 
 const NAME = 'darija-migration-v2-test';
 
@@ -77,10 +77,11 @@ describe('Dexie v1 → v2 (audio recordings)', () => {
     ]);
     v1.close();
 
+    // Opens at the current version: v1 → v2 → v3 (see db-migration-v3.test.ts for v3 itself).
     const v2 = new DarijaDb(NAME);
     await v2.open();
     try {
-      expect(v2.verno).toBe(2);
+      expect(v2.verno).toBe(SCHEMA_VERSION);
       expect(await v2.items.get('i1')).toMatchObject({ darijaLatin: 'ghali' });
       expect(await v2.lessons.count()).toBe(1);
       expect(await v2.variants.count()).toBe(1);
@@ -90,7 +91,7 @@ describe('Dexie v1 → v2 (audio recordings)', () => {
       expect(await v2.reviewLog.count()).toBe(1);
       expect(await v2.toAsk.count()).toBe(1);
       expect((await v2.meta.get('settings'))?.value).toEqual({ dailyNewLimit: 7 });
-      expect((await v2.meta.get('schemaVersion'))?.value).toBe(2);
+      expect((await v2.meta.get('schemaVersion'))?.value).toBe(SCHEMA_VERSION);
       expect(await v2.audioClips.count()).toBe(0);
       expect(
         await v2.audioClips.where('[ownerType+ownerId]').equals(['item', 'i1']).count(),

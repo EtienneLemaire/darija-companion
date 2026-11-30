@@ -14,6 +14,11 @@ interface BottomSheetProps {
   closeLabel?: string;
   /** Size to content instead of filling the screen. */
   auto?: boolean;
+  /**
+   * Push a history entry while open, so web Back closes the sheet (default). Turn it off when the
+   * sheet's open state is in the URL: that URL entry is already what Back leaves.
+   */
+  history?: boolean;
 }
 
 /** Dark backdrop, grab handle, scrollable body, sticky footer. Back (Android button, back gesture, browser back) closes it. */
@@ -25,13 +30,14 @@ export function BottomSheet({
   footer,
   closeLabel = 'Fermer',
   auto,
+  history = true,
 }: BottomSheetProps) {
   const titleId = useId();
   const sheetRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
-  useBackHandler(open, () => onCloseRef.current(), { history: true });
+  useBackHandler(open, () => onCloseRef.current(), { history });
 
   useEffect(() => {
     if (!open) return;

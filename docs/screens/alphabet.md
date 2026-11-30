@@ -34,7 +34,9 @@ reinforces the course rather than generic vocabulary.
   left), a hint that changes with the form, then three sections (28 letters / Lettres du darija / Signes).
   Tap a tile → bottom sheet.
 - Desktop: grid + permanent side panel (ʿayn open by default); two sections (base / "Darija et signes").
-- The open letter is in the URL so other screens can link to a letter.
+- The open letter is in the URL so other screens can link to a letter. On the phone, opening a letter is its
+  own history entry: Back, ✕ "Fermer", the backdrop and Escape all close it the same way, and the next Back
+  leaves the alphabet. Switching letter inside the sheet replaces the entry.
 - Letter names are bundled clips (one per letter id, recorded with the dev *Studio alphabet*), precached
   by the service worker so they play offline. Opening a fiche from the URL doesn't play anything: only a tap
   on a tile does.

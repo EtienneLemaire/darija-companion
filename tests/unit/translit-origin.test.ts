@@ -141,7 +141,12 @@ describe('backup round-trip with arabicOrigin', () => {
 
   it('an old backup without the field still imports', async () => {
     const now = Date.now();
-    const old: Omit<Backup, 'data'> & { data: Omit<Backup['data'], 'audioClips'> } = {
+    // Format 1: no recordings, and variants without `updatedAt` (format 3).
+    const old: Omit<Backup, 'data'> & {
+      data: Omit<Backup['data'], 'audioClips' | 'variants'> & {
+        variants: Array<Omit<Backup['data']['variants'][number], 'updatedAt'>>;
+      };
+    } = {
       app: 'darija-companion',
       schemaVersion: 1,
       exportedAt: now,
@@ -190,6 +195,7 @@ describe('backup round-trip with arabicOrigin', () => {
     expect(report.ok).toBe(true);
     await backupRepo.importReplace(report.backup!);
     expect(await itemsRepo.get('it1')).not.toHaveProperty('arabicOrigin');
+    expect((await db.variants.get('v1'))!.updatedAt).toBe(now);
     // Old settings without the new toggle: it defaults to on.
     expect((await settingsRepo.get()).suggestArabic).toBe(true);
   });

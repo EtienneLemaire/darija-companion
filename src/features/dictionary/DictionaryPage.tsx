@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useLeave } from '../../platform/navigation';
 import { toAskRepo } from '../../data';
 import { keyWords } from '../../domain/dictionary/normalize';
 import type { DictEntry } from '../../domain/dictionary/types';
@@ -33,7 +34,7 @@ const RECENT_AFTER_MS = 1200;
 export function DictionaryPage() {
   const [params, setParams] = useSearchParams();
   const q = params.get('q') ?? '';
-  const navigate = useNavigate();
+  const leave = useLeave();
   const toast = useToast();
   const quickAdd = useQuickAdd();
   const settings = useSettings();
@@ -98,11 +99,7 @@ export function DictionaryPage() {
     toast('Ajouté à « À demander »');
   };
 
-  const back = () => {
-    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
-    if (idx > 0) navigate(-1);
-    else navigate('/');
-  };
+  const back = () => leave.back('/');
 
   return (
     <Page className={s.page}>

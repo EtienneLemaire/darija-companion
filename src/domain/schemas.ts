@@ -122,6 +122,8 @@ export const variantSchema = z.object({
   notes: optionalText,
   isPreferred: z.boolean(),
   createdAt: timestamp,
+  /** Since Dexie v3 / backup format 3 (older rows and files: createdAt). Backup merge: newest wins. */
+  updatedAt: timestamp,
 });
 
 export const categorySchema = z.object({
@@ -130,6 +132,8 @@ export const categorySchema = z.object({
   description: optionalText,
   isSituation: z.boolean(),
   createdAt: timestamp,
+  /** Since Dexie v3 / backup format 3 (older rows and files: createdAt). Backup merge: newest wins. */
+  updatedAt: timestamp,
 });
 
 export const itemCategorySchema = z.object({ itemId: id, categoryId: id });
@@ -176,6 +180,8 @@ export const toAskSchema = z.object({
   reason: z.enum(['leech', 'rework']).optional(),
   createdAt: timestamp,
   doneAt: timestamp.optional(),
+  /** Since Dexie v3 / backup format 3 (older rows and files: doneAt ?? createdAt). Backup merge: newest wins. */
+  updatedAt: timestamp,
 });
 
 export const settingsSchema = z.object({

@@ -30,9 +30,20 @@ const webHistory = () => typeof window !== 'undefined' && !Capacitor.isNativePla
 const currentOverlayId = (): number | undefined =>
   (window.history.state as Record<string, unknown> | null)?.[KEY] as number | undefined;
 
+/** Waiting for our pending history.back() calls to land (afterOverlaysClosed). */
+let settled: Array<() => void> = [];
+
+function flushSettled() {
+  const fns = settled;
+  settled = [];
+  fns.forEach((fn) => fn());
+}
+
 function onPopState() {
   if (expectedPops > 0) {
     expectedPops--;
+    // After the router has handled this popstate too.
+    if (expectedPops === 0 && settled.length) setTimeout(flushSettled, 0);
     return;
   }
   // The user went back: close the top overlay whose entry was just left.
@@ -79,6 +90,17 @@ export function pushBackHandler(handler: Handler, opts: { history?: boolean } = 
       window.history.back();
     }
   };
+}
+
+/**
+ * Run `fn` once the history entries of the sheets just closed are gone. A URL change made from a
+ * sheet (a library filter) must wait for it: made at once, it would land on the sheet's entry,
+ * which then stays behind and makes Back undo the change instead of leaving the page. Call it from
+ * an effect of the render that closed the sheet (its cleanup has run by then).
+ */
+export function afterOverlaysClosed(fn: () => void): void {
+  if (expectedPops > 0) settled.push(fn);
+  else fn();
 }
 
 /** Run the top overlay handler. Returns false when there is none. */

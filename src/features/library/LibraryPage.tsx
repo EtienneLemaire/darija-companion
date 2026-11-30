@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { LibraryFilters } from '../../data';
 import { lessonNumberLabel } from '../../domain/dates';
@@ -42,6 +42,7 @@ import {
   cx,
 } from '../../ui';
 import { useQuickAdd } from '../capture/QuickAddContext';
+import { afterOverlaysClosed } from '../../platform/backButton';
 import { dictionaryLink } from '../dictionary/labels';
 import { ItemDetailView } from './ItemDetailView';
 import s from './Library.module.css';
@@ -78,14 +79,29 @@ export function LibraryPage() {
   const selectedId = params.get('sel') ?? undefined;
 
   const set = (patch: Record<string, string | undefined>) => {
-    const next = new URLSearchParams(params);
-    for (const [k, v] of Object.entries(patch)) {
-      if (v === undefined || v === '') next.delete(k);
-      else next.set(k, v);
-    }
     setShown(PAGE);
-    setParams(next, { replace: true });
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        for (const [k, v] of Object.entries(patch)) {
+          if (v === undefined || v === '') next.delete(k);
+          else next.set(k, v);
+        }
+        return next;
+      },
+      { replace: true },
+    );
   };
+
+  // A filter picked in a sheet is applied once the sheet's history entry is gone (backButton.ts):
+  // Back then leaves the library instead of undoing the filter.
+  const [picked, setPicked] = useState<Record<string, string | undefined> | null>(null);
+  useEffect(() => {
+    if (picker || !picked) return;
+    setPicked(null);
+    afterOverlaysClosed(() => set(picked));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [picker, picked]);
 
   const filters: LibraryFilters = {
     type,
@@ -261,7 +277,7 @@ export function LibraryPage() {
       categories={categories ?? []}
       current={{ lessonId, categoryId, status }}
       onPick={(patch) => {
-        set(patch);
+        setPicked(patch);
         setPicker(null);
       }}
     />

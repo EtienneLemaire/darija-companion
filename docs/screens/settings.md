@@ -43,6 +43,9 @@ Révision · Écriture arabe · Thèmes et situations (collapsed behind "Gérer 
   backup only, "Tout remplacer par la sauvegarde" (danger, confirm).
 - Numbers save on blur with a range check (toast when out of range).
 - Export goes through the share sheet on phones, a download elsewhere; the text says which.
+  "Dernière sauvegarde" (and the Home reminder) only moves once the file was actually shared or downloaded
+  (not when the share sheet is closed) and holds everything: unticking "Inclure les enregistrements audio"
+  makes an export that doesn't count, said under the checkbox and in the toast.
 - **Tapping the version line 5 times** reveals the developer tools (always visible on the dev server).
 
 ## Links

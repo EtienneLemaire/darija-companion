@@ -28,8 +28,12 @@ Create the container for this week's lesson in a few seconds, or correct its det
 - Validation with the Zod `lessonInputSchema`; errors appear under the fields.
 - Primary button: "Créer la leçon" / "Enregistrer". After create, **replaces** the history entry with the new
   lesson page (Back doesn't return to an empty form).
-- Edit mode: back label becomes "Annuler"; a danger zone **"Supprimer la leçon"** with a confirm dialog that
-  says the N items stay in the library.
+- Edit mode: back label becomes "Annuler"; "Annuler" and "Enregistrer" return to the lesson (back in history
+  when that's where the form was opened from), so Back afterwards leaves the lesson. A danger zone
+  **"Supprimer la leçon"** with a confirm dialog that says the N items stay in the library; after the delete,
+  Back skips the lesson's pages and lands where the learner was before it (the list by default).
+- Unsaved changes: leaving the form any way (back link, tab bar, Android / browser back, swipe) asks
+  "Quitter sans enregistrer ?". The save button is disabled while saving (a double tap creates one lesson).
 
 ## States
 
