@@ -29,7 +29,7 @@ export {
   FeatureRow,
 } from './Cards';
 export { AudioRecorderField, type RecorderViewState } from './AudioRecorderField';
-export { ConjugationTable, conjugationRows } from './ConjugationTable';
+export { ConjugatedForm, ConjugationTable, conjugationRows } from './ConjugationTable';
 export { ProgressBar, ReviewCard, RatingBar } from './Review';
 export {
   TakeStrips,

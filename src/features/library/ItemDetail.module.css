@@ -65,6 +65,25 @@
   color: var(--muted);
   margin-top: -2px;
 }
+.askLine {
+  font-size: 13px;
+  color: var(--muted);
+}
+.askButton {
+  min-height: 44px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  font: 600 13px var(--font-ui);
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.askDone {
+  font-weight: 600;
+  color: var(--text-2);
+}
 .note {
   font-size: 14px;
   line-height: 1.45;

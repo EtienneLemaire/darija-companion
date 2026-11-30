@@ -1,0 +1,80 @@
+# Fiche élément — `/element/:itemId`
+
+| | |
+|---|---|
+| Layer | L2 with no parent tab (`/element/…` highlights no tab) · also rendered in the desktop library's side panel |
+| Code | [ItemDetailPage.tsx](../../src/features/library/ItemDetailPage.tsx), [ItemDetailView.tsx](../../src/features/library/ItemDetailView.tsx) |
+| Moment | Consolidate |
+
+## Goal
+
+Everything known about one word, verb or sentence: its forms, how it's used, where it was learned, and
+where it is in the review schedule. The reference card the learner comes back to.
+
+## For the learner
+
+- Sees the item the way it's learned: **Latin Darija big**, Arabic secondary, French gloss; verbs as
+  `kteb / ykteb`; gender for words.
+- Hears the teacher's recording (if any).
+- Explores: conjugation, examples using the word, words used in a sentence, related items, possible reply.
+- Knows its review state ("3 révisions · prochaine dans 4 jours") and can reset it.
+- Adds a missing conjugated form inline, or the Arabic from a suggestion.
+- Sees at a glance what changes from one person to another in the conjugation: prefix and ending coloured
+  (**n**·kteb, **y**·ketb·**o**), compared with the `howa` form tagged « base ».
+
+## For the teacher
+
+- **"Forme du prof"** badge / line: the teacher's spelling is kept as a variant and is never overwritten, even
+  when the learner prefers another display form.
+- **Dictionary items** carry a dashed callout "Dictionnaire · à vérifier avec le prof" with **"Vérifié"**
+  and **"Demander au prof"** (adds « On dit « … » pour « … » ? » to *À demander*).
+- **Suggested Arabic** is marked "arabe suggéré" with "Confirmer": it's never treated as the teacher's
+  version until the learner confirms it.
+- **Coloured conjugation** never changes the teacher's forms: the colouring is derived from the typed text,
+  and a form the app isn't sure about is shown plain.
+- **"Demander la conjugaison au prof"** when a tense only has its base form: adds « Conjugaison de kteb /
+  ykteb (Accompli) » to *À demander* (« Déjà dans À demander » once asked).
+- "Note du prof" (word / verb) or "Contexte" (sentence); "Vérifiée par le prof" badge on sentences.
+
+## Content and UX choices
+
+1. Header (full page only): back "Retour" (history), pill **"Modifier"**.
+2. **Hero**: French + type label; Darija headword (+ gender tag); Arabic; if no Arabic and a suggestion exists,
+   a button "+ arabe · suggestion : …" that opens the edit form with the field pre-filled (nothing saved
+   yet); badges row (audio button, Forme du prof, arabe suggéré + Confirmer, vérifiée, Archivé); variants.
+3. Dictionary callout (see above); Archived callout with "Désarchiver".
+4. **Conjugaison** (verbs): segmented Accompli / Inaccompli + `ConjugationTable` with only the forms seen in
+   class; "+" on a missing person opens an inline mini-form (Latin, Arabic suggestion, Arabic). Hint: "Seules
+   les formes vues en cours sont affichées." Forms are coloured ([CONJUGATION_COLORS_PLAN.md](../../CONJUGATION_COLORS_PLAN.md),
+   `src/domain/conjugation.ts`): prefix and ending in `--accent-text` bold, stem and `ka-` / `ta-` preverb
+   plain; Arabic changes colour only (letters stay joined); screen readers read the whole word once. `howa`
+   carries a muted « base » tag. When the tense has only the `howa` form: « Seule la forme de base est saisie.
+   **Demander la conjugaison au prof** ».
+5. Note / Contexte; Réponse possible (sentence linked as an answer); Mots et verbes utilisés (sentence);
+   Exemples (sentences using this item); Liés.
+6. Info tiles **Source** (lesson links) and **Thème**.
+7. **Review status** callout: status dot + label, "N révisions · prochaine …", **"Réinitialiser"** (confirm;
+   history kept).
+
+## States
+
+- Unknown id → Not Found "Cet élément".
+- Missing parts simply don't render (no empty sections).
+
+## Links
+
+- **Arrives from:** [Leçon](lesson.md) rows, [Situation](situation.md) chips / cards, [Révision](review.md)
+  summary "À retravailler", [Constructeur](sentence-builder.md) examples, [Alphabet](alphabet.md) and
+  [Nombres](numbers.md) "Dans ton carnet", [Dictionnaire](dictionary.md) "Déjà dans ton carnet", desktop
+  library "Ouvrir", [Modifier](item-edit.md) "Fiche", and from itself (related chips, examples).
+- **Leads to:** [Modifier](item-edit.md), [Leçon](lesson.md) (Source), other fiches, [À demander](to-ask.md)
+  (write only).
+
+## Notes for later
+
+- The fiche links only to other fiches and lessons. Practising this one item ("me tester sur ce mot",
+  "écoute et répète") isn't possible from here.
+- Back is history-based ("Retour"), which suits the many entry points; a deep link opened cold has nowhere
+  to go back to.
+- Coloured conjugation still needs a check on a real iPhone (Arabic joins across colours) and the teacher's
+  review of the ending tables; vowel moves in the stem (plan §8) are not done yet.

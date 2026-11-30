@@ -12,7 +12,7 @@ import {
   type Person,
   type Tense,
 } from '../../domain/types';
-import { useItemCards } from '../../hooks/data';
+import { useItemCards, useOpenQuestions } from '../../hooks/data';
 import { useArabicSources, useArabicSuggestion } from '../../hooks/useArabicSuggestion';
 import { suggestArabic } from '../../domain/translit/suggest';
 import { formatDueRelative } from '../../scheduler/format';
@@ -188,7 +188,14 @@ export function ItemDetailView({ detail }: { detail: ItemDetail }) {
         </Callout>
       )}
 
-      {item.type === 'verb' && <Conjugation verbId={item.id} forms={verbForms} sources={arabicSources} />}
+      {item.type === 'verb' && (
+        <Conjugation
+          verbId={item.id}
+          headword={verbHeadword(item.darijaLatin, mudari)}
+          forms={verbForms}
+          sources={arabicSources}
+        />
+      )}
 
       {item.notes && (
         <Section title={item.type === 'sentence' ? 'Contexte' : 'Note du prof'} small>
@@ -317,13 +324,43 @@ function ReviewStatus({ itemId }: { itemId: string }) {
   );
 }
 
+/**
+ * Only the base form is known for this tense: nothing to compare yet, so offer to ask the teacher for the
+ * rest (À demander feeds the next lesson).
+ */
+function AskConjugation({ question }: { question: string }) {
+  const open = useOpenQuestions();
+  const toast = useToast();
+  if (!open) return null;
+  const asked = open.some((q) => q.text === question);
+  return (
+    <div className={s.askLine}>
+      Seule la forme de base est saisie.{' '}
+      {asked ? (
+        <span className={s.askDone}>Déjà dans À demander</span>
+      ) : (
+        <button
+          type="button"
+          className={s.askButton}
+          onClick={() => void toAskRepo.add(question).then(() => toast('Ajouté à À demander'))}
+        >
+          Demander la conjugaison au prof
+        </button>
+      )}
+    </div>
+  );
+}
+
 /** Segmented Accompli / Inaccompli + table; "+" on a missing person adds it inline. */
 function Conjugation({
   verbId,
+  headword,
   forms,
   sources,
 }: {
   verbId: string;
+  /** `kteb / ykteb`, for the question to the teacher. */
+  headword: string;
   forms: ItemDetail['verbForms'];
   sources: ReturnType<typeof useArabicSources>;
 }) {
@@ -335,6 +372,8 @@ function Conjugation({
   const [arabic, setArabic] = useState('');
   const [suggested, setSuggested] = useState<string | undefined>();
   const toast = useToast();
+  const shown = forms.filter((f) => f.tense === tense);
+  const onlyHowa = shown.length === 1 && shown[0].person === 'howa';
   const formSuggestion =
     adding && sources && latin.trim() && !arabic.trim() ? suggestArabic(latin, sources) : null;
 
@@ -366,7 +405,8 @@ function Conjugation({
         }}
         options={TENSES.map((t) => ({ value: t, label: TENSE_LABEL[t] }))}
       />
-      <ConjugationTable forms={forms.filter((f) => f.tense === tense)} onAdd={(p) => setAdding(p)} />
+      <ConjugationTable tense={tense} forms={shown} onAdd={(p) => setAdding(p)} />
+      {onlyHowa && !adding && <AskConjugation question={`Conjugaison de ${headword} (${TENSE_LABEL[tense]})`} />}
       {adding && (
         <form
           className={s.inlineForm}

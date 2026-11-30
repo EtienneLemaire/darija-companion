@@ -1,5 +1,13 @@
+import { useMemo } from 'react';
+import {
+  conjugationParts,
+  referenceStem,
+  type ConjugationPart,
+  type Reference,
+  type Script,
+} from '../domain/conjugation';
 import { PERSONS } from '../domain/schemas';
-import type { Person } from '../domain/types';
+import type { Person, Tense } from '../domain/types';
 import s from './ConjugationTable.module.css';
 import { cx } from './cx';
 
@@ -36,26 +44,74 @@ export function conjugationRows(forms: ConjugationForm[]): Row[] {
   return rows;
 }
 
+/**
+ * A conjugated form, its parts coloured: what marks the person (prefix, ending) stands out from the stem.
+ * Plain text when `parts` is null. The word is read once by screen readers, not in pieces.
+ */
+export function ConjugatedForm({ text, parts }: { text: string; parts: ConjugationPart[] | null }) {
+  if (!parts) return <>{text}</>;
+  return (
+    <>
+      <span aria-hidden="true">
+        {parts.map((p, i) => (
+          <span key={i} className={s[p.kind]}>
+            {p.text}
+          </span>
+        ))}
+      </span>
+      <span className="visually-hidden">{text}</span>
+    </>
+  );
+}
+
+function partsOf(text: string, person: Person, tense: Tense, script: Script, ref: Reference | null) {
+  return ref ? conjugationParts(text, person, tense, script, ref) : null;
+}
+
 /** One tense of a verb: person / form / arabic, or "non saisi" + dashed "+". */
 export function ConjugationTable({
   forms,
+  tense,
   onAdd,
 }: {
   forms: ConjugationForm[];
+  tense: Tense;
   /** Called with the person to add; omit to hide the "+" buttons. */
   onAdd?: (person: Person) => void;
 }) {
+  const howa = forms.find((f) => f.person === 'howa');
+  const howaLatin = howa?.darijaLatin;
+  const howaArabic = howa?.darijaArabic;
+  const refLatin = useMemo(
+    () => (howaLatin ? referenceStem(howaLatin, tense, 'latin') : null),
+    [howaLatin, tense],
+  );
+  const refArabic = useMemo(
+    () => (howaArabic ? referenceStem(howaArabic, tense, 'arabic') : null),
+    [howaArabic, tense],
+  );
   return (
     <div className={s.table}>
       {conjugationRows(forms).map((r) => (
         <div key={r.key} className={s.row}>
-          <div className={s.person}>{r.label}</div>
+          <div className={s.person}>
+            {r.label}
+            {r.key === 'howa' && r.form && (refLatin || refArabic) && <span className={s.base}>base</span>}
+          </div>
           {r.form ? (
             <>
-              <div className={s.form}>{r.form.darijaLatin}</div>
+              <div className={s.form}>
+                <ConjugatedForm
+                  text={r.form.darijaLatin}
+                  parts={partsOf(r.form.darijaLatin, r.persons[0], tense, 'latin', refLatin)}
+                />
+              </div>
               {r.form.darijaArabic && (
                 <div className={cx('ar', s.ar)} lang="ar">
-                  {r.form.darijaArabic}
+                  <ConjugatedForm
+                    text={r.form.darijaArabic}
+                    parts={partsOf(r.form.darijaArabic, r.persons[0], tense, 'arabic', refArabic)}
+                  />
                 </div>
               )}
             </>

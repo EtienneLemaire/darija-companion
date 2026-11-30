@@ -55,6 +55,24 @@ test('find by French / Darija / Arabic, edit variants and notes, add a verb form
   await expect(page.getByText('Ajouté : katbghi')).toBeVisible();
   // nta/nti share a row when identical.
   await expect(page.getByText('nta / nti')).toBeVisible();
+  // Coloured conjugation: howa is the « base », the accompli ending of ana is coloured (bghi·t).
+  await expect(page.getByText('base', { exact: true })).toBeVisible();
+  await page.getByRole('radio', { name: 'Accompli', exact: true }).click();
+  await expect(page.locator('[class*="_ending_"]').first()).toHaveText('t');
+  // Read whole by screen readers.
+  await expect(page.locator('.visually-hidden', { hasText: /^bghit$/ })).toHaveCount(1);
+
+  // A tense with only the base form: ask the teacher for the rest.
+  await page.goto('/bibliotheque?type=verb');
+  await page.getByRole('link', { name: /shra/ }).click();
+  await page.getByRole('button', { name: 'Fiche' }).click();
+  await page.getByRole('button', { name: 'Ajouter la forme pour howa' }).click();
+  await page.getByLabel('Forme (lettres latines)').fill('yshri');
+  await page.getByRole('button', { name: 'Ajouter', exact: true }).click();
+  await expect(page.getByText('Seule la forme de base est saisie.')).toBeVisible();
+  await page.getByRole('button', { name: 'Demander la conjugaison au prof' }).click();
+  await expect(page.getByText('Ajouté à À demander')).toBeVisible();
+  await expect(page.getByText('Déjà dans À demander')).toBeVisible();
 
   // Filters: incomplete items of a lesson, linked from the lesson page.
   await page.goto('/lecons');

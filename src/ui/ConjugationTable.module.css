@@ -2,7 +2,7 @@
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--r-xl);
-  overflow: hidden;
+  /* No overflow: hidden (nothing to clip): in WebKit it left the coloured Arabic forms unpainted. */
 }
 .row {
   display: flex;
@@ -21,6 +21,13 @@
   color: var(--muted);
   flex: none;
 }
+/* « base » under howa: the reference the other forms are compared to. */
+.base {
+  display: block;
+  font-size: 11px;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+}
 .form {
   flex: 1;
   font-weight: 600;
@@ -28,6 +35,24 @@
 }
 .ar {
   font-size: 18px;
+}
+/* Coloured conjugation: one colour for what marks the person, stem lighter so it doesn't rely on colour. */
+.prefix,
+.ending {
+  color: var(--accent-text);
+  font-weight: 700;
+}
+.stem,
+.preverb {
+  color: var(--text);
+  font-weight: 500;
+}
+/* Arabic: colour only, so the letters stay joined across the parts. */
+.ar .prefix,
+.ar .ending,
+.ar .stem,
+.ar .preverb {
+  font-weight: inherit;
 }
 .missing {
   flex: 1;

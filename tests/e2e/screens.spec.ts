@@ -47,6 +47,8 @@ test('screenshots of the designed screens with sample data', async ({ page }) =>
   await page.getByRole('link', { name: /bgha/ }).click();
   await page.getByRole('button', { name: 'Fiche' }).click();
   await shot('07-fiche-verbe');
+  await page.getByRole('radio', { name: 'Accompli', exact: true }).click();
+  await shot('07b-fiche-verbe-accompli');
 
   await page.goto('/pratiquer');
   await page.getByRole('link', { name: 'Au café' }).click();

@@ -255,6 +255,7 @@ export function UiGallery() {
         />
         <ConjugationTable
           onAdd={() => {}}
+          tense={tense}
           forms={
             tense === 'accompli'
               ? [
@@ -267,6 +268,8 @@ export function UiGallery() {
                   { person: 'ana', darijaLatin: 'kanbghi', darijaArabic: 'كنبغي' },
                   { person: 'nta', darijaLatin: 'katbghi' },
                   { person: 'nti', darijaLatin: 'katbghi' },
+                  { person: 'howa', darijaLatin: 'kaybghi', darijaArabic: 'كيبغي' },
+                  { person: 'homa', darijaLatin: 'kaybghiw', darijaArabic: 'كيبغيو' },
                 ]
           }
         />

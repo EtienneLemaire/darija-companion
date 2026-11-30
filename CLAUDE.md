@@ -85,6 +85,10 @@ Rules enforced or relied on:
   (with a hand-written WebM muxer, no dependency). Forms save the take with the item (`itemsRepo.create/update`
   `audio` option), never on stop. A *carnet* export (`kind: 'carnet'`) has no cards / reviewLog / toAsk / meta
   and only merges; its items arrive as new cards.
+- Screen specs ([docs/screens/](docs/screens/README.md)): one file per screen (goal, learner / teacher purpose, UX
+  choices, links). Any change to a screen (new or removed content, behaviour, links to other screens, route,
+  layer) updates its spec in the same change; a new screen gets a spec from the template, and the map in
+  `docs/screens/README.md` (layers, inventory, link graph, *À demander* sources) follows.
 
 Tests: unit tests in `tests/unit` get a fresh DB before each test ([tests/unit/setup.ts](tests/unit/setup.ts)). E2E
 tests use `loadSample()` from [tests/e2e/helpers.ts](tests/e2e/helpers.ts), which loads the dev sample data via the
