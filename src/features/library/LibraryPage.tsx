@@ -10,6 +10,7 @@ import {
   type ItemStatus,
   type ItemType,
 } from '../../domain/types';
+import { verbHeadword, verbHeadwordArabic, type Mudari } from '../../domain/verbs';
 import {
   useCategories,
   useItemCounts,
@@ -292,6 +293,7 @@ export function LibraryPage() {
                     status={lib?.statuses.get(i.id)}
                     audio={!!withAudio?.has(i.id)}
                     lessons={lib?.lessonNumbers.get(i.id) ?? []}
+                    mudari={lib?.mudari.get(i.id)}
                     tag={i.type !== type ? ITEM_TYPE_TAG[i.type] : null}
                     selected={i.id === selected}
                     onSelect={() => set({ sel: i.id })}
@@ -327,12 +329,12 @@ export function LibraryPage() {
               <ItemRow
                 key={i.id}
                 to={`/element/${i.id}/modifier`}
-                title={i.darijaLatin}
+                title={verbHeadword(i.darijaLatin, lib?.mudari.get(i.id))}
                 gender={genderOf(i)}
                 subtitle={[i.french, ls.length ? `Leçon ${lessonNumberLabel(ls[ls.length - 1])}` : null]
                   .filter(Boolean)
                   .join(' · ')}
-                arabic={i.darijaArabic}
+                arabic={verbHeadwordArabic(i.darijaArabic, lib?.mudari.get(i.id))}
                 showMissingArabic={incomplete}
                 tag={i.type !== type ? ITEM_TYPE_TAG[i.type] : null}
                 audio={!!withAudio?.has(i.id)}
@@ -355,11 +357,13 @@ function TableRow({
   status,
   audio,
   lessons,
+  mudari,
   tag,
   selected,
   onSelect,
 }: {
   item: Item;
+  mudari?: Mudari;
   status?: ItemStatus;
   audio: boolean;
   lessons: number[];
@@ -376,7 +380,7 @@ function TableRow({
       onClick={onSelect}
     >
       <span role="cell" className={s.cellDj}>
-        {item.darijaLatin}
+        {verbHeadword(item.darijaLatin, mudari)}
         <GenderTag gender={genderOf(item)} />
         {tag && <span className={s.tag}>{tag}</span>}
         {audio && <AudioMark />}
@@ -387,7 +391,7 @@ function TableRow({
       <span role="cell" className={cx(s.colAr, s.cellAr)}>
         {item.darijaArabic ? (
           <span className="ar" lang="ar">
-            {item.darijaArabic}
+            {verbHeadwordArabic(item.darijaArabic, mudari)}
           </span>
         ) : (
           <span className={s.missing}>+ arabe</span>

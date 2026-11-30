@@ -7,9 +7,11 @@ import {
   useLessonItems,
   useLessonSummary,
   useLessons,
+  useMudari,
   useOpenQuestions,
   useStatusMap,
 } from '../../hooks/data';
+import { verbHeadword, verbHeadwordArabic } from '../../domain/verbs';
 import {
   ActionPill,
   Badge,
@@ -41,6 +43,7 @@ export function LessonPage() {
   const lessons = useLessons();
   const questions = useOpenQuestions();
   const statuses = useStatusMap((items ?? []).map((i) => i.id));
+  const mudari = useMudari((items ?? []).filter((i) => i.type === 'verb').map((i) => i.id));
 
   const incomplete = useMemo(() => {
     const c = { word: 0, verb: 0, sentence: 0 };
@@ -132,10 +135,10 @@ export function LessonPage() {
             <ItemRow
               key={i.id}
               to={`/element/${i.id}`}
-              title={i.darijaLatin}
+              title={verbHeadword(i.darijaLatin, mudari?.get(i.id))}
               gender={genderOf(i)}
               subtitle={i.french}
-              arabic={i.darijaArabic}
+              arabic={verbHeadwordArabic(i.darijaArabic, mudari?.get(i.id))}
               showMissingArabic
               tag={ITEM_TYPE_TAG[i.type]}
               status={statuses?.get(i.id)}

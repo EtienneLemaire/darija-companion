@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { cardsRepo, itemsRepo, toAskRepo, type ItemDetail } from '../../data';
 import { lessonNumberLabel } from '../../domain/dates';
 import { TENSES } from '../../domain/schemas';
+import { verbHeadword, verbHeadwordArabic } from '../../domain/verbs';
 import {
   genderOf,
   ITEM_TYPE_LABEL,
@@ -50,6 +51,9 @@ export function ItemDetailView({ detail }: { detail: ItemDetail }) {
   const arabicSources = useArabicSources(!item.darijaArabic || item.type === 'verb');
   const suggestion = useArabicSuggestion(item.darijaArabic ? '' : item.darijaLatin, arabicSources);
   const navigate = useNavigate();
+  const mudariForm = verbForms.find((f) => f.tense === 'inaccompli' && f.person === 'howa');
+  const mudari = mudariForm && { latin: mudariForm.darijaLatin, arabic: mudariForm.darijaArabic };
+  const arabic = verbHeadwordArabic(item.darijaArabic, mudari);
 
   return (
     <>
@@ -60,12 +64,12 @@ export function ItemDetailView({ detail }: { detail: ItemDetail }) {
         </div>
         <div className={s.forms}>
           <div className={item.type === 'sentence' ? s.djSentence : s.dj}>
-            {item.darijaLatin}
+            {verbHeadword(item.darijaLatin, mudari)}
             <GenderTag gender={genderOf(item)} large />
           </div>
-          {item.darijaArabic && (
+          {arabic && (
             <div className={`ar ${item.type === 'sentence' ? s.arSentence : s.ar}`} lang="ar">
-              {item.darijaArabic}
+              {arabic}
             </div>
           )}
         </div>

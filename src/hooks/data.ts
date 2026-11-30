@@ -71,6 +71,10 @@ export const useItemCards = (itemId: string | undefined) =>
     return { cards, status, reviews };
   }, [itemId]);
 
+/** Verbs' inaccompli at `howa`, for `kteb / ykteb` headwords (see domain/verbs). */
+export const useMudari = (verbIds: string[]) =>
+  useLiveQuery(() => itemsRepo.mudariOf(verbIds), [verbIds.join(',')]);
+
 export const useStatusMap = (ids: string[]) => useLiveQuery(() => cardsRepo.statusMap(ids), [ids.join(',')]);
 
 export const useWeekReviewDays = () => useLiveQuery(() => cardsRepo.reviewDaysOfWeek(startOfWeek()), []);
@@ -101,7 +105,7 @@ export const usePronunciationPool = () => useLiveQuery(() => audioRepo.practiceP
 /** Total size of the recordings (export checkbox label). */
 export const useAudioTotalBytes = () => useLiveQuery(() => audioRepo.totalBytes(), []);
 
-export const useSettings =() => useLiveQuery(() => settingsRepo.get(), []);
+export const useSettings = () => useLiveQuery(() => settingsRepo.get(), []);
 
 export const useOpenQuestions = () => useLiveQuery(() => toAskRepo.open(), []);
 export const useAllQuestions = () => useLiveQuery(() => toAskRepo.all(), []);

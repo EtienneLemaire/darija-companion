@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { cardsRepo, type ReviewEntry } from '../../data';
 import { lessonNumberLabel, todayIso } from '../../domain/dates';
 import { DIRECTION_LABEL, genderOf, ITEM_TYPE_LABEL, type Rating } from '../../domain/types';
+import { verbHeadword, verbHeadwordArabic } from '../../domain/verbs';
 import { useCategory, useItemAudio, useSettings } from '../../hooks/data';
 import {
   Button,
@@ -231,8 +232,10 @@ function CardView({
   }, [entry]);
 
   if (!entry) return <div className={s.cardArea} />;
-  const { card, item, lesson, cloze } = entry;
+  const { card, item, lesson, cloze, mudari } = entry;
   const showArabic = settings?.showArabicByDefault || arabicShown;
+  const headLatin = verbHeadword(item.darijaLatin, mudari);
+  const headArabic = verbHeadwordArabic(item.darijaArabic, mudari);
 
   const rate = async (rating: Rating) => {
     if (busy) return;
@@ -269,19 +272,19 @@ function CardView({
     prompt = item.french;
     answer = (
       <>
-        {item.darijaLatin}
+        {headLatin}
         {gender}
       </>
     );
-    answerArabic = item.darijaArabic;
+    answerArabic = headArabic;
   } else if (card.direction === 'dj_fr') {
     prompt = (
       <>
-        {item.darijaLatin}
+        {headLatin}
         {gender}
-        {item.darijaArabic && showArabic && (
+        {headArabic && showArabic && (
           <div className={`ar ${s.promptAr}`} lang="ar">
-            {item.darijaArabic}
+            {headArabic}
           </div>
         )}
       </>

@@ -116,6 +116,28 @@ describe('cardsRepo — sessions', () => {
   });
 });
 
+describe('reviewEntry — verbs', () => {
+  it('carries the inaccompli at howa (muḍāriʿ), when there is one', async () => {
+    const kteb = await itemsRepo.create({
+      type: 'verb',
+      french: 'écrire',
+      darijaLatin: 'kteb',
+      darijaArabic: 'كتب',
+      verbForms: [
+        { tense: 'accompli', person: 'ana', darijaLatin: 'ktebt' },
+        { tense: 'inaccompli', person: 'ana', darijaLatin: 'nkteb' },
+        { tense: 'inaccompli', person: 'howa', darijaLatin: 'ykteb', darijaArabic: 'يكتب' },
+      ],
+    });
+    const [c] = await cardsRepo.of(kteb.id);
+    expect((await cardsRepo.reviewEntry(c.id))!.mudari).toEqual({ latin: 'ykteb', arabic: 'يكتب' });
+
+    const fhem = await itemsRepo.create({ type: 'verb', french: 'comprendre', darijaLatin: 'fhem' });
+    const [c2] = await cardsRepo.of(fhem.id);
+    expect((await cardsRepo.reviewEntry(c2.id))!.mudari).toBeUndefined();
+  });
+});
+
 describe('cloze cards', () => {
   it('are created only when the setting is on, and are excluded otherwise', async () => {
     const flous = await itemsRepo.create(word("l'argent", 'l-flous'));

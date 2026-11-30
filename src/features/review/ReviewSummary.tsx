@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { cardsRepo } from '../../data';
 import { genderOf, ITEM_TYPE_TAG } from '../../domain/types';
+import { verbHeadword } from '../../domain/verbs';
 import { Button, ItemRow, ListGroup, PageTitle, Section, StatTile } from '../../ui';
 import { summarize, type StoredSession } from './session';
 import s from './Review.module.css';
@@ -23,7 +24,9 @@ export function ReviewSummary({
     const entries = await Promise.all(sum.toRework.map((id) => cardsRepo.reviewEntry(id)));
     // One row per item, even if both directions were hard.
     const seen = new Set<string>();
-    return entries.filter((e) => e && !seen.has(e.item.id) && seen.add(e.item.id)).map((e) => e!.item);
+    return entries
+      .filter((e) => e && !seen.has(e.item.id) && seen.add(e.item.id))
+      .map((e) => ({ ...e!.item, head: verbHeadword(e!.item.darijaLatin, e!.mudari) }));
   }, [sum.toRework.join(',')]);
   const more = session.mode === 'practice' ? 0 : Math.min(5, session.moreNewAvailable);
 
@@ -52,7 +55,7 @@ export function ReviewSummary({
               <ItemRow
                 key={i.id}
                 to={`/element/${i.id}`}
-                title={i.darijaLatin}
+                title={i.head}
                 gender={genderOf(i)}
                 subtitle={i.french}
                 arabic={i.darijaArabic}

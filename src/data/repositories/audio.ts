@@ -4,6 +4,7 @@ import { newId } from '../../domain/ids';
 import { audioInputSchema, MAX_AUDIO_BYTES } from '../../domain/schemas';
 import type { AudioClip, AudioInput, ItemType } from '../../domain/types';
 import { lessonsRepo } from './lessons';
+import { mudariOf } from './mudari';
 
 /** An item the pronunciation game can use (PRONUNCIATION_PLAN.md §5). Never carries the audio. */
 export interface PronunciationItem {
@@ -96,17 +97,14 @@ export const audioRepo = {
   /** Non-archived items with a recording, and the latest lesson (pronunciation game pool). */
   async practicePool(): Promise<{ items: PronunciationItem[]; latestLessonId?: string }> {
     const ids = [...(await this.itemIdsWithAudio())];
-    const [items, links, forms, latest] = await Promise.all([
+    const [items, links, mudari, latest] = await Promise.all([
       db.items.bulkGet(ids),
       db.lessonItems.where('itemId').anyOf(ids).toArray(),
-      db.verbForms.where('verbId').anyOf(ids).toArray(),
+      mudariOf(ids),
       lessonsRepo.latest(),
     ]);
     const lessonsOf = new Map<string, string[]>();
     for (const l of links) lessonsOf.set(l.itemId, [...(lessonsOf.get(l.itemId) ?? []), l.lessonId]);
-    const mudari = new Map(
-      forms.filter((f) => f.tense === 'inaccompli' && f.person === 'howa').map((f) => [f.verbId, f.darijaLatin]),
-    );
     return {
       items: items
         .filter((i): i is NonNullable<typeof i> => !!i && i.archivedAt === undefined)
@@ -116,7 +114,7 @@ export const audioRepo = {
           darijaLatin: i.darijaLatin,
           darijaArabic: i.darijaArabic,
           french: i.french,
-          ...(i.type === 'verb' && mudari.get(i.id) ? { mudari: mudari.get(i.id) } : {}),
+          ...(i.type === 'verb' && mudari.has(i.id) ? { mudari: mudari.get(i.id)!.latin } : {}),
           updatedAt: i.updatedAt,
           lessonIds: lessonsOf.get(i.id) ?? [],
         }))

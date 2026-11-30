@@ -16,6 +16,8 @@ import { clozeFor } from '../../domain/cloze';
 import { lookupKey, normalizeArabic } from '../../domain/translit/key';
 import { matchesTemplate, SENTENCE_TEMPLATES } from '../../domain/templates';
 import type { DarijaNumber } from '../../domain/numbers';
+import type { Mudari } from '../../domain/verbs';
+import { mudariOf } from './mudari';
 import type {
   ArabicOrigin,
   AudioInput,
@@ -87,6 +89,8 @@ export interface LibraryResult {
   statuses: Map<string, ItemStatus>;
   /** Lesson numbers each row was taught in. */
   lessonNumbers: Map<string, number[]>;
+  /** Verbs: inaccompli at `howa`, for the `kteb / ykteb` headword. */
+  mudari: Map<string, Mudari>;
   /** Chip counts, over the search + type/lesson/theme filters (before status / incomplete). */
   counts: { due: number; incomplete: number; toVerify: number };
 }
@@ -479,7 +483,8 @@ export const itemsRepo = {
         [...(lessonNumbers.get(l.itemId) ?? []), lesson.number].sort((a, b) => a - b),
       );
     }
-    return { items, total, statuses, lessonNumbers, counts };
+    const mudari = await this.mudariOf(items.filter((i) => i.type === 'verb').map((i) => i.id));
+    return { items, total, statuses, lessonNumbers, mudari, counts };
   },
 
   async archive(id: string): Promise<void> {
@@ -495,6 +500,11 @@ export const itemsRepo = {
         delete i.archivedAt;
         i.updatedAt = Date.now();
       });
+  },
+
+  /** Inaccompli at `howa` (muḍāriʿ) of each verb that has one: `kteb / ykteb` headwords. */
+  mudariOf(ids: string[]): Promise<Map<string, Mudari>> {
+    return mudariOf(ids);
   },
 
   async detail(id: string): Promise<ItemDetail | undefined> {

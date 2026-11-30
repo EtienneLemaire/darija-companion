@@ -6,7 +6,9 @@ import { itemStatusFromCards } from '../../domain/status';
 import { clozeFor, type Cloze } from '../../domain/cloze';
 import type { Card, Direction, Item, ItemStatus, Lesson, Rating, ReviewLog } from '../../domain/types';
 import { scheduler, type IntervalPreview } from '../../scheduler';
+import type { Mudari } from '../../domain/verbs';
 import { settingsRepo } from './settings';
+import { mudariOf } from './mudari';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -37,6 +39,8 @@ export interface ReviewEntry {
   lesson?: Lesson;
   /** Cloze cards: the sentence with one word blanked out. */
   cloze?: Cloze;
+  /** Verbs: the inaccompli at `howa` (muḍāriʿ), shown next to the headword: `kteb / ykteb`. */
+  mudari?: Mudari;
 }
 
 export interface SessionPlan {
@@ -246,7 +250,8 @@ export const cardsRepo = {
         usedItems.map((u) => u.darijaLatin),
       );
     }
-    return { card, item, lesson: lessons[0], cloze };
+    const mudari = item.type === 'verb' ? (await mudariOf([item.id])).get(item.id) : undefined;
+    return { card, item, lesson: lessons[0], cloze, mudari };
   },
 
   /** Interval each rating would give, for the buttons ("1 j / 3 j / 8 j"). */
