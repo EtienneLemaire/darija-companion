@@ -36,13 +36,15 @@ import {
   useToast,
 } from '../../ui';
 import { ItemAudioButton } from '../audio/ItemAudioButton';
+import { AskBox } from '../practice/AskBox';
 import s from './ItemDetail.module.css';
 
 /**
  * Fiche (word / verb / sentence). Shown full page on the phone and in the side panel of the
- * desktop library.
+ * desktop library. `readOnly` (the review drawer): nothing that edits the item, no links out of the
+ * current flow, no review schedule; only reading, listening and *À demander*.
  */
-export function ItemDetailView({ detail }: { detail: ItemDetail }) {
+export function ItemDetailView({ detail, readOnly = false }: { detail: ItemDetail; readOnly?: boolean }) {
   const { item, variants, verbForms, lessons, categories, examples, usedItems, related, replyTo } = detail;
   const toast = useToast();
   const profVariant = variants.find((v) => v.source === 'prof');
@@ -54,6 +56,8 @@ export function ItemDetailView({ detail }: { detail: ItemDetail }) {
   const mudariForm = verbForms.find((f) => f.tense === 'inaccompli' && f.person === 'howa');
   const mudari = mudariForm && { latin: mudariForm.darijaLatin, arabic: mudariForm.darijaArabic };
   const arabic = verbHeadwordArabic(item.darijaArabic, mudari);
+  const head = verbHeadword(item.darijaLatin, mudari);
+  const link = (id: string) => (readOnly ? undefined : `/element/${id}`);
 
   return (
     <>
@@ -64,7 +68,7 @@ export function ItemDetailView({ detail }: { detail: ItemDetail }) {
         </div>
         <div className={s.forms}>
           <div className={item.type === 'sentence' ? s.djSentence : s.dj}>
-            {verbHeadword(item.darijaLatin, mudari)}
+            {head}
             <GenderTag gender={genderOf(item)} large />
           </div>
           {arabic && (
@@ -73,7 +77,7 @@ export function ItemDetailView({ detail }: { detail: ItemDetail }) {
             </div>
           )}
         </div>
-        {!item.darijaArabic && suggestion && (
+        {!readOnly && !item.darijaArabic && suggestion && (
           <button
             type="button"
             className={s.arabicSuggest}
@@ -97,13 +101,15 @@ export function ItemDetailView({ detail }: { detail: ItemDetail }) {
           {item.darijaArabic && item.arabicOrigin === 'suggested' && (
             <>
               <Badge tone="neutral">arabe suggéré</Badge>
-              <Button
+              {!readOnly && (
+                <Button
                 size="sm"
                 variant="ghost"
                 onClick={() => void itemsRepo.confirmArabic(item.id).then(() => toast('Arabe confirmé'))}
               >
-                Confirmer
-              </Button>
+                  Confirmer
+                </Button>
+              )}
             </>
           )}
           {item.type === 'sentence' && item.verified && <VerifiedBadge />}
@@ -138,14 +144,16 @@ export function ItemDetailView({ detail }: { detail: ItemDetail }) {
           role="note"
           actions={
             <>
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => void itemsRepo.markVerified(item.id).then(() => toast('Marqué comme vérifié'))}
-              >
-                <Icon name="check" size={16} />
-                Vérifié
-              </Button>
+              {!readOnly && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => void itemsRepo.markVerified(item.id).then(() => toast('Marqué comme vérifié'))}
+                >
+                  <Icon name="check" size={16} />
+                  Vérifié
+                </Button>
+              )}
               <Button
                 size="sm"
                 variant="secondary"
@@ -170,7 +178,7 @@ export function ItemDetailView({ detail }: { detail: ItemDetail }) {
         </Callout>
       )}
 
-      {item.archivedAt && (
+      {!readOnly && item.archivedAt && (
         <Callout
           tone="note"
           row
@@ -191,9 +199,10 @@ export function ItemDetailView({ detail }: { detail: ItemDetail }) {
       {item.type === 'verb' && (
         <Conjugation
           verbId={item.id}
-          headword={verbHeadword(item.darijaLatin, mudari)}
+          headword={head}
           forms={verbForms}
           sources={arabicSources}
+          readOnly={readOnly}
         />
       )}
 
@@ -206,7 +215,7 @@ export function ItemDetailView({ detail }: { detail: ItemDetail }) {
       {replyTo && (
         <Section title="Réponse possible" small>
           <ExampleCard
-            to={`/element/${replyTo.id}`}
+            to={link(replyTo.id)}
             darija={replyTo.darijaLatin}
             arabic={replyTo.darijaArabic}
             french={replyTo.french}
@@ -219,7 +228,7 @@ export function ItemDetailView({ detail }: { detail: ItemDetail }) {
         <Section title="Mots et verbes utilisés" small>
           <div className={s.chips}>
             {usedItems.map((r) => (
-              <RelatedChip key={r.id} to={`/element/${r.id}`} darija={r.darijaLatin} french={r.french} />
+              <RelatedChip key={r.id} to={link(r.id)} darija={r.darijaLatin} french={r.french} />
             ))}
           </div>
         </Section>
@@ -230,7 +239,7 @@ export function ItemDetailView({ detail }: { detail: ItemDetail }) {
           {examples.map((e) => (
             <ExampleCard
               key={e.id}
-              to={`/element/${e.id}`}
+              to={link(e.id)}
               darija={e.darijaLatin}
               arabic={e.darijaArabic}
               french={e.french}
@@ -244,7 +253,7 @@ export function ItemDetailView({ detail }: { detail: ItemDetail }) {
         <Section title="Liés" small>
           <div className={s.chips}>
             {[...(item.type !== 'sentence' ? usedItems : []), ...related].map((r) => (
-              <RelatedChip key={r.id} to={`/element/${r.id}`} darija={r.darijaLatin} french={r.french} />
+              <RelatedChip key={r.id} to={link(r.id)} darija={r.darijaLatin} french={r.french} />
             ))}
           </div>
         </Section>
@@ -256,9 +265,13 @@ export function ItemDetailView({ detail }: { detail: ItemDetail }) {
             ? lessons.map((l, i) => (
                 <span key={l.id}>
                   {i > 0 && ', '}
-                  <Link to={`/lecons/${l.id}`}>
-                    Leçon {lessonNumberLabel(l.number)} · {l.title}
-                  </Link>
+                  {readOnly ? (
+                    `Leçon ${lessonNumberLabel(l.number)} · ${l.title}`
+                  ) : (
+                    <Link to={`/lecons/${l.id}`}>
+                      Leçon {lessonNumberLabel(l.number)} · {l.title}
+                    </Link>
+                  )}
                 </span>
               ))
             : '—'}
@@ -268,10 +281,20 @@ export function ItemDetailView({ detail }: { detail: ItemDetail }) {
         </InfoTile>
       </section>
 
-      <ReviewStatus itemId={item.id} />
+      {readOnly ? (
+        <AskBox lead={ASK_LEAD[item.type]} prefill={`« ${head} » : `} />
+      ) : (
+        <ReviewStatus itemId={item.id} />
+      )}
     </>
   );
 }
+
+const ASK_LEAD = {
+  word: 'Une question sur ce mot ?',
+  verb: 'Une question sur ce verbe ?',
+  sentence: 'Une question sur cette phrase ?',
+} as const;
 
 function ReviewStatus({ itemId }: { itemId: string }) {
   const data = useItemCards(itemId);
@@ -357,12 +380,14 @@ function Conjugation({
   headword,
   forms,
   sources,
+  readOnly,
 }: {
   verbId: string;
   /** `kteb / ykteb`, for the question to the teacher. */
   headword: string;
   forms: ItemDetail['verbForms'];
   sources: ReturnType<typeof useArabicSources>;
+  readOnly: boolean;
 }) {
   const [tense, setTense] = useState<Tense>(() =>
     forms.some((f) => f.tense === 'inaccompli') || !forms.length ? 'inaccompli' : 'accompli',
@@ -405,7 +430,7 @@ function Conjugation({
         }}
         options={TENSES.map((t) => ({ value: t, label: TENSE_LABEL[t] }))}
       />
-      <ConjugationTable tense={tense} forms={shown} onAdd={(p) => setAdding(p)} />
+      <ConjugationTable tense={tense} forms={shown} onAdd={readOnly ? undefined : (p) => setAdding(p)} />
       {onlyHowa && !adding && <AskConjugation question={`Conjugaison de ${headword} (${TENSE_LABEL[tense]})`} />}
       {adding && (
         <form
@@ -447,7 +472,9 @@ function Conjugation({
           </div>
         </form>
       )}
-      <div className={s.hint}>Seules les formes vues en cours sont affichées. « + » pour en ajouter une.</div>
+      <div className={s.hint}>
+        Seules les formes vues en cours sont affichées.{readOnly ? '' : ' « + » pour en ajouter une.'}
+      </div>
     </Section>
   );
 }

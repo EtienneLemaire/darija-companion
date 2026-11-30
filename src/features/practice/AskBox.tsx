@@ -8,15 +8,18 @@ import s from './Practice.module.css';
 export function AskBox({
   categoryId,
   lead = 'Il te manque un mot ?',
+  prefill = '',
 }: {
   categoryId?: string;
   lead?: string;
+  /** Start of the question when the field opens, e.g. « kteb / ykteb » : */
+  prefill?: string;
 }) {
   const toast = useToast();
   const [text, setText] = useState<string | null>(null);
 
   const add = async () => {
-    if (!text?.trim()) return;
+    if (!text?.trim() || text.trim() === prefill.trim()) return;
     await toAskRepo.add(text, categoryId);
     toast('Noté pour la prochaine leçon');
     setText(null);
@@ -39,7 +42,7 @@ export function AskBox({
           onChange={setText}
         />
         <div className={s.row}>
-          <Button type="submit" size="sm" disabled={!text.trim()}>
+          <Button type="submit" size="sm" disabled={!text.trim() || text.trim() === prefill.trim()}>
             Noter
           </Button>
           <Button variant="ghost" size="sm" onClick={() => setText(null)}>
@@ -54,7 +57,7 @@ export function AskBox({
       tone="dashed"
       row
       actions={
-        <Button variant="secondary" size="sm" onClick={() => setText('')}>
+        <Button variant="secondary" size="sm" onClick={() => setText(prefill)}>
           + À demander
         </Button>
       }

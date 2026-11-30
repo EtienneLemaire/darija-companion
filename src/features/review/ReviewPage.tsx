@@ -28,6 +28,7 @@ import {
 } from './session';
 import { ReviewSummary } from './ReviewSummary';
 import { ItemAudioButton } from '../audio/ItemAudioButton';
+import { ItemSheet } from '../library/ItemSheet';
 import s from './Review.module.css';
 
 /**
@@ -212,6 +213,7 @@ function CardView({
   const [gaveUp, setGaveUp] = useState(false);
   const [arabicShown, setArabicShown] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const shownAt = useRef(Date.now());
   const hasAudio = !!useItemAudio(entry?.item.id);
 
@@ -358,6 +360,12 @@ function CardView({
             ) : undefined
           }
         />
+        {/* Only after the reveal: the fiche shows both sides, so it would give the answer away. */}
+        {revealed && (
+          <Button variant="ghost" size="sm" className={s.hint} onClick={() => setSheetOpen(true)}>
+            Voir la fiche
+          </Button>
+        )}
         {!revealed && card.direction === 'dj_fr' && item.darijaArabic && !showArabic && (
           <Button variant="ghost" size="sm" className={s.hint} onClick={() => setArabicShown(true)}>
             Indice : afficher l'arabe
@@ -385,6 +393,7 @@ function CardView({
           <RatingBar onRate={(r) => void rate(r)} />
         )}
       </div>
+      <ItemSheet itemId={sheetOpen ? item.id : undefined} onClose={() => setSheetOpen(false)} />
     </>
   );
 }

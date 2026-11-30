@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Layer | Focus (`FocusLayout`: no nav, no update toast) |
-| Code | [ReviewPage.tsx](../../src/features/review/ReviewPage.tsx), [ReviewSummary.tsx](../../src/features/review/ReviewSummary.tsx), [session.ts](../../src/features/review/session.ts) |
+| Code | [ReviewPage.tsx](../../src/features/review/ReviewPage.tsx), [ReviewSummary.tsx](../../src/features/review/ReviewSummary.tsx), [session.ts](../../src/features/review/session.ts), [ItemSheet.tsx](../../src/features/library/ItemSheet.tsx) (fiche drawer) |
 | Moment | Consolidate: the core of "make it stick" |
 
 ## Goal
@@ -20,6 +20,10 @@ the scheduler (FSRS) decide when it comes back. Short daily sessions, interrupte
   de souci : elle reviendra en fin de séance, puis bientôt."). Forgotten cards come back at the end of the
   session.
 - Says the word aloud, then hears the teacher's recording (after the reveal when the Darija is the answer).
+- **"Voir la fiche"** once the answer is shown (also after "Je ne sais pas"): the item's fiche, read-only, in a
+  bottom sheet over the card (conjugation, examples, related words, note, audio) to understand the word, not
+  just see the answer. Never before the reveal: the fiche shows both sides. The card waits underneath, still
+  to be rated; Android back / ✕ "Fermer" closes the drawer, not the session.
 - Ends with a summary: what was known, hesitated, forgotten, and the items to rework.
 
 ## For the teacher
@@ -50,7 +54,7 @@ the scheduler (FSRS) decide when it comes back. Short daily sessions, interrupte
   killing the WebView and resumes where it stopped. Ratings are written to the DB as they happen.
 - **Summary** ("Séance terminée"): eyebrow "Révision du jour" / "Entraînement · <situation>", "N cartes · M
   min", stat tiles **Je savais / Hésité / Oublié** (each card counted once by its worst rating), list
-  **À retravailler** (→ fiches), buttons **Terminer** and, when available, "Ajouter N nouvelles cartes".
+  **À retravailler** (a row opens the same read-only fiche drawer, without leaving the summary), buttons **Terminer** and, when available, "Ajouter N nouvelles cartes".
 - Empty session: "Rien à réviser pour l'instant" (+ "Ajouter N nouvelles cartes" if some wait) or, in
   practice mode, "Rien à tester pour cette situation" with how to fill it.
 
@@ -58,15 +62,16 @@ the scheduler (FSRS) decide when it comes back. Short daily sessions, interrupte
 
 - **Arrives from:** Home hero, Pratiquer hero, desktop sidebar card, [Situation](situation.md) "Me tester sur
   cette situation".
-- **Leads to:** close → Home (or back to the situation in practice mode); summary rows → [Fiche](item-detail.md);
+- **Leads to:** close → Home (or back to the situation in practice mode); "Voir la fiche" and summary rows →
+  [Fiche](item-detail.md) read-only in a drawer; [À demander](to-ask.md) (write only, from the drawer);
   "Ajouter N nouvelles cartes" → `/revision?nouvelles=N`.
 
 ## Notes for later
 
 - The `darija-pedagogy` skill still names four ratings (Encore / Difficile / Bien / Facile); the UI has three.
   Align one or the other.
-- **No exit to *À demander*** during or after the session, although the pedagogy rule says every exercise
-  should have one (e.g. on a card the learner doubts, or on "À retravailler" rows).
+- *À demander* is reachable only through the fiche drawer (after the reveal), not straight from the card.
+- Chips and examples in the drawer don't open other fiches (it would turn the session into browsing).
 - Planned: **"Écrire en arabe"** on `fr_dj` cards ([REVIEW_WRITING_PLAN.md](../../REVIEW_WRITING_PLAN.md)) and
   an in-app Arabic keyboard ([ARABIC_KEYBOARD_PLAN.md](../../ARABIC_KEYBOARD_PLAN.md)): a visual comparison,
   never a grade. This adds an input layer (keyboard overlay) inside a focus screen.

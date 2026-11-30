@@ -71,3 +71,43 @@ test('opt-in extra cards and the review status / reset on a fiche', async ({ pag
   await page.getByRole('button', { name: 'Réinitialiser' }).click();
   await expect(page.getByText('Pas encore révisé.')).toBeVisible();
 });
+
+test('read-only fiche in a drawer: after the reveal only, back closes it, summary rows open it', async ({
+  page,
+}) => {
+  await loadSample(page);
+  await page.goto('/revision');
+  await expect(page.getByText('1 / 5')).toBeVisible();
+
+  // Before the reveal the fiche would give the answer away.
+  await expect(page.getByRole('button', { name: 'Voir la fiche' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Afficher la réponse' }).click();
+  await page.getByRole('button', { name: 'Voir la fiche' }).click();
+
+  const sheet = page.getByRole('dialog', { name: 'Fiche' });
+  await expect(sheet).toBeVisible();
+  // Read-only: no review schedule, no editing, but À demander stays.
+  await expect(sheet.getByRole('button', { name: 'Réinitialiser' })).toHaveCount(0);
+  await expect(sheet.getByRole('link', { name: 'Modifier' })).toHaveCount(0);
+  await sheet.getByRole('button', { name: '+ À demander' }).click();
+  await expect(sheet.getByLabel('À demander au prof')).toHaveValue(/^« .+ » : $/);
+  await sheet.getByLabel('À demander au prof').pressSequentially('masculin ou féminin ?');
+  await sheet.getByRole('button', { name: 'Noter' }).click();
+  await expect(page.getByText('Noté pour la prochaine leçon')).toBeVisible();
+
+  // Back closes the drawer, not the session; the card is still waiting to be rated.
+  await page.goBack();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByText('1 / 5')).toBeVisible();
+  await page.getByRole('button', { name: 'Su', exact: true }).click();
+  await expect(page.getByText('2 / 5')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Je ne sais pas' }).click();
+  await page.getByRole('button', { name: 'Continuer' }).click();
+  await finishSession(page);
+  await expect(page.getByRole('heading', { name: 'À retravailler' })).toBeVisible();
+  await page.getByRole('main').getByRole('button').filter({ hasNotText: /Terminer|Ajouter/ }).first().click();
+  await expect(page.getByRole('dialog', { name: 'Fiche' })).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Fermer' }).click();
+  await expect(page.getByText('Séance terminée')).toBeVisible();
+});

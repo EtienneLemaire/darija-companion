@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Layer | L2 with no parent tab (`/element/…` highlights no tab) · also rendered in the desktop library's side panel |
-| Code | [ItemDetailPage.tsx](../../src/features/library/ItemDetailPage.tsx), [ItemDetailView.tsx](../../src/features/library/ItemDetailView.tsx) |
+| Layer | L2 with no parent tab (`/element/…` highlights no tab) · also rendered in the desktop library's side panel · read-only in a bottom sheet over [Révision](review.md) |
+| Code | [ItemDetailPage.tsx](../../src/features/library/ItemDetailPage.tsx), [ItemDetailView.tsx](../../src/features/library/ItemDetailView.tsx), [ItemSheet.tsx](../../src/features/library/ItemSheet.tsx) (drawer) |
 | Moment | Consolidate |
 
 ## Goal
@@ -56,6 +56,16 @@ where it is in the review schedule. The reference card the learner comes back to
 7. **Review status** callout: status dot + label, "N révisions · prochaine …", **"Réinitialiser"** (confirm;
    history kept).
 
+## Read-only variant (review drawer)
+
+`ItemDetailView readOnly`, in `ItemSheet` (bottom sheet "Fiche", ✕ "Fermer", back closes it), opened from
+Révision ("Voir la fiche" after the reveal, "À retravailler" rows). Same content, minus everything that edits
+the item or leaves the session: no "+ arabe · suggestion", no "Confirmer" (the "arabe suggéré" badge stays),
+no "Vérifié" (dictionary callout keeps "Demander au prof"), no Archived callout, no "+" in the conjugation,
+chips / examples / lessons not linked, no review status / "Réinitialiser" (the review screen owns the
+schedule). Ends instead with an AskBox "Une question sur ce mot / verbe / cette phrase ?", the field
+pre-filled with « headword » : .
+
 ## States
 
 - Unknown id → Not Found "Cet élément".
@@ -63,10 +73,11 @@ where it is in the review schedule. The reference card the learner comes back to
 
 ## Links
 
-- **Arrives from:** [Leçon](lesson.md) rows, [Situation](situation.md) chips / cards, [Révision](review.md)
-  summary "À retravailler", [Constructeur](sentence-builder.md) examples, [Alphabet](alphabet.md) and
+- **Arrives from:** [Leçon](lesson.md) rows, [Situation](situation.md) chips / cards,
+  [Constructeur](sentence-builder.md) examples, [Alphabet](alphabet.md) and
   [Nombres](numbers.md) "Dans ton carnet", [Dictionnaire](dictionary.md) "Déjà dans ton carnet", desktop
-  library "Ouvrir", [Modifier](item-edit.md) "Fiche", and from itself (related chips, examples).
+  library "Ouvrir", [Modifier](item-edit.md) "Fiche", and from itself (related chips, examples). Read-only
+  drawer: [Révision](review.md) "Voir la fiche" and summary "À retravailler" rows.
 - **Leads to:** [Modifier](item-edit.md), [Leçon](lesson.md) (Source), other fiches, [À demander](to-ask.md)
   (write only).
 

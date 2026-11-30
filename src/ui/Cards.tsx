@@ -81,12 +81,19 @@ export function ExampleCard({
   );
 }
 
-export function RelatedChip({ darija, french, to }: { darija: string; french: string; to: string }) {
-  return (
-    <Link to={to} className={s.related}>
+export function RelatedChip({ darija, french, to }: { darija: string; french: string; to?: string }) {
+  const body = (
+    <>
       <b>{darija}</b>
       {french}
+    </>
+  );
+  return to ? (
+    <Link to={to} className={s.related}>
+      {body}
     </Link>
+  ) : (
+    <span className={s.related}>{body}</span>
   );
 }
 

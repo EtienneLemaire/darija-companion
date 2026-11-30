@@ -126,7 +126,8 @@ flowchart LR
   D -->|chercher dans ta bibliothèque| B
   PR -->|À demander| ASK
   N -->|À demander| ASK
-  REV -->|À retravailler| F
+  REV -->|Voir la fiche / À retravailler, drawer| FS[Fiche, lecture seule]
+  FS -->|+ À demander| ASK
   AL --> F
   N --> F
   SIT --> F
@@ -135,7 +136,8 @@ flowchart LR
 
 Writes to *À demander* (the "feed the next lesson" exits): Situation (AskBox), Constructeur, Dictionnaire
 (per result and "Introuvable"), Fiche (dictionary words; verb tense with only its base form), Nombres (number fiche), Écoute et répète (feedback
-and summary), À demander itself. **Not** yet from: Révision, Alphabet, Leçon (it only lists them).
+and summary), Révision (read-only fiche drawer: AskBox), À demander itself. **Not** yet from: Alphabet, Leçon (it
+only lists them).
 
 ## Observations for re-layering
 

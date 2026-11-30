@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { cardsRepo } from '../../data';
 import { genderOf, ITEM_TYPE_TAG } from '../../domain/types';
 import { verbHeadword } from '../../domain/verbs';
 import { Button, ItemRow, ListGroup, PageTitle, Section, StatTile } from '../../ui';
+import { ItemSheet } from '../library/ItemSheet';
 import { summarize, type StoredSession } from './session';
 import s from './Review.module.css';
 
@@ -19,6 +21,7 @@ export function ReviewSummary({
   onMore: (n: number) => void;
 }) {
   const sum = summarize(session);
+  const [openItemId, setOpenItemId] = useState<string>();
   const minutes = Math.max(1, Math.round(((session.finishedAt ?? Date.now()) - session.startedAt) / 60_000));
   const rework = useLiveQuery(async () => {
     const entries = await Promise.all(sum.toRework.map((id) => cardsRepo.reviewEntry(id)));
@@ -54,7 +57,7 @@ export function ReviewSummary({
             {rework.map((i) => (
               <ItemRow
                 key={i.id}
-                to={`/element/${i.id}`}
+                onClick={() => setOpenItemId(i.id)}
                 title={i.head}
                 gender={genderOf(i)}
                 subtitle={i.french}
@@ -76,6 +79,7 @@ export function ReviewSummary({
           </Button>
         )}
       </div>
+      <ItemSheet itemId={openItemId} onClose={() => setOpenItemId(undefined)} />
     </main>
   );
 }

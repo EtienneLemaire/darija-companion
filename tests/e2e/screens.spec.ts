@@ -60,6 +60,10 @@ test('screenshots of the designed screens with sample data', async ({ page }) =>
   await page.getByRole('button', { name: 'Afficher la réponse' }).click();
   await expect(page.getByRole('button', { name: 'Su', exact: true })).toBeVisible();
   await shot('12-revision-reponse');
+  await page.getByRole('button', { name: 'Voir la fiche' }).click();
+  await expect(page.getByRole('dialog', { name: 'Fiche' })).toBeVisible();
+  await shot('12b-revision-fiche');
+  await page.getByRole('dialog').getByRole('button', { name: 'Fermer' }).click();
   for (let i = 0; i < 5; i++) {
     if (i > 0) await page.getByRole('button', { name: 'Afficher la réponse' }).click();
     await page.getByRole('button', { name: i === 0 ? 'Hésité' : 'Su', exact: true }).click();
