@@ -5,7 +5,7 @@
 | Layer | Focus (`FocusLayout`: no nav, no update toast) |
 | Code | [ReviewPage.tsx](../../src/features/review/ReviewPage.tsx), [LeechPanel.tsx](../../src/features/review/LeechPanel.tsx), [ReviewSummary.tsx](../../src/features/review/ReviewSummary.tsx), [session.ts](../../src/features/review/session.ts), [ItemSheet.tsx](../../src/features/library/ItemSheet.tsx) (fiche drawer), [answerCheck.ts](../../src/domain/answerCheck.ts), [hint.ts](../../src/domain/hint.ts), [leech.ts](../../src/domain/leech.ts) |
 | Moment | Consolidate: the core of "make it stick" |
-| Plan | [REVIEW_V2_PLAN.md](../../REVIEW_V2_PLAN.md) (typed answer, hint, card that resists, summary, mistakes), [REVIEW_V3_PLAN.md](../../REVIEW_V3_PLAN.md) (one direction at a time, newest first, fewer repeats, "Ne plus réviser") |
+| Plan | [REVIEW_V2_PLAN.md](../../REVIEW_V2_PLAN.md) (typed answer, hint, card that resists, summary, mistakes), [REVIEW_V3_PLAN.md](../../REVIEW_V3_PLAN.md) (one direction at a time, newest first, fewer repeats, "Ne plus réviser"), [REVIEW_V4_PLAN.md](../../REVIEW_V4_PLAN.md) (80 % words / 20 % verbs, "Dans une phrase") |
 
 ## Goal
 
@@ -41,6 +41,12 @@ the scheduler (FSRS) decide when it comes back. Short daily sessions, interrupte
   fiche** (item edit; the session resumes on the next card), **Mettre en pause** (until the day after the next
   lesson, or 7 days without a lesson day; FSRS state untouched, no log; the re-queued copy leaves the session),
   or **Continuer sans rien changer**. Page state only: skipped if the app is killed there.
+- **"Dans une phrase"** (word and verb cards, after the reveal, also after "Je ne sais pas"): one sentence
+  linked to the item ("Mots et verbes utilisés" of the sentence; archived ones left out), drawn at random when
+  the card is shown and kept while it stays on screen: the Latin Darija, the French under it, the Arabic only
+  when the card shows Arabic, and the sentence's recording (never auto-played). No linked sentence, no block.
+  Never before the reveal (it would give the answer away), never on sentence / cloze cards, display only (not
+  tappable, no highlight of the word: "Voir la fiche" lists every example). Every mode.
 - Says the word aloud, then hears the teacher's recording (after the reveal when the Darija is the answer).
 - **"Voir la fiche"** once the answer is shown: the item's fiche, read-only, in a bottom sheet over the card.
   Never before the reveal. Android back / ✕ "Fermer" closes the drawer, not the session. Its footer
@@ -72,6 +78,12 @@ the scheduler (FSRS) decide when it comes back. Short daily sessions, interrupte
 - **Which new cards** (REVIEW_V3_PLAN.md): a new word starts with Darija → Français; its Français → Darija card
   comes once that one is learnt (interval ≥ 4 days). FR→DJ cards of words being learnt come first, then the
   newest items (latest lesson date, else the day added).
+  REVIEW_V4_PLAN.md: in the daily and extra sessions, new cards are ~80 % words / 20 % verbs (`VERB_SHARE`):
+  before each new-card slot a verb is due when `verbs < round(0.2 × (words + verbs + 1))`, counting today's
+  introductions and the cards already picked (5 a day: word, word, verb, word, word; an extra session
+  continues the split). Each type keeps the order above; when one type runs out, the other takes the slot.
+  Sentences and cloze cards come only once no new word or verb is left. Due cards, practice and mistakes are
+  not reshaped; the counts on Home don't change.
 
 - Top bar: ✕ "Quitter la révision" + progress bar.
 - Card label: direction · type · Leçon N · Nouveau. Prompt labels (12 px uppercase): "Comment dire",
@@ -79,7 +91,8 @@ the scheduler (FSRS) decide when it comes back. Short daily sessions, interrupte
 - Actions before the reveal: **[Indice] [Je ne sais pas]**, then **Afficher la réponse** (autofocused).
 - Arabic follows `showArabicByDefault`; otherwise "Afficher l'arabe" after the reveal. Gender tag is shown with
   the Darija (so after the reveal on `fr_dj`).
-- The card is read once and doesn't change under the learner while on screen. Typed text and hint live in the
+- The card is read once (`cardsRepo.reviewEntry`, which also carries `examples`: the item's linked live
+  sentences, empty on sentence cards) and doesn't change under the learner while on screen. Typed text and hint live in the
   card's state only.
 - Session queue and position are stored in `localStorage` (same day only). Ratings are written as they happen.
 - **Summary** ("Séance terminée"): eyebrow "Révision du jour" / "Entraînement · <situation>" / "Revoir mes

@@ -33,7 +33,7 @@ export {
 } from './Cards';
 export { AudioRecorderField, type RecorderViewState } from './AudioRecorderField';
 export { ConjugatedForm, ConjugationTable, conjugationRows } from './ConjugationTable';
-export { ProgressBar, ReviewCard, RatingBar } from './Review';
+export { ProgressBar, ReviewCard, ReviewExample, RatingBar } from './Review';
 export { AnswerTiles } from './AnswerTiles';
 export {
   TakeStrips,

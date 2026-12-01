@@ -11,7 +11,16 @@ import {
 import { todayIso } from '../../domain/dates';
 import { itemStatusFromCards } from '../../domain/status';
 import { clozeFor, type Cloze } from '../../domain/cloze';
-import type { Card, Direction, Item, ItemStatus, Lesson, Rating, ReviewLog } from '../../domain/types';
+import type {
+  Card,
+  Direction,
+  Item,
+  ItemStatus,
+  ItemType,
+  Lesson,
+  Rating,
+  ReviewLog,
+} from '../../domain/types';
 import { scheduler, type IntervalPreview } from '../../scheduler';
 import { verbHeadword, type Mudari } from '../../domain/verbs';
 import type { AcceptedAnswer } from '../../domain/answerCheck';
@@ -56,6 +65,11 @@ export interface ReviewEntry {
    * (verbs: `kteb / ykteb`, then `kteb`), then the variants; a cloze card: the missing word only.
    */
   answers: AcceptedAnswer[];
+  /**
+   * Words and verbs: the live sentences linked to the item ("Mots et verbes utilisés"), for the
+   * "Dans une phrase" block after the reveal (REVIEW_V4_PLAN.md §2). Empty for sentence cards.
+   */
+  examples: Item[];
 }
 
 export interface SessionPlan {
@@ -154,11 +168,18 @@ export const cardsRepo = {
    * FR→DJ, the second direction of words already being learnt first, then the newest items.
    */
   async newCards(opts: { includeCloze?: boolean } = {}): Promise<Card[]> {
+    return (await this.newCardsTyped(opts)).cards;
+  },
+
+  /** `newCards`, with the type of their items (the word / verb split of `planSession`). */
+  async newCardsTyped(
+    opts: { includeCloze?: boolean } = {},
+  ): Promise<{ cards: Card[]; typeOf: Map<string, ItemType> }> {
     const all = (await db.cards.where('state').equals('new').toArray()).filter(
       (c) => opts.includeCloze || c.direction !== 'cloze',
     );
     const itemIds = [...new Set(all.map((c) => c.itemId))];
-    if (!itemIds.length) return [];
+    if (!itemIds.length) return { cards: [], typeOf: new Map() };
     const [items, siblings, links] = await Promise.all([
       db.items.bulkGet(itemIds),
       db.cards.where('itemId').anyOf(itemIds).toArray(),
@@ -179,14 +200,16 @@ export const cardsRepo = {
       if (date && date > (latestLesson.get(l.itemId) ?? '')) latestLesson.set(l.itemId, date);
     }
     const recency = new Map<string, ItemRecency>();
+    const typeOf = new Map<string, ItemType>();
     for (const [id, item] of live) {
       if (!item) continue;
       recency.set(id, {
         day: latestLesson.get(id) ?? todayIso(new Date(item.createdAt)),
         createdAt: item.createdAt,
       });
+      typeOf.set(id, item.type);
     }
-    return eligibleNewCards(fresh, cardsByItem, recency);
+    return { cards: eligibleNewCards(fresh, cardsByItem, recency), typeOf };
   },
 
   /** Item id → ids of its cards rated today (practice included): one direction of a word per day. */
@@ -217,6 +240,25 @@ export const cardsRepo = {
       .between(startOfDay(now), startOfDay(now) + DAY, true, false)
       .toArray();
     return new Set(logs.filter((l) => l.previousState === 'new' && !l.practice).map((l) => l.cardId)).size;
+  },
+
+  /** New cards introduced today, by item type (practice excluded): the word / verb split goes on. */
+  async introducedTodayByType(now = Date.now()): Promise<Record<ItemType, number>> {
+    const logs = await db.reviewLog
+      .where('reviewedAt')
+      .between(startOfDay(now), startOfDay(now) + DAY, true, false)
+      .filter((l) => l.previousState === 'new' && !l.practice)
+      .toArray();
+    const cardItem = new Map(logs.map((l) => [l.cardId, l.itemId]));
+    const itemIds = [...new Set(cardItem.values())];
+    const items = await db.items.bulkGet(itemIds);
+    const typeOf = new Map(itemIds.map((id, i) => [id, items[i]?.type]));
+    const out: Record<ItemType, number> = { word: 0, verb: 0, sentence: 0 };
+    for (const itemId of cardItem.values()) {
+      const type = typeOf.get(itemId);
+      if (type) out[type]++;
+    }
+    return out;
   },
 
   /** What today's session will contain: due first, then new up to the daily limit. */
@@ -292,18 +334,24 @@ export const cardsRepo = {
       return { cardIds: queue.map((c) => c.id), moreNewAvailable: 0 };
     }
 
-    const [due, fresh, introduced, seen] = await Promise.all([
+    const [due, fresh, introduced, byType, seen] = await Promise.all([
       opts.extraNew ? Promise.resolve([]) : this.dueCards(now, { includeCloze }),
-      this.newCards({ includeCloze }),
+      this.newCardsTyped({ includeCloze }),
       this.introducedToday(now),
+      this.introducedTodayByType(now),
       this.seenToday(now),
     ]);
-    const freshLeft = withoutSiblingsSeenToday(fresh, seen).filter((c) => !exclude.has(c.id));
+    const freshLeft = withoutSiblingsSeenToday(fresh.cards, seen).filter((c) => !exclude.has(c.id));
     const newLimit = opts.extraNew ?? Math.max(0, settings.dailyNewLimit - introduced);
     const queue = buildQueue(
       withoutSiblingsSeenToday(due, seen).filter((c) => !exclude.has(c.id)),
       freshLeft,
-      { newLimit, sessionSize: opts.extraNew ?? settings.sessionSize },
+      {
+        newLimit,
+        sessionSize: opts.extraNew ?? settings.sessionSize,
+        // REVIEW_V4_PLAN.md §1: ~80 % words / 20 % verbs, continuing today's split; sentences after.
+        newMix: { typeOf: fresh.typeOf, introduced: { word: byType.word, verb: byType.verb } },
+      },
     );
     const inQueue = new Set(queue.map((c) => c.itemId));
     const moreNewAvailable = new Set(freshLeft.filter((c) => !inQueue.has(c.itemId)).map((c) => c.itemId))
@@ -345,6 +393,17 @@ export const cardsRepo = {
         ...variants.map((v) => ({ text: v.darijaLatin, variant: true })),
       ].filter((a) => !seen.has(a.text) && !!seen.add(a.text));
     }
+    let examples: Item[] = [];
+    if (item.type !== 'sentence') {
+      const linksTo = await db.links
+        .where('toId')
+        .equals(item.id)
+        .filter((l) => l.kind === 'example')
+        .toArray();
+      examples = (await db.items.bulkGet(linksTo.map((l) => l.fromId))).filter(
+        (i): i is Item => !!i && i.archivedAt === undefined,
+      );
+    }
     return {
       card,
       item,
@@ -353,6 +412,7 @@ export const cardsRepo = {
       cloze,
       mudari,
       answers,
+      examples,
     };
   },
 

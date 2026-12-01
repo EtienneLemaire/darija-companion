@@ -1,4 +1,13 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+/**
+ * Expected failure (XFAIL) on the `iphone` project: Playwright's WebKit on Windows, not a real iPhone.
+ * Listed with the reason in tests/e2e/KNOWN_FAILURES.md. If the test starts passing there, Playwright
+ * reports it as a failure: remove the call and the line in KNOWN_FAILURES.md.
+ */
+export function xfailOnIphone(reason: string) {
+  test.fail(test.info().project.name === 'iphone', reason);
+}
 
 /** Load the design's sample lessons (dev tools are always visible on the dev server). */
 export async function loadSample(page: Page) {

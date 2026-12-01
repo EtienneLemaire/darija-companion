@@ -4,9 +4,12 @@ import {
   eligibleNewCards,
   groupByDirection,
   REVERSE_AFTER_DAYS,
+  verbTurn,
   withoutSiblingsSeenToday,
   type ItemRecency,
+  type NewMix,
 } from '../../src/domain/queue';
+import { pickExample } from '../../src/domain/example';
 import { clozeFor } from '../../src/domain/cloze';
 import { fillTemplate, matchesTemplate, SENTENCE_TEMPLATES } from '../../src/domain/templates';
 import {
@@ -21,7 +24,7 @@ import {
   type StoredSession,
 } from '../../src/features/review/session';
 import { todayIso } from '../../src/domain/dates';
-import type { Card, Direction } from '../../src/domain/types';
+import type { Card, Direction, ItemType } from '../../src/domain/types';
 
 const DAY = 86_400_000;
 
@@ -136,6 +139,109 @@ describe('new cards: one direction at a time, newest first', () => {
     const cards = [card('w', 'fr_dj'), card('w', 'dj_fr'), card('v', 'dj_fr')];
     const seen = new Map([['w', new Set([cards[0].id])]]);
     expect(withoutSiblingsSeenToday(cards, seen).map((c) => c.id)).toEqual([cards[0].id, cards[2].id]);
+  });
+});
+
+describe('new cards: 80 % words, 20 % verbs, sentences after (REVIEW_V4_PLAN.md §1)', () => {
+  /** New DJ→FR cards for items named `w…` (word), `v…` (verb), `s…` (sentence), in that order. */
+  const setup = (ids: string[], introduced = { word: 0, verb: 0 }) => {
+    const typeOf = new Map<string, ItemType>(
+      ids.map((id) => [id, id[0] === 'v' ? 'verb' : id[0] === 's' ? 'sentence' : 'word']),
+    );
+    const fresh = ids.map((id) => card(id, 'dj_fr', { state: 'new' }));
+    const newMix: NewMix = { typeOf, introduced };
+    return { fresh, newMix };
+  };
+  const order = (q: Card[]) => q.map((c) => c.itemId);
+
+  it('verbTurn: the 3rd of 5 and the 3rd and 8th of 10', () => {
+    let w = 0;
+    let v = 0;
+    const turns: boolean[] = [];
+    for (let i = 0; i < 10; i++) {
+      const verb = verbTurn(w, v);
+      turns.push(verb);
+      if (verb) v++;
+      else w++;
+    }
+    expect(turns.flatMap((t, i) => (t ? [i + 1] : []))).toEqual([3, 8]);
+  });
+
+  it('with a limit of 5: word, word, verb, word, word; verbs keep their own order', () => {
+    const { fresh, newMix } = setup(['w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'v1', 'v2']);
+    const q = buildQueue([], fresh, { newLimit: 5, sessionSize: 20, newMix });
+    expect(order(q)).toEqual(['w1', 'w2', 'v1', 'w3', 'w4']);
+  });
+
+  it('a limit of 3 still gets one verb', () => {
+    const { fresh, newMix } = setup(['w1', 'w2', 'w3', 'v1']);
+    expect(order(buildQueue([], fresh, { newLimit: 3, sessionSize: 20, newMix }))).toEqual([
+      'w1',
+      'w2',
+      'v1',
+    ]);
+  });
+
+  it("today's introductions count: 2 words already, a verb comes next", () => {
+    const { fresh, newMix } = setup(['w1', 'w2', 'v1'], { word: 2, verb: 0 });
+    expect(order(buildQueue([], fresh, { newLimit: 2, sessionSize: 20, newMix }))).toEqual(['v1', 'w1']);
+  });
+
+  it('falls back to the other type: no verbs, or no words', () => {
+    const words = setup(['w1', 'w2', 'w3', 'w4', 'w5']);
+    expect(
+      order(buildQueue([], words.fresh, { newLimit: 5, sessionSize: 20, newMix: words.newMix })),
+    ).toEqual(['w1', 'w2', 'w3', 'w4', 'w5']);
+    const verbs = setup(['v1', 'v2', 'v3']);
+    expect(
+      order(buildQueue([], verbs.fresh, { newLimit: 5, sessionSize: 20, newMix: verbs.newMix })),
+    ).toEqual(['v1', 'v2', 'v3']);
+  });
+
+  it('sentences come only once words and verbs run out', () => {
+    const { fresh, newMix } = setup(['s1', 'w1', 's2', 'v1', 'w2']);
+    expect(order(buildQueue([], fresh, { newLimit: 5, sessionSize: 20, newMix }))).toEqual([
+      'w1',
+      'w2',
+      'v1',
+      's1',
+      's2',
+    ]);
+  });
+
+  it('one card per item still holds, also against due cards', () => {
+    const { fresh, newMix } = setup(['w1', 'v1', 'w2', 'w3']);
+    fresh.splice(1, 0, card('w1', 'fr_dj', { state: 'new' }));
+    const due = [card('w2', 'fr_dj', { due: 1 })];
+    const q = buildQueue(due, fresh, { newLimit: 3, sessionSize: 20, newMix });
+    expect(q.map((c) => `${c.itemId}:${c.direction}`)).toEqual([
+      'w2:fr_dj',
+      'w1:dj_fr',
+      'w3:dj_fr',
+      'v1:dj_fr',
+    ]);
+  });
+
+  it('without newMix, the order given is kept', () => {
+    const { fresh } = setup(['s1', 'w1', 'w2', 'w3', 'v1']);
+    expect(order(buildQueue([], fresh, { newLimit: 5, sessionSize: 20 }))).toEqual([
+      's1',
+      'w1',
+      'w2',
+      'w3',
+      'v1',
+    ]);
+  });
+});
+
+describe('pickExample', () => {
+  it('draws with the injected random, and nothing from an empty list', () => {
+    const xs = ['a', 'b', 'c'];
+    expect(pickExample(xs, () => 0)).toBe('a');
+    expect(pickExample(xs, () => 0.5)).toBe('b');
+    expect(pickExample(xs, () => 0.9999)).toBe('c');
+    expect(pickExample(xs, () => 1)).toBe('c');
+    expect(pickExample([], () => 0)).toBeUndefined();
   });
 });
 

@@ -4,8 +4,9 @@ import { cardsRepo, itemsRepo, type RateResult, type ReviewEntry } from '../../d
 import { bestMatch, capSuggestion } from '../../domain/answerCheck';
 import { lessonNumberLabel, todayIso } from '../../domain/dates';
 import { hintFor } from '../../domain/hint';
+import { pickExample } from '../../domain/example';
 import { isLeechMoment } from '../../domain/leech';
-import { DIRECTION_LABEL, genderOf, ITEM_TYPE_LABEL, type Rating } from '../../domain/types';
+import { DIRECTION_LABEL, genderOf, ITEM_TYPE_LABEL, type Item, type Rating } from '../../domain/types';
 import { verbHeadword, verbHeadwordArabic } from '../../domain/verbs';
 import { useCategory, useItemAudio, useSettings } from '../../hooks/data';
 import {
@@ -20,6 +21,7 @@ import {
   ProgressBar,
   RatingBar,
   ReviewCard,
+  ReviewExample,
   TextField,
   useToast,
 } from '../../ui';
@@ -307,6 +309,8 @@ function CardView({
   const settings = useSettings();
   // Read once: the card must not change under the learner while it's on screen.
   const [entry, setEntry] = useState<ReviewEntry | null | undefined>(undefined);
+  // "Dans une phrase": drawn once per entry, so it doesn't change while the card is on screen.
+  const [example, setExample] = useState<Item | undefined>(undefined);
   const [revealed, setRevealed] = useState(false);
   const [gaveUp, setGaveUp] = useState(false);
   const [arabicShown, setArabicShown] = useState(false);
@@ -321,7 +325,9 @@ function CardView({
   useEffect(() => {
     let cancelled = false;
     void cardsRepo.reviewEntry(cardId).then((e) => {
-      if (!cancelled) setEntry(e ?? null);
+      if (cancelled) return;
+      setEntry(e ?? null);
+      setExample(e ? pickExample(e.examples) : undefined);
     });
     return () => {
       cancelled = true;
@@ -526,6 +532,16 @@ function CardView({
           }
           input={input}
           hint={hintPill}
+          example={
+            example ? (
+              <ReviewExample
+                latin={example.darijaLatin}
+                french={example.french}
+                arabic={showArabic ? example.darijaArabic : undefined}
+                audio={<ItemAudioButton itemId={example.id} />}
+              />
+            ) : undefined
+          }
           comparison={
             check ? (
               <AnswerTiles

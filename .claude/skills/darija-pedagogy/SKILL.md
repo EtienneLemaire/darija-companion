@@ -69,6 +69,11 @@ review just before forgetting makes the memory last much longer.
 - **One direction of a word at a time** ([REVIEW_V3_PLAN.md](../../../REVIEW_V3_PLAN.md)): a new word starts
   with DJ→FR, its FR→DJ card comes once DJ→FR is learnt; one card per item per day. New cards: words being
   learnt first, then the newest (latest lesson). An "Oublié" card comes back at most twice in a session.
+- **New cards are ~80 % words / 20 % verbs** ([REVIEW_V4_PLAN.md](../../../REVIEW_V4_PLAN.md)), across the
+  day's sessions (5 a day: word, word, verb, word, word), so verbs of older lessons aren't stuck behind
+  the newest words; sentences are introduced only once no new word or verb is left. They mostly reach the
+  learner as **"Dans une phrase"**: after the reveal of a word or verb card, one sentence linked to it
+  (never before: it would give the answer away). A sentence shows there only once the learner linked it.
 - The learner chooses what's worth learning: "Ne plus réviser ce mot" (fiche drawer in review) archives an
   item. Don't add features that push items the learner set aside back into review.
 - Practice that isn't a real review (situations, extra drills) only logs, it doesn't reschedule — keep it

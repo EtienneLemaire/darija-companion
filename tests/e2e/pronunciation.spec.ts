@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { loadSample } from './helpers';
+import { loadSample, xfailOnIphone } from './helpers';
 import { finishTake, importCarnet, scriptTakes, startSeries, TAKES } from './pronunciation-fixtures';
 
 // Pronunciation game (PRONUNCIATION_PLAN.md §7): the flow only. The analysis is unit-tested; the
@@ -7,6 +7,7 @@ import { finishTake, importCarnet, scriptTakes, startSeries, TAKES } from './pro
 test.use({ launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] } });
 
 test('Pratiquer shows the mode, disabled without any recording', async ({ page }) => {
+  xfailOnIphone('No microphone in WebKit on Windows (KNOWN_FAILURES.md)');
   await loadSample(page);
   await page.goto('/pratiquer');
   await expect(page.getByRole('heading', { name: 'Prononciation' })).toBeVisible();
@@ -15,6 +16,7 @@ test('Pratiquer shows the mode, disabled without any recording', async ({ page }
 });
 
 test('a round: silent take not counted, 4 attempts, À demander, summary', async ({ page }) => {
+  xfailOnIphone('No microphone in WebKit on Windows (KNOWN_FAILURES.md)');
   test.setTimeout(90_000);
   await scriptTakes(page, [TAKES.silent, TAKES.extra]);
   await importCarnet(page);
@@ -55,6 +57,7 @@ test('a round: silent take not counted, 4 attempts, À demander, summary', async
 });
 
 test('a take like the teacher passes at once; Passer skips', async ({ page }) => {
+  xfailOnIphone('No microphone in WebKit on Windows (KNOWN_FAILURES.md)');
   await scriptTakes(page, [TAKES.good]);
   await importCarnet(page);
   await startSeries(page);

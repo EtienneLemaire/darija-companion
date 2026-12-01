@@ -188,3 +188,31 @@
   display: flex;
   justify-content: center;
 }
+
+/* "Dans une phrase" (REVIEW_V4_PLAN.md section 2) */
+.example {
+  align-self: stretch;
+  margin-top: 6px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+.exampleLatin {
+  margin-top: 4px;
+  font-weight: 600;
+  font-size: 17px;
+  line-height: 1.35;
+}
+.exampleAr {
+  font-size: 20px;
+  font-weight: 600;
+}
+.exampleFr {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.4;
+}

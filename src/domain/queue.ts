@@ -1,4 +1,4 @@
-import type { Card, Direction } from './types';
+import type { Card, Direction, ItemType } from './types';
 
 /** Time estimate for a review: ~30 s per card (Home hero, Fin de séance › Demain). */
 export const SECONDS_PER_CARD = 30;
@@ -14,6 +14,26 @@ export interface QueueOptions {
   sessionSize: number;
   /** Cards of the same direction shown in a row before switching task style (spec §6). */
   runLength?: number;
+  /**
+   * Balance the new cards by item type (REVIEW_V4_PLAN.md §1): words and verbs at `VERB_SHARE`,
+   * sentences once no word or verb is left. Without it, new cards keep the order given.
+   */
+  newMix?: NewMix;
+}
+
+/** Share of verbs among the new words and verbs of a day (REVIEW_V4_PLAN.md §1). */
+export const VERB_SHARE = 0.2;
+
+export interface NewMix {
+  /** Item id → type, for every card of `fresh`. */
+  typeOf: Map<string, ItemType>;
+  /** New words / verbs already introduced today (first rating outside practice). */
+  introduced: { word: number; verb: number };
+}
+
+/** True when the next new card should be a verb, given the words and verbs introduced so far. */
+export function verbTurn(words: number, verbs: number): boolean {
+  return verbs < Math.round(VERB_SHARE * (words + verbs + 1));
 }
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -101,7 +121,8 @@ export function withoutSiblingsSeenToday<T extends { id: string; itemId: string 
 /**
  * Daily review queue (plan Phase 6, REVIEW_V3_PLAN.md):
  * 1. due cards first, oldest due first;
- * 2. then new cards up to the limit, in the order given;
+ * 2. then new cards up to the limit, in the order given; with `newMix`, ~80 % words / 20 % verbs
+ *    (each type in the order given, the other type when one runs out), sentences after both;
  * 3. at most one card per item, due or new, so FR→DJ and DJ→FR of a word never meet in the same
  *    session (the second would show the answer to the first); the other waits for another day;
  * 4. capped to the session size;
@@ -121,13 +142,44 @@ export function buildQueue(due: Card[], fresh: Card[], opts: QueueOptions): Card
     itemsInSession.add(c.itemId);
   }
 
-  let newTaken = 0;
-  for (const c of fresh) {
-    if (picked.length >= opts.sessionSize || newTaken >= opts.newLimit) break;
-    if (seen.has(c.id) || itemsInSession.has(c.itemId)) continue;
+  const free = (c: Card) => !seen.has(c.id) && !itemsInSession.has(c.itemId);
+  const take = (c: Card) => {
     picked.push(c);
     seen.add(c.id);
     itemsInSession.add(c.itemId);
+  };
+  const room = (taken: number) => picked.length < opts.sessionSize && taken < opts.newLimit;
+
+  let newTaken = 0;
+  if (!opts.newMix) {
+    for (const c of fresh) {
+      if (!room(newTaken)) break;
+      if (!free(c)) continue;
+      take(c);
+      newTaken++;
+    }
+    return groupByDirection(picked, runLength);
+  }
+
+  const { typeOf, introduced } = opts.newMix;
+  type Lane = 'word' | 'verb' | 'sentence';
+  const lanes: Record<Lane, Card[]> = { word: [], verb: [], sentence: [] };
+  for (const c of fresh) lanes[typeOf.get(c.itemId) ?? 'word'].push(c);
+  const pos: Record<Lane, number> = { word: 0, verb: 0, sentence: 0 };
+  const nextIn = (lane: Lane): Card | undefined => {
+    const list = lanes[lane];
+    while (pos[lane] < list.length && !free(list[pos[lane]])) pos[lane]++;
+    return list[pos[lane]];
+  };
+  const count = { ...introduced };
+  while (room(newTaken)) {
+    const order: Lane[] = verbTurn(count.word, count.verb)
+      ? ['verb', 'word', 'sentence']
+      : ['word', 'verb', 'sentence'];
+    const lane = order.find((l) => nextIn(l));
+    if (!lane) break;
+    take(nextIn(lane)!);
+    if (lane !== 'sentence') count[lane]++;
     newTaken++;
   }
 

@@ -142,8 +142,9 @@ test('screenshots of the designed screens with sample data', async ({ page }) =>
   await expect(page.getByText(/oubliée ou hésitée/)).toBeVisible();
   await shot('15b-pratiquer-avant-la-lecon');
   await page.goto('/pratiquer/constructeur');
-  // exact: the step-3 chip « Ajouter atay (le thé) » also contains « le thé ».
-  await page.getByRole('button', { name: 'le thé', exact: true }).click();
+  // Searched: the suggested chips put reviewed words first, and atay may not be among them.
+  await page.getByLabel('Chercher un mot ou un verbe').fill('atay');
+  await page.getByRole('button', { name: '+ atay · le thé' }).click();
   await expect(page.getByText('Je veux le thé')).toBeVisible();
   await page.getByRole('button', { name: 'Voir les exemples enregistrés' }).click();
   await shot('16-constructeur');

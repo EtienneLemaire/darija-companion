@@ -39,6 +39,7 @@ export function ReviewCard({
   input,
   hint,
   comparison,
+  example,
 }: {
   promptLabel: string;
   prompt: ReactNode;
@@ -63,6 +64,8 @@ export function ReviewCard({
   hint?: ReactNode;
   /** The typed answer compared with the answer (AnswerTiles), between the Arabic and the note. */
   comparison?: ReactNode;
+  /** "Dans une phrase" (ReviewExample), last in the answer: never before the reveal. */
+  example?: ReactNode;
 }) {
   return (
     <section className={s.card}>
@@ -85,6 +88,7 @@ export function ReviewCard({
           {comparison}
           {note && <div className={s.answerNote}>{note}</div>}
           {badge && <div className={s.answerBadge}>{badge}</div>}
+          {example}
         </div>
       ) : input ? (
         <div className={s.inputArea}>
@@ -102,6 +106,38 @@ export function ReviewCard({
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * "Dans une phrase" (REVIEW_V4_PLAN.md §2): a sentence that uses the card's word or verb, under the
+ * answer. Display only: not tappable, no highlight of the word.
+ */
+export function ReviewExample({
+  latin,
+  french,
+  arabic,
+  audio,
+}: {
+  latin: string;
+  french: string;
+  /** Only when the card shows Arabic. */
+  arabic?: string;
+  /** The sentence's recording (never auto-played). */
+  audio?: ReactNode;
+}) {
+  return (
+    <div className={s.example}>
+      <div className={s.promptLabel}>Dans une phrase</div>
+      <div className={s.exampleLatin}>{latin}</div>
+      {arabic && (
+        <div className={cx('ar', s.exampleAr)} lang="ar">
+          {arabic}
+        </div>
+      )}
+      <div className={s.exampleFr}>{french}</div>
+      {audio && <div className={s.audioRow}>{audio}</div>}
+    </div>
   );
 }
 

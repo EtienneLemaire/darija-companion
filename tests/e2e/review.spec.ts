@@ -106,8 +106,53 @@ test('read-only fiche in a drawer: after the reveal only, back closes it, summar
   await page.getByRole('button', { name: 'Continuer' }).click();
   await finishSession(page);
   await expect(page.getByRole('heading', { name: 'À retravailler' })).toBeVisible();
-  await page.getByRole('main').getByRole('button').filter({ hasNotText: /Terminer|Ajouter/ }).first().click();
+  await page
+    .getByRole('main')
+    .getByRole('button')
+    .filter({ hasNotText: /Terminer|Ajouter/ })
+    .first()
+    .click();
   await expect(page.getByRole('dialog', { name: 'Fiche' })).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'Fermer' }).click();
   await expect(page.getByText('Séance terminée')).toBeVisible();
+});
+
+// REVIEW_V4_PLAN.md §2: "Dans une phrase", a sentence linked to the word, after the reveal only.
+test('"Dans une phrase": a linked sentence after the reveal, none for an unlinked word', async ({ page }) => {
+  test.setTimeout(90_000);
+  await loadSample(page);
+  await page.goto('/revision');
+  const reveal = page.getByRole('button', { name: 'Afficher la réponse' });
+  const more = page.getByRole('button', { name: /^Ajouter \d+ nouvelles? cartes?$/ });
+  const su = page.getByRole('button', { name: 'Su', exact: true });
+  const block = page.getByText('Dans une phrase', { exact: true });
+  // Card order depends on ties between items added in the same millisecond: look for both cards.
+  let flousSeen = false;
+  let unlinkedSeen = false;
+  for (let i = 0; i < 15 && !(flousSeen && unlinkedSeen); i++) {
+    await expect(reveal.or(more)).toBeVisible();
+    if (await more.isVisible()) {
+      // The daily session is over: 5 more new cards (the extra session continues the split).
+      await page.goto('/revision?nouvelles=5');
+      continue;
+    }
+    await expect(block).toHaveCount(0);
+    const flous = await page.getByText("l'argent", { exact: true }).isVisible();
+    const unlinked = await page.getByText(/^(bon marché|les légumes|la monnaie)$/).isVisible();
+    await reveal.click();
+    await expect(su).toBeVisible();
+    if (flous) {
+      await expect(block).toBeVisible();
+      await expect(page.getByText('Ma 3ndich l-flous.', { exact: true })).toBeVisible();
+      await expect(page.getByText("Je n'ai pas d'argent.", { exact: true })).toBeVisible();
+      flousSeen = true;
+    } else if (unlinked) {
+      await expect(block).toHaveCount(0);
+      unlinkedSeen = true;
+    }
+    await su.click();
+    await expect(su).toBeHidden();
+  }
+  expect(flousSeen).toBe(true);
+  expect(unlinkedSeen).toBe(true);
 });

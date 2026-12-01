@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { finishTake, importCarnet, scriptTakes, startSeries, TAKES } from './pronunciation-fixtures';
+import { xfailOnIphone } from './helpers';
 
 // Screenshots of « Écoute et répète » (written to test-results/screens/), like screens.spec.ts.
 test.use({ launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] } });
@@ -10,6 +11,7 @@ const shot = async (page: Page, name: string) => {
 };
 
 test('screenshots of the pronunciation screens', async ({ page }) => {
+  xfailOnIphone('No microphone in WebKit on Windows (KNOWN_FAILURES.md)');
   test.setTimeout(60_000);
   await scriptTakes(page, [TAKES.extra, TAKES.good]);
   await importCarnet(page);

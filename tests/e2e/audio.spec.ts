@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { loadSample } from './helpers';
+import { loadSample, xfailOnIphone } from './helpers';
 
 // Pronunciation recordings (AUDIO_PLAN.md §8). Chromium's fake microphone plays a beep tone and the
 // fake UI flag accepts the permission prompt; set only for this file.
@@ -30,6 +30,7 @@ async function recordTake(page: Page) {
 }
 
 test('record on the edit page, play on the item page, icon in the library', async ({ page }) => {
+  xfailOnIphone('No microphone in WebKit on Windows (KNOWN_FAILURES.md)');
   await loadSample(page);
   await page.goto('/bibliotheque');
   await page.getByLabel('Rechercher').fill('atay');
@@ -57,6 +58,7 @@ test('record on the edit page, play on the item page, icon in the library', asyn
 });
 
 test('review: no audio before the reveal on fr_dj, with the prompt on dj_fr', async ({ page }) => {
+  xfailOnIphone('No microphone in WebKit on Windows (KNOWN_FAILURES.md)');
   await page.goto('/lecons/nouvelle');
   await page.getByLabel('Titre').fill('Au café');
   await page.getByRole('button', { name: 'Créer la leçon' }).click();
@@ -97,6 +99,7 @@ test('review: no audio before the reveal on fr_dj, with the prompt on dj_fr', as
 test('export with audio → wipe → replace import: the recording is still there and plays', async ({
   page,
 }) => {
+  xfailOnIphone('No microphone in WebKit on Windows (KNOWN_FAILURES.md)');
   await loadSample(page);
   page.on('dialog', (d) => void d.accept());
   await page.goto('/bibliotheque?q=atay');

@@ -19,7 +19,7 @@ French** — keep user-facing strings French (routes too: `/reglages`, `/revisio
 | `adb reverse tcp:5173 tcp:5173` | Then open `http://localhost:5173` on the phone: the mic (`getUserMedia`) needs a secure context, which the LAN address isn't |
 | `npm test` | Vitest unit tests (jsdom + fake-indexeddb) |
 | `npx vitest run tests/unit/queue.test.ts` / `npx vitest run -t "name"` | Single test file / test by name |
-| `npm run e2e` | Playwright projects `pixel7` (Chromium), `iphone` (WebKit; slow IndexedDB on Windows, long timeouts) and `pwa` (`pwa.spec.ts` against `vite preview` on :5175: service worker, offline). Starts Vite on :5174 |
+| `npm run e2e` | Playwright projects `pixel7` (Chromium), `iphone` (WebKit; slow IndexedDB on Windows, long timeouts) and `pwa` (`pwa.spec.ts` against `vite preview` on :5175: service worker, offline). Starts Vite on :5174. Known failures and `xfailOnIphone()`: [tests/e2e/KNOWN_FAILURES.md](tests/e2e/KNOWN_FAILURES.md) |
 | `npm run build && npm run preview` | Test the service worker (never registered on the dev server nor in the APK) |
 | `npm run icons` | Regenerate PWA icons in `public/` from `public/icon.svg` (config: `pwa-assets.config.ts`; output committed) |
 | `npx playwright test tests/e2e/review.spec.ts` | Single e2e spec. `npx playwright test screens` writes screenshots of every screen to `test-results/screens/` |
