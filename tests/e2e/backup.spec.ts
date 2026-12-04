@@ -52,7 +52,6 @@ test('export, wipe, import restores content and review state', async ({ page }) 
   await page.goto('/');
   await expect(page.getByRole('link', { name: /^09 Au café/ })).toBeVisible();
   await expect(page.getByText('À jour', { exact: true })).toBeVisible();
-  await expect(page.getByText('Cette semaine : 1 jour de révision')).toBeVisible();
   await page.goto('/bibliotheque?statut=learning');
   await expect(page.getByRole('main').getByRole('link').first()).toBeVisible();
 });

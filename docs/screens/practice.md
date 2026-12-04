@@ -4,26 +4,26 @@
 |---|---|
 | Layer | L1 · tab "Pratiquer" |
 | Code | [PracticePage.tsx](../../src/features/practice/PracticePage.tsx) |
-| Moment | Consolidate (and Feed, via À demander) |
+| Moment | Consolidate (and Feed, via "Préparer ma leçon") |
 
 ## Goal
 
-The hub of everything the learner can do between lessons beyond adding words: the daily review, preparing
-real situations, building sentences, pronunciation, script and numbers, and the list of questions for the
-teacher.
+The hub of everything the learner can do between lessons beyond adding words: the daily review, preparing the
+next lesson, real situations, building sentences, pronunciation, script and numbers. Its first section is
+above the fold on a phone ([SIMPLIFICATION_PLAN.md](../../SIMPLIFICATION_PLAN.md) §5.1).
 
 ## For the learner
 
-- Starts the daily review (same hero as Home).
-- **Before the lesson**: reviews this week's mistakes without changing any review date, and sees the questions
-  waiting for the teacher.
+- Starts the daily review from one row (Home and the sidebar keep the full card).
+- **Before the lesson**: goes to Leçons' "Prochaine leçon" card (questions for the teacher), reviews this
+  week's mistakes without changing any review date.
 - Chooses a kind of practice depending on time and mood, all built on their own notebook first.
-- Sees how many open questions are waiting for the next lesson.
+- Creates a new situation where situations are used.
 
 ## For the teacher
 
-- "À demander au prof" row: "N questions, dont N carte(s) qui résiste(nt)" (questions written from the review's
-  *Cette carte résiste*), "Rien de noté pour l'instant" when empty.
+- "Préparer ma leçon de *mardi*" row: "N questions pour le prof, dont N carte(s) qui résiste(nt)" (questions
+  written from the review's *Cette carte résiste*); "Ce que tu veux demander au prof" when empty.
 - "Écoute et répète" is fed only by recordings made by the teacher ("N mots et phrases enregistrés par ton
   prof"; when none: "Fais enregistrer des mots par ton prof pour commencer.").
 
@@ -31,32 +31,24 @@ teacher.
 
 | Section | Rows | Notes |
 |---|---|---|
-| (hero) | Révision du jour | Same `ReviewHero` as Home |
-| Avant ta leçon de *jeudi* (tag "Aujourd'hui" / "Demain" / "Dans N jours"); "Avant ta prochaine leçon" when the lesson day is unknown | Revoir mes erreurs · À demander au prof | Lesson day from Réglages or inferred from the lessons (2 of the last 3 on the same weekday). "Revoir mes erreurs": "N cartes oubliées ou hésitées cette semaine. Tes dates ne changent pas.", disabled with "Aucune erreur cette semaine." |
-| Situations | every situation, with its item count | Empty ones are listed too (unlike Home); none → "Ajoute-en une dans Réglages › Thèmes et situations." |
-| S'exprimer | Constructeur de phrases · Dictionnaire anglais → darija | *À demander* moved to "Avant ta leçon" |
-| Prononciation | Écoute et répète (badge "Expérimental") | Always shown; disabled without a microphone or without any recording, with the reason as subtitle |
-| Écriture | Alphabet arabe · Nombres | "Nombres" sits under "Écriture" |
+| (no title) | Révision du jour | One row (`ReviewRow`): "Révision du jour · 6 cartes ›" (→ `/revision`), or "· à jour" with an "Ajouter 5 nouvelles cartes" link, or "· rien à réviser" |
+| Avant ta leçon de *jeudi* ("Avant ta prochaine leçon" when the lesson day is unknown) | Préparer ma leçon de *jeudi* · Revoir mes erreurs | "Préparer" → `/lecons` (the "Prochaine leçon" card: no second copy of the questions here). Lesson day from Réglages or inferred (2 of the last 3 on the same weekday). "Revoir mes erreurs": "N cartes oubliées ou hésitées cette semaine. Tes dates ne changent pas.", greyed with "Aucune erreur cette semaine." |
+| S'entraîner | situations with items · "+ N situations vides" · "+ Nouvelle situation" · Constructeur de phrases · Écoute et répète | Empty situations fold into one quiet row that unfolds them in place (marked "vide"). "+ Nouvelle situation" opens an inline field (`categoriesRepo.create(name, { isSituation: true })`). Écoute et répète is always shown, greyed without a microphone or without any recording, with the reason as subtitle; "Expérimental" is said on its own page |
+| Référence | Alphabet arabe · Nombres | |
 
-Every row is a plain list row with a chevron; no progress, no scores.
+Every row is a plain list row with a chevron; no progress, no scores. The dictionary has no row here: the
+library search ends with "Chercher « … » dans le dictionnaire".
 
 ## Links
 
 - **Arrives from:** the tab; back links of every sub-page below; close of Écoute et répète.
-- **Leads to:** [Révision](review.md) (daily, and `/revision?erreurs`), [Situation](situation.md), [Constructeur](sentence-builder.md),
-  [À demander](to-ask.md), [Dictionnaire](dictionary.md), [Écoute et répète](pronunciation.md),
-  [Alphabet](alphabet.md), [Nombres](numbers.md).
+- **Leads to:** [Révision](review.md) (daily, `?nouvelles=5`, and `/revision?erreurs`), [Mes leçons](lessons.md)
+  ("Préparer ma leçon"), [Situation](situation.md), [Constructeur](sentence-builder.md),
+  [Écoute et répète](pronunciation.md), [Alphabet](alphabet.md), [Nombres](numbers.md).
 
 ## Notes for later
 
-This is the screen under the most pressure (see [README › Observations](README.md#observations-for-re-layering)):
-
-- Sections mix **exercises** (constructeur, pronunciation, situations test), **reference** (alphabet, numbers,
-  dictionary) and **lesson preparation** (now grouped in "Avant ta leçon"). New screens will make the grouping
-  matter.
 - The design also showed situations as chips and "dont N phrases à trous" in the hero: not built
   ([REVIEW_V2_PLAN.md](../../REVIEW_V2_PLAN.md) non-goals).
-- "Nombres" under "Écriture" and "Dictionnaire" under "S'exprimer" are convenience placements.
-- The review hero duplicates Home's; on a phone the hub's own content starts below the fold.
-- Possible regroupings to evaluate: Exercises / Reference (alphabet, numbers, dictionary) / Next lesson
-  (À demander, recordings to make, this week's words).
+- "Avant ta leçon" may move entirely to Leçons once the "Prochaine leçon" card grows (recordings to make,
+  this week's words).

@@ -103,7 +103,7 @@ export function Summary({
                       onClick={() => onAsk(r.itemId)}
                       disabled={asked.has(r.itemId)}
                     >
-                      {asked.has(r.itemId) ? 'Ajouté' : 'À demander'}
+                      {asked.has(r.itemId) ? 'Ajouté' : 'Demander au prof'}
                     </button>
                   </div>
                 )}

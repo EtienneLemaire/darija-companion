@@ -86,3 +86,37 @@ export function LessonChip({
     </button>
   );
 }
+
+export type TypeFilter = 'all' | 'word' | 'verb' | 'sentence';
+
+const TYPE_FILTER_LABEL: Record<TypeFilter, string> = {
+  all: 'Tout',
+  word: 'Mots',
+  verb: 'Verbes',
+  sentence: 'Phrases',
+};
+
+/**
+ * "Tout · 30 / Mots · 12 / Verbes · 6 / Phrases · 12" (library and lesson page). Only worth showing on
+ * a long list: callers hide it under ~12 items.
+ */
+export function TypeChips({
+  value,
+  counts,
+  onChange,
+}: {
+  value: TypeFilter;
+  counts?: Partial<Record<TypeFilter, number>>;
+  onChange: (t: TypeFilter) => void;
+}) {
+  return (
+    <div className={s.typeChips} role="group" aria-label="Type d'élément">
+      {(Object.keys(TYPE_FILTER_LABEL) as TypeFilter[]).map((t) => (
+        <FilterChip key={t} selected={value === t} onClick={() => onChange(t)}>
+          {TYPE_FILTER_LABEL[t]}
+          {counts?.[t] !== undefined ? ` · ${counts[t]}` : ''}
+        </FilterChip>
+      ))}
+    </div>
+  );
+}

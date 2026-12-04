@@ -73,9 +73,12 @@ export function ConjugationTable({
   forms,
   tense,
   onAdd,
+  filledOnly,
 }: {
   forms: ConjugationForm[];
   tense: Tense;
+  /** Only the persons with a form (the fiche); the missing ones are added from elsewhere. */
+  filledOnly?: boolean;
   /** Called with the person to add; omit to hide the "+" buttons. */
   onAdd?: (person: Person) => void;
 }) {
@@ -92,46 +95,48 @@ export function ConjugationTable({
   );
   return (
     <div className={s.table}>
-      {conjugationRows(forms).map((r) => (
-        <div key={r.key} className={s.row}>
-          <div className={s.person}>
-            {r.label}
-            {r.key === 'howa' && r.form && (refLatin || refArabic) && <span className={s.base}>base</span>}
-          </div>
-          {r.form ? (
-            <>
-              <div className={s.form}>
-                <ConjugatedForm
-                  text={r.form.darijaLatin}
-                  parts={partsOf(r.form.darijaLatin, r.persons[0], tense, 'latin', refLatin)}
-                />
-              </div>
-              {r.form.darijaArabic && (
-                <div className={cx('ar', s.ar)} lang="ar">
+      {conjugationRows(forms)
+        .filter((r) => !filledOnly || r.form)
+        .map((r) => (
+          <div key={r.key} className={s.row}>
+            <div className={s.person}>
+              {r.label}
+              {r.key === 'howa' && r.form && (refLatin || refArabic) && <span className={s.base}>base</span>}
+            </div>
+            {r.form ? (
+              <>
+                <div className={s.form}>
                   <ConjugatedForm
-                    text={r.form.darijaArabic}
-                    parts={partsOf(r.form.darijaArabic, r.persons[0], tense, 'arabic', refArabic)}
+                    text={r.form.darijaLatin}
+                    parts={partsOf(r.form.darijaLatin, r.persons[0], tense, 'latin', refLatin)}
                   />
                 </div>
-              )}
-            </>
-          ) : (
-            <>
-              <div className={s.missing}>non saisi</div>
-              {onAdd && (
-                <button
-                  type="button"
-                  className={s.add}
-                  aria-label={`Ajouter la forme pour ${r.label}`}
-                  onClick={() => onAdd(r.persons[0])}
-                >
-                  +
-                </button>
-              )}
-            </>
-          )}
-        </div>
-      ))}
+                {r.form.darijaArabic && (
+                  <div className={cx('ar', s.ar)} lang="ar">
+                    <ConjugatedForm
+                      text={r.form.darijaArabic}
+                      parts={partsOf(r.form.darijaArabic, r.persons[0], tense, 'arabic', refArabic)}
+                    />
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                <div className={s.missing}>non saisi</div>
+                {onAdd && (
+                  <button
+                    type="button"
+                    className={s.add}
+                    aria-label={`Ajouter la forme pour ${r.label}`}
+                    onClick={() => onAdd(r.persons[0])}
+                  >
+                    +
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        ))}
     </div>
   );
 }

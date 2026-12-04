@@ -167,6 +167,65 @@ describe('cardsRepo — new cards and siblings (REVIEW_V3_PLAN.md)', () => {
   });
 });
 
+describe('review v4 — word / verb split and "Dans une phrase" (REVIEW_V4_PLAN.md)', () => {
+  const verb = (french: string, darijaLatin: string) => ({ type: 'verb' as const, french, darijaLatin });
+  const typesOf = async (ids: string[]) =>
+    Promise.all(ids.map(async (id) => (await db.items.get((await cardsRepo.get(id))!.itemId))!.type));
+
+  it('introducedTodayByType counts first ratings by item type, practice excluded', async () => {
+    const [w1, w2] = await words(2);
+    const v = await itemsRepo.create(verb('écrire', 'kteb'));
+    const now = Date.now();
+    const first = async (id: string) => (await cardsRepo.of(id)).find((c) => c.direction === 'dj_fr')!;
+    await cardsRepo.rate((await first(w1.id)).id, 'good', { now });
+    await cardsRepo.rate((await first(v.id)).id, 'good', { now });
+    // Practice on a card that isn't due: logged as practice, not an introduction.
+    await cardsRepo.rate((await first(w2.id)).id, 'good', { now, practice: true });
+    expect(await cardsRepo.introducedTodayByType(now)).toEqual({ word: 1, verb: 1, sentence: 0 });
+  });
+
+  it('a daily plan with a limit of 5 takes 4 words and 1 verb, the 3rd card a verb', async () => {
+    await settingsRepo.set({ dailyNewLimit: 5 });
+    const now = Date.now();
+    // Verbs added first: by recency alone, the 6 newer words would fill the session.
+    await itemsRepo.create(verb('écrire', 'kteb'));
+    await itemsRepo.create(verb('comprendre', 'fhem'));
+    await words(6);
+    const plan = await cardsRepo.planSession({ now });
+    expect(await typesOf(plan.cardIds)).toEqual(['word', 'word', 'verb', 'word', 'word']);
+
+    // An extra session continues the same split: 5 more after 4 words + 1 verb → verb at the 3rd.
+    for (const id of plan.cardIds) await cardsRepo.rate(id, 'good', { now });
+    await words(3);
+    const extra = await cardsRepo.planSession({ now, extraNew: 5 });
+    expect(await typesOf(extra.cardIds)).toEqual(['word', 'word', 'verb', 'word', 'word']);
+  });
+
+  it('reviewEntry().examples: linked live sentences only, none for unlinked words or sentences', async () => {
+    const flous = await itemsRepo.create(word("l'argent", 'l-flous'));
+    const other = await itemsRepo.create(word('la gare', 'lagar'));
+    const s1 = await itemsRepo.create({
+      type: 'sentence',
+      french: "Je n'ai pas d'argent.",
+      darijaLatin: 'Ma 3ndich l-flous.',
+      linkedItemIds: [flous.id],
+    });
+    const s2 = await itemsRepo.create({
+      type: 'sentence',
+      french: "Où est l'argent ?",
+      darijaLatin: 'Fin l-flous?',
+      linkedItemIds: [flous.id],
+    });
+    await itemsRepo.archive(s2.id);
+    const [cw] = await cardsRepo.of(flous.id);
+    expect((await cardsRepo.reviewEntry(cw.id))!.examples.map((e) => e.id)).toEqual([s1.id]);
+    const [co] = await cardsRepo.of(other.id);
+    expect((await cardsRepo.reviewEntry(co.id))!.examples).toEqual([]);
+    const [cs] = await cardsRepo.of(s1.id);
+    expect((await cardsRepo.reviewEntry(cs.id))!.examples).toEqual([]);
+  });
+});
+
 describe('reviewEntry — verbs', () => {
   it('carries the inaccompli at howa (muḍāriʿ), when there is one', async () => {
     const kteb = await itemsRepo.create({

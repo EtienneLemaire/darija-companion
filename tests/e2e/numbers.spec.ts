@@ -19,7 +19,7 @@ test('numbers grid, number sheet and builder', async ({ page }) => {
   await expect(sheet.getByText('٣٠')).toBeVisible();
   await expect(sheet.getByText('le nom reste au singulier')).toBeVisible();
   await expect(sheet.getByText('Aucun mot de ton carnet')).toBeVisible();
-  await sheet.getByRole('button', { name: 'À demander' }).click();
+  await sheet.getByRole('button', { name: 'Demander au prof' }).click();
   await expect(page.getByText('Noté pour la prochaine leçon')).toBeVisible();
 
   await page.keyboard.press('Escape');

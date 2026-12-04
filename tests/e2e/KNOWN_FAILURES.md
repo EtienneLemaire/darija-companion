@@ -22,7 +22,6 @@ here.
 | `pronunciation.spec.ts` › a round: silent take not counted, 4 attempts… | No microphone: "Ton prof parle" never shows. |
 | `pronunciation.spec.ts` › a take like the teacher passes at once; Passer skips | No microphone. |
 | `screens-pronunciation.spec.ts` › screenshots of the pronunciation screens | No microphone: "J'ai fini" never shows. |
-| `capture.spec.ts` › home quick add preselects the in-progress lesson; lesson delete keeps items | The Home quick-add sheet opens without the "Leçon : Au café" button. The install banner ("Plus tard" / "Installer") is on screen; cause not investigated. |
 
 The three audio tests still run to their 120 s timeout on `iphone`. `test.fixme()` instead of `test.fail()`
 would skip them and save ~6 minutes, but nothing would then show when they start working.
@@ -34,7 +33,6 @@ another job (Vitest) loads the machine. Marking them XFAIL would make them fail 
 
 | Test | Project | Seen |
 |---|---|---|
-| `dictionary.spec.ts` › to eat → kla / yakol, saved with its muḍāriʿ | both | `getByText('yakol')` also matches the conjugation table once it has rendered (strict mode violation): 1 failure in 4 runs on `pixel7`. Fix: `getByText('kla / yakol')`. |
 | `navigation.spec.ts` › a library filter picked in a sheet: Back leaves the library | `iphone` | "Données d'exemple chargées" not seen in time (sample load). |
 | `notes.spec.ts` › a lesson with notes opens on "Cours" | `iphone` | Under load. |
 | `notes.spec.ts` › Mémo: every lesson's notes by kind… | `pixel7` | Under load. |
@@ -43,12 +41,6 @@ another job (Vitest) loads the machine. Marking them XFAIL would make them fail 
 | `situation.spec.ts` › prepare a situation… | `iphone` | Under load. |
 | `review.spec.ts` › daily review…, `review-v2.spec.ts` › typed answer… | `iphone` | Under load; pass when run alone. |
 | `navigation.spec.ts` › lesson form: Annuler and Enregistrer… | `pixel7` | Under load. |
-
-## Failing everywhere (a test bug, not marked)
-
-| Test | Why |
-|---|---|
-| `capture.spec.ts` › capture a lesson: words, duplicate warning, verb, sentence, search | Line 113 expects the lesson link to match `/Au marché.*nov/`: it assumes the lesson is created in November. It fails from December on (also on the commit before REVIEW_V4). Fix: build the expected month from today's date. |
 
 ## Unit test
 

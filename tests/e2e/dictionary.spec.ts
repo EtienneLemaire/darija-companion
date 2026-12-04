@@ -7,12 +7,14 @@ const sheet = (page: Page) => page.getByRole('dialog');
 const card = (page: Page, name: string) => page.getByRole('article', { name });
 
 test('dog → kelb → notebook, marked à vérifier until Vérifié', async ({ page }) => {
+  // One search (SIMPLIFICATION_PLAN.md §1): Home's search icon → library → dictionary row.
   await page.goto('/');
-  await page.getByRole('link', { name: 'Dictionnaire' }).click();
-  await expect(page).toHaveURL(/\/dictionnaire$/);
-  await expect(page.getByLabel('Mot en anglais')).toBeFocused();
-
-  await page.getByLabel('Mot en anglais').fill('dog');
+  await page.getByRole('link', { name: 'Rechercher' }).click();
+  await expect(page.getByLabel('Rechercher')).toBeFocused();
+  await page.getByLabel('Rechercher').fill('dog');
+  await page.getByRole('link', { name: /Chercher « dog » dans le dictionnaire/ }).click();
+  await expect(page).toHaveURL(/\/dictionnaire\?q=dog$/);
+  await expect(page.getByLabel('Mot en anglais')).toHaveValue('dog');
   const kelb = card(page, 'kelb');
   await expect(kelb).toBeVisible();
   await expect(kelb.getByText('Aussi écrit :')).toBeVisible();
@@ -55,7 +57,7 @@ test('to eat → kla / yakol, saved with its muḍāriʿ', async ({ page }) => {
   await sheet(page).getByRole('button', { name: 'Enregistrer', exact: true }).click();
 
   await kla.getByRole('link', { name: /Déjà dans ton carnet : manger/ }).click();
-  await expect(page.getByText('yakol')).toBeVisible();
+  await expect(page.getByText('kla / yakol')).toBeVisible();
 });
 
 test('not in the library nor the dictionary → question for the teacher', async ({ page }) => {
@@ -84,12 +86,12 @@ test('a word already in the notebook shows "Déjà dans ton carnet"', async ({ p
 
 test('an unsaved Quick Add draft is never replaced without asking', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Mot' }).first().click();
+  await page.getByRole('button', { name: '+ Ajouter un mot' }).click();
   await page.getByLabel('Sens en français').fill("l'argent");
   await page.getByLabel('Darija (lettres latines)').fill('l-flous');
   await sheet(page).getByRole('button', { name: 'Fermer' }).click();
 
-  await page.getByRole('link', { name: 'Dictionnaire' }).click();
+  await page.goto('/dictionnaire'); // the draft is in localStorage: it survives the reload
   await page.getByLabel('Mot en anglais').fill('dog');
   await card(page, 'kelb').getByRole('button', { name: 'Ajouter au carnet' }).click();
   await expect(sheet(page).getByRole('heading', { name: 'Remplacer le brouillon en cours ?' })).toBeVisible();
@@ -104,7 +106,7 @@ test('an unsaved Quick Add draft is never replaced without asking', async ({ pag
 
 test('"Demander" on a result adds it to À demander', async ({ page }) => {
   await page.goto('/dictionnaire?q=dog');
-  await card(page, 'kelb').getByRole('button', { name: 'Demander', exact: true }).click();
+  await card(page, 'kelb').getByRole('button', { name: 'Demander au prof', exact: true }).click();
   await expect(page.getByRole('status').getByText('Ajouté à « À demander »')).toBeVisible();
   await page.goto('/a-demander');
   await expect(page.getByText('dog : kelb (كلب) ?')).toBeVisible();

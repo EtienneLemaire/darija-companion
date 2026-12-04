@@ -48,28 +48,19 @@ export function tokenize(text: string): Token[] {
   return out;
 }
 
-/** Article forms before a hyphen: `l-`, `el-`, `al-`, and the assimilated (sun-letter) forms. */
+/** Sun letters the article assimilates to, as written in Latin (`d-dar`, `sh-shta`). */
+const SUN_LETTERS = ['t', 'd', 'r', 'z', 's', 'n', 'j', 'ch', 'sh'];
+
+/**
+ * Article forms before a hyphen: `l-`, `el-`, `al-`, and the assimilated (sun-letter) forms, bare or
+ * with the helping vowel the course writes `a` (`d-dar`, `dd-ar`, `ad-dar`, `ed-dar`).
+ */
 const ARTICLE_PREFIXES = new Set([
   'l',
   'el',
   'al',
   'll',
-  't',
-  'tt',
-  'd',
-  'dd',
-  'r',
-  'rr',
-  'z',
-  'zz',
-  's',
-  'ss',
-  'n',
-  'nn',
-  'ch',
-  'sh',
-  'chch',
-  'shsh',
+  ...SUN_LETTERS.flatMap((c) => [c, c + c, 'a' + c, 'e' + c]),
 ]);
 
 /** `l-flous` → `{ prefix: 'l', rest: 'flous' }`; `s-sarf` → `{ prefix: 's', rest: 'sarf' }`. */

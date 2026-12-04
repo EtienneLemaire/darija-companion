@@ -195,3 +195,19 @@
     bottom: 0;
   }
 }
+
+/* Section sheets (SIMPLIFICATION_PLAN.md §4.2) */
+.sheetBody {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-bottom: 8px;
+}
+.reviewReset {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}

@@ -33,9 +33,9 @@ test('prepare a situation: words, sentences, questions, test, note what is missi
   await expect(page.getByRole('heading', { level: 1, name: 'Au café' })).toBeVisible();
 
   // 6. Note a missing word for the next lesson.
-  await page.getByRole('button', { name: '+ À demander' }).click();
+  await page.getByRole('button', { name: 'Demander au prof' }).click();
   await page.getByLabel('À demander au prof').fill("Comment dit-on « l'addition » ?");
-  await page.getByRole('button', { name: 'Noter' }).click();
+  await page.getByRole('button', { name: 'Ajouter', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Déjà noté' })).toBeVisible();
 
   // It shows on the latest lesson, where it will be asked.

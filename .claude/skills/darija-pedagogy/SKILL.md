@@ -34,9 +34,16 @@ consonants written double. Matching and search may normalise these (see `src/dom
 and `src/domain/translit/key.ts`); stored and displayed text is never rewritten.
 
 **No article, on either side.** A word is shown and stored bare: `mdrasa — école`, not
-`l-mdrasa — l'école`. The article belongs to sentences. When generating, seeding or suggesting content, strip
-French `le / la / l' / les / un / une` from word glosses and Darija `l-` (with its assimilated forms such as
-`d-`, `ch-`, `n-`) from words. Sentences keep their articles, of course.
+`al-mdrasa — l'école`. The article belongs to sentences. When generating, seeding or suggesting content, strip
+French `le / la / l' / les / un / une` from word glosses and the Darija article from words. Sentences keep
+their articles, of course.
+
+**The Darija article is written `al-`**, as the learner is taught: `al-khobz`, `al-flous`, `Win al-mafta7 ?`.
+Before a sun letter it assimilates and is written `a` + the doubled letter: `ad-dar`, `as-sba7`, `ash-shta`,
+`at-tnin` (sun letters: t, d, r, z, s, sh, n, j and the emphatics). The `a` is the helping vowel (the alif of
+ال); the learner writes it `a`, since Arabic has no `e`, though many teachers write `ed-dar`. Content written
+by Claude uses this spelling, never `l-flous` or `d-dar`. Matching, duplicate checks and typed answers still
+accept the other spellings (`l-flous` ≡ `al-flous` ≡ `flous`; `ad-dar` ≡ `ed-dar` ≡ `d-dar` ≡ `dar`).
 
 Irregular plurals are worth showing when known (`ktab`, pl. `ktoub`), usually in `notes` or as a variant.
 
@@ -162,7 +169,7 @@ Worth surfacing in tips, notes or grammar callouts:
 - No "to be" in the present: `ana mzyan`.
 - "To have" is `3nd-` + suffix: `3ndi`, `ma 3ndish`.
 - Negation is a frame like *ne … pas*: `ma … sh` (`ma fhemtsh`).
-- Possession by suffix (`ktabi`) or `dyal` (`l-ktab dyali`).
+- Possession by suffix (`ktabi`) or `dyal` (`al-ktab dyali`).
 - Prices are often said in *ryal* (1 dirham = 20 ryal).
 
 ## Checklist for a new learning feature

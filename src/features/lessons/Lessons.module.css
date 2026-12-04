@@ -31,8 +31,28 @@
   font-size: 14px;
   color: var(--muted);
 }
-.statusToggle {
-  align-self: center;
+
+/* "Prochaine leçon" card (SIMPLIFICATION_PLAN.md §2.1) */
+.next {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--r-xl);
+  background: var(--primary-tint);
+}
+.nextHead {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.nextTitle {
+  margin: 0;
+  font: 700 18px var(--font-display);
+  color: var(--text);
+}
+.nextAll {
+  align-self: flex-end;
 }
 
 /* Sticky "Ajouter à cette leçon" bar, above the bottom nav */

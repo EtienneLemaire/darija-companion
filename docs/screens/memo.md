@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Layer | L2 under "Bibliothèque" |
+| Layer | L2 next to the lessons (lights the "Leçons" tab; the route stays under `/bibliotheque`) |
 | Code | [MemoPage.tsx](../../src/features/lessons/notes/MemoPage.tsx) |
 | Moment | Consolidate |
 
@@ -27,13 +27,14 @@ remember which lesson it was.
 
 ## Content and UX choices
 
-1. Header: back "Bibliothèque" (goes up).
+1. Header: back "Leçons" (goes up to `/lecons`).
 2. Title "Mémo" and one line: "Les notes de toutes tes leçons, rangées par thème. Ton petit livre de
    grammaire."
 3. Search field "Chercher : ka-, futur, prix…" (`?q=`).
 4. Filter chips **Tout · N**, then one chip per kind that has notes (Grammaire, Pièges, Culture, Astuces,
-   Contextes, Tableaux) with its count (`?type=`). The selected chip stays even when the search leaves it
-   empty, so it can always be turned off.
+   Contextes, Tableaux) with its count (`?type=`) — **only beyond 10 notes**: with fewer, they would repeat
+   the section headers. `?type=` still filters when linked. The selected chip stays even when the search
+   leaves it empty, so it can always be turned off.
 5. One section per kind (GRAMMAIRE, PIÈGES, …), in that order: a list of rows "title — Leçon 07 · Au marché ·
    2 exemples" → the note in its lesson (`/lecons/:id?note=:noteId`). A note without a title shows the
    start of its text (or "Photo du tableau").
@@ -50,7 +51,8 @@ Choices worth keeping:
 
 ## Links
 
-- **Arrives from:** [Bibliothèque](library.md) "Mémo".
+- **Arrives from:** [Mes leçons](lessons.md) "Toutes mes notes de cours · N"; the library search's "Voir les
+  N notes" (`?q=`). The library's "Mémo" button was removed: the library reaches notes through its search.
 - **Leads to:** [Leçon](lesson.md) (Cours tab, the note focused).
 
 ## Notes for later

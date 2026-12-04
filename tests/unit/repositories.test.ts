@@ -30,7 +30,6 @@ describe('lessonsRepo', () => {
 
     const updated = await lessonsRepo.update(l8.id, { notes: 'rester poli', reference: 'Manuel p. 42' });
     expect(updated).toMatchObject({ notes: 'rester poli', reference: 'Manuel p. 42', status: 'in_progress' });
-    expect((await lessonsRepo.setStatus(l8.id, 'completed')).status).toBe('completed');
   });
 
   it('deleting a lesson keeps its items (and their other lessons)', async () => {

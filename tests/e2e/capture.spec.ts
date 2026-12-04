@@ -1,5 +1,4 @@
 import { expect, test, type Page } from '@playwright/test';
-import { xfailOnIphone } from './helpers';
 
 // Journey A (spec §12): capture a weekly lesson on the phone.
 
@@ -21,7 +20,7 @@ test('capture a lesson: words, duplicate warning, verb, sentence, search', async
   await expect(page.getByText('LEÇON 01')).toBeVisible();
 
   // Word 1 — French + Darija, Enter saves and keeps the sheet open on a fresh form.
-  await page.getByRole('button', { name: '+ Mot' }).click();
+  await page.getByRole('button', { name: '+ Ajouter', exact: true }).click();
   await expect(sheet(page).getByRole('heading', { name: 'Nouveau mot' })).toBeVisible();
   await expect(sheet(page).getByRole('button', { name: /Leçon : Au marché/ })).toBeVisible();
   await page.getByLabel('Sens en français').fill('cher');
@@ -29,7 +28,7 @@ test('capture a lesson: words, duplicate warning, verb, sentence, search', async
   await expect(page.getByLabel('Darija (lettres latines)')).toBeFocused();
   await page.getByLabel('Darija (lettres latines)').fill('ghali');
   await page.getByLabel('Darija (lettres latines)').press('Enter');
-  await expect(page.getByRole('status').getByText('Enregistré : ghali')).toBeVisible();
+  await expect(page.getByRole('status').getByText('Enregistré : cher')).toBeVisible();
   await expect(page.getByLabel('Sens en français')).toHaveValue('');
   await expect(page.getByLabel('Sens en français')).toBeFocused();
 
@@ -41,8 +40,11 @@ test('capture a lesson: words, duplicate warning, verb, sentence, search', async
     .click();
   await page.getByLabel('Écriture arabe').fill('الفلوس');
   await sheet(page).getByRole('button', { name: 'Courses et argent' }).click();
-  await page.getByRole('button', { name: 'Enregistrer et ajouter un autre' }).click();
+  await sheet(page).getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await expect(page.getByLabel('Sens en français')).toHaveValue('');
+  // The theme stays picked for the next word of the lesson.
+  await expect(sheet(page).getByRole('button', { name: 'Courses et argent' })).toHaveAttribute('aria-pressed', 'true');
+  await sheet(page).getByRole('button', { name: 'Courses et argent' }).click();
 
   // Duplicate check: same Darija with spelling noise → advisory callout, nothing overwritten.
   await page.getByLabel('Sens en français').fill('la thune');
@@ -56,16 +58,19 @@ test('capture a lesson: words, duplicate warning, verb, sentence, search', async
   await expect(sheet(page)).toBeHidden();
 
   // The unfinished draft is offered again.
-  await page.getByRole('button', { name: '+ Mot' }).click();
+  await page.getByRole('button', { name: '+ Ajouter', exact: true }).click();
   await expect(sheet(page).getByText('Brouillon restauré.')).toBeVisible();
   await expect(page.getByLabel('Darija (lettres latines)')).toHaveValue('L flous');
   await sheet(page).getByRole('button', { name: 'Effacer' }).click();
   await expect(page.getByLabel('Darija (lettres latines)')).toHaveValue('');
   await sheet(page).getByRole('button', { name: 'Fermer' }).click();
 
-  // Verb with two taught forms.
-  await page.getByRole('button', { name: 'Verbe', exact: true }).click();
+  // Verb with two taught forms: the learner picks Verbe (never inferred).
+  await page.getByRole('button', { name: '+ Ajouter', exact: true }).click();
+  await expect(sheet(page).getByRole('heading', { name: 'Nouveau mot' })).toBeVisible();
+  await sheet(page).getByRole('radio', { name: 'Verbe', exact: true }).click();
   await expect(sheet(page).getByRole('heading', { name: 'Nouveau verbe' })).toBeVisible();
+  await expect(page.getByLabel('Muḍāriʿ (il …)')).toBeVisible();
   await page.getByLabel('Sens en français').fill('vouloir');
   await page.getByLabel('Darija (lettres latines)').fill('bgha');
   await sheet(page)
@@ -75,11 +80,15 @@ test('capture a lesson: words, duplicate warning, verb, sentence, search', async
   await sheet(page).getByRole('radio', { name: 'Accompli', exact: true }).click();
   await page.getByLabel('Accompli, ana, darija').fill('bghit');
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
-  await expect(sheet(page)).toBeHidden();
+  await expect(page.getByRole('status').getByText('Enregistré : vouloir')).toBeVisible();
+  // The picked type stays for the next one in this sheet.
+  await expect(sheet(page).getByRole('heading', { name: 'Nouveau verbe' })).toBeVisible();
+  await sheet(page).getByRole('button', { name: 'Fermer' }).click();
 
-  // Sentence linked to a word.
-  await page.getByRole('button', { name: 'Phrase', exact: true }).click();
+  // Sentence linked to a word: inferred from the final "!".
+  await page.getByRole('button', { name: '+ Ajouter', exact: true }).click();
   await page.getByLabel('Sens en français').fill("C'est trop cher !");
+  await expect(sheet(page).getByRole('heading', { name: 'Nouvelle phrase' })).toBeVisible();
   await page.getByLabel('Darija (lettres latines)').fill('Ghali bzzaf !');
   await sheet(page)
     .getByRole('button', { name: /Ajouter des détails/ })
@@ -88,19 +97,20 @@ test('capture a lesson: words, duplicate warning, verb, sentence, search', async
   await sheet(page).getByRole('button', { name: '+ ghali · cher' }).click();
   await page.getByText('Vérifiée par le prof').click();
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  await expect(page.getByRole('status').getByText("Enregistré : C'est trop cher !")).toBeVisible();
+  await sheet(page).getByRole('button', { name: 'Fermer' }).click();
 
-  // Lesson list: 4 items, filters, incompleteness chips.
-  await expect(page.getByRole('radio', { name: 'Tout · 4' })).toBeVisible();
-  await expect(page.getByRole('radio', { name: 'Mots · 2' })).toBeVisible();
+  // Lesson list: 4 items, incompleteness chips; no type chips on a short lesson (under 12 items).
+  await expect(page.getByRole('radio', { name: 'Éléments · 4' })).toBeChecked();
+  await expect(page.getByRole('group', { name: "Type d'élément" })).toBeHidden();
   await expect(page.getByText('+ arabe')).toHaveCount(3);
-  await page.getByRole('radio', { name: 'Verbes · 1' }).click();
   await expect(page.getByRole('link', { name: /bgha/ })).toBeVisible();
-  await expect(page.getByRole('link', { name: /ghali/ })).toBeHidden();
 
   // Fiche verbe shows only the entered forms.
   await page.getByRole('link', { name: /bgha/ }).click();
   await expect(page.getByText('kanbghi')).toBeVisible();
-  await expect(page.getByText('non saisi')).toHaveCount(7);
+  await expect(page.getByText('non saisi')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Ajouter une forme' })).toBeVisible();
 
   // Library search tolerates hyphens, accents and Arabic.
   await page.goto('/bibliotheque');
@@ -111,25 +121,29 @@ test('capture a lesson: words, duplicate warning, verb, sentence, search', async
 
   // Data survives a reload; Home shows the lesson.
   await page.goto('/');
-  await expect(page.getByRole('link', { name: /Au marché.*nov/ })).toContainText(
+  await expect(page.getByRole('link', { name: /Au marché.*éléments/ })).toContainText(
     '4 éléments · 3 à compléter',
   );
   await expect(page.getByRole('main').getByText('4 cartes', { exact: true })).toBeVisible();
 });
 
-test('home quick add preselects the in-progress lesson; lesson delete keeps items', async ({ page }) => {
-  xfailOnIphone('Home quick add: the lesson is not preselected on WebKit (KNOWN_FAILURES.md)');
+test('home quick add files into the current lesson; lesson delete keeps items', async ({ page }) => {
   await createLesson(page, 'Au café');
   await page.goto('/');
-  await page.getByRole('button', { name: 'Mot', exact: true }).click();
+  await page.getByRole('button', { name: '+ Ajouter un mot' }).click();
   await expect(sheet(page).getByRole('button', { name: /Leçon : Au café/ })).toBeVisible();
   await page.getByLabel('Sens en français').fill('le thé');
   await page.getByLabel('Darija (lettres latines)').fill('atay');
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  await expect(page.getByRole('status').getByText('Enregistré : le thé')).toBeVisible();
+  await sheet(page).getByRole('button', { name: 'Fermer' }).click();
 
   await page.getByRole('link', { name: /Au café.*élément/ }).click();
   await expect(page.getByRole('link', { name: /atay/ })).toBeVisible();
+  // The current lesson is inferred from the dates: no status to set (SIMPLIFICATION_PLAN.md §3.2).
+  await expect(page.getByText('En cours', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Modifier' }).click();
+  await expect(page.getByText('Statut', { exact: true })).toBeHidden();
   page.once('dialog', (d) => void d.accept());
   await page.getByRole('button', { name: 'Supprimer la leçon' }).click();
   await expect(page.getByText('Aucune leçon')).toBeVisible();

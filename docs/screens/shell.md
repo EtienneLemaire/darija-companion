@@ -9,8 +9,11 @@ What surrounds every screen: the two layouts, navigation, and the overlays that 
 ## AppLayout (every non-focus screen)
 
 - **Bottom nav** below 900 px: 5 tabs, 78 px, icons + labels: Accueil · Leçons · Bibliothèque · Pratiquer ·
-  Réglages. Active tab = primary colour, highlighted when the URL starts with the tab's path (so `/lecons/…`
-  keeps "Leçons" active; `/element/…`, `/a-demander`, `/dictionnaire` highlight no tab).
+  Réglages. Active tab = primary colour (`aria-current="page"`), highlighted when the URL starts with the
+  tab's path (so `/lecons/…` keeps "Leçons" active). Screens without a tab of their own light a parent tab
+  (`parentTab()` in `AppLayout.tsx`, [SIMPLIFICATION_PLAN.md](../../SIMPLIFICATION_PLAN.md) §2.3): `/element/…`
+  and `/dictionnaire` → Bibliothèque; `/bibliotheque/memo` and `/a-demander` → Leçons. The routes don't
+  change.
 - **Sidebar** from 900 px: brand "Darija Companion", the same 5 entries ("Mes leçons" for Leçons), and a
   compact **"Révision du jour"** card at the bottom ("N cartes · ~M min" + Commencer).
 - Scrolls to top on every route change; handles the Android back button.
@@ -51,5 +54,4 @@ No navigation, no update toast: one task, full screen. Android back still works.
 
 - Five tabs is the practical maximum for the bottom nav; a new top-level area means replacing a tab
   (Réglages is the usual candidate to move behind an icon) or merging two.
-- Several L2 screens highlight no tab (`/element`, `/a-demander`, `/dictionnaire`), so the learner loses the
-  "where am I" cue there.
+- Every screen lights a tab now; a new L2 screen outside its tab's path needs a line in `parentTab()`.

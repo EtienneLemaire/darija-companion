@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Layer | L2 with no parent tab (`/element/…` highlights no tab) · also rendered in the desktop library's side panel · read-only in a bottom sheet over [Révision](review.md) |
+| Layer | L2, lights the "Bibliothèque" tab · also rendered in the desktop library's side panel · read-only in a bottom sheet over [Révision](review.md) |
 | Code | [ItemDetailPage.tsx](../../src/features/library/ItemDetailPage.tsx), [ItemDetailView.tsx](../../src/features/library/ItemDetailView.tsx), [ItemSheet.tsx](../../src/features/library/ItemSheet.tsx) (drawer) |
 | Moment | Consolidate |
 
@@ -32,8 +32,8 @@ where it is in the review schedule. The reference card the learner comes back to
   version until the learner confirms it.
 - **Coloured conjugation** never changes the teacher's forms: the colouring is derived from the typed text,
   and a form the app isn't sure about is shown plain.
-- **"Demander la conjugaison au prof"** when a tense only has its base form: adds « Conjugaison de kteb /
-  ykteb (Accompli) » to *À demander* (« Déjà dans À demander » once asked).
+- **"Demander au prof"** on a tense's conjugation line: adds « Conjugaison de kteb / ykteb (Accompli) » to
+  *À demander* (« Déjà dans À demander » once asked).
 - "Note du prof" (word / verb) or "Contexte" (sentence); "Vérifiée par le prof" badge on sentences.
 
 ## Content and UX choices
@@ -43,18 +43,20 @@ where it is in the review schedule. The reference card the learner comes back to
    a button "+ arabe · suggestion : …" that opens the edit form with the field pre-filled (nothing saved
    yet); badges row (audio button, Forme du prof, arabe suggéré + Confirmer, vérifiée, Archivé); variants.
 3. Dictionary callout (see above); Archived callout with "Désarchiver".
-4. **Conjugaison** (verbs): segmented Accompli / Inaccompli + `ConjugationTable` with only the forms seen in
-   class; "+" on a missing person opens an inline mini-form (Latin, Arabic suggestion, Arabic). Hint: "Seules
-   les formes vues en cours sont affichées." Forms are coloured ([CONJUGATION_COLORS_PLAN.md](../../CONJUGATION_COLORS_PLAN.md),
+4. **Conjugaison** (verbs): segmented Accompli / Inaccompli + `ConjugationTable` (`filledOnly`) with only the
+   filled forms, then one line **"Ajouter une forme · Demander au prof"** instead of a "non saisi +" row per
+   missing person ([SIMPLIFICATION_PLAN.md](../../SIMPLIFICATION_PLAN.md) §4.2). "Ajouter une forme" shows the
+   missing persons as chips; one opens an inline mini-form (Latin, Arabic suggestion, Arabic). No form in
+   the tense: "Aucune forme saisie pour ce temps." Hint: "Seules les formes vues en cours sont affichées." Forms are coloured ([CONJUGATION_COLORS_PLAN.md](../../CONJUGATION_COLORS_PLAN.md),
    `src/domain/conjugation.ts`): prefix and ending in `--accent-text` bold, stem and `ka-` / `ta-` preverb
    plain; Arabic changes colour only (letters stay joined); screen readers read the whole word once. `howa`
-   carries a muted « base » tag. When the tense has only the `howa` form: « Seule la forme de base est saisie.
-   **Demander la conjugaison au prof** ».
+   carries a muted « base » tag.
 5. Note / Contexte; Réponse possible (sentence linked as an answer); Mots et verbes utilisés (sentence);
    Exemples (sentences using this item); Liés.
 6. Info tiles **Source** (lesson links) and **Thème**.
-7. **Review status** callout: status dot + label, "N révisions · prochaine …", **"Réinitialiser"** (confirm;
-   history kept).
+7. **Review status**, plain text: "Révision : dans 3 jours" / "à faire aujourd'hui" / "pas encore
+   commencée" (no button, no coloured box). Resetting moved to [Modifier](item-edit.md) › Révision et
+   archivage (§4.3).
 
 ## Read-only variant (review drawer)
 
@@ -77,7 +79,7 @@ pre-filled with « headword » : .
 - **Arrives from:** [Leçon](lesson.md) rows, [Situation](situation.md) chips / cards,
   [Constructeur](sentence-builder.md) examples, [Alphabet](alphabet.md) and
   [Nombres](numbers.md) "Dans ton carnet", [Dictionnaire](dictionary.md) "Déjà dans ton carnet", desktop
-  library "Ouvrir", [Modifier](item-edit.md) "Fiche", and from itself (related chips, examples). Read-only
+  library "Ouvrir", [Bibliothèque](library.md) rows (phone too), [Modifier](item-edit.md) "Fiche", and from itself (related chips, examples). Read-only
   drawer: [Révision](review.md) "Voir la fiche" and summary "À retravailler" rows.
 - **Leads to:** [Modifier](item-edit.md), [Leçon](lesson.md) (Source), other fiches, [À demander](to-ask.md)
   (write only).

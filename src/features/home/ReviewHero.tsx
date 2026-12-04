@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useCardCounts } from '../../hooks/data';
 import { estimateMinutes } from '../../domain/queue';
-import { Button, HeroCard } from '../../ui';
+import { Button, HeroCard, Icon, ItemRow, LinkButton } from '../../ui';
 
 function describe(counts: { due: number; newToday: number }) {
   const total = counts.due + counts.newToday;
@@ -69,6 +69,39 @@ export function SidebarReview() {
           <Button variant="onDark" size="sm" block onClick={() => navigate('/revision')}>
             Commencer
           </Button>
+        ) : undefined
+      }
+    />
+  );
+}
+
+/**
+ * One row for Pratiquer (SIMPLIFICATION_PLAN.md §5.1): "Révision du jour · 6 cartes ›", or "à jour"
+ * with a link to add new cards. Home and the sidebar keep the full card.
+ */
+export function ReviewRow() {
+  const counts = useCardCounts();
+  if (!counts) return <ItemRow title="Révision du jour" />;
+  const { freshTotal } = counts;
+  const { total, minutes } = describe(counts);
+  if (total > 0)
+    return (
+      <ItemRow
+        to="/revision"
+        title={`Révision du jour · ${total} carte${total > 1 ? 's' : ''}`}
+        subtitle={`Environ ${minutes} minute${minutes > 1 ? 's' : ''}`}
+        trailing={<Icon name="chevronRight" size={16} />}
+      />
+    );
+  const extra = Math.min(5, freshTotal);
+  return (
+    <ItemRow
+      title={freshTotal > 0 ? 'Révision du jour · à jour' : 'Révision du jour · rien à réviser'}
+      action={
+        extra > 0 ? (
+          <LinkButton variant="ghost" size="xs" to={`/revision?nouvelles=${extra}`}>
+            Ajouter {extra} nouvelle{extra > 1 ? 's' : ''} carte{extra > 1 ? 's' : ''}
+          </LinkButton>
         ) : undefined
       }
     />

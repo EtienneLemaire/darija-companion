@@ -6,6 +6,16 @@ import { BottomNav, Sidebar } from '../ui';
 import s from './AppLayout.module.css';
 import { UpdatePrompt } from './UpdatePrompt';
 
+/**
+ * Screens with no tab of their own light a parent tab (SIMPLIFICATION_PLAN.md §2.3); the routes
+ * themselves don't change. `undefined`: the tab matching the path.
+ */
+function parentTab(pathname: string): string | undefined {
+  if (pathname.startsWith('/element/') || pathname === '/dictionnaire') return '/bibliotheque';
+  if (pathname === '/bibliotheque/memo' || pathname === '/a-demander') return '/lecons';
+  return undefined;
+}
+
 /** Bottom nav below 900px, sidebar from 900px. */
 export function AppLayout() {
   useAndroidBackButton();
@@ -18,11 +28,11 @@ export function AppLayout() {
 
   return (
     <div className={s.shell}>
-      <Sidebar footer={<SidebarReview />} />
+      <Sidebar footer={<SidebarReview />} activeTo={parentTab(pathname)} />
       <div className={s.content}>
         <Outlet />
       </div>
-      <BottomNav />
+      <BottomNav activeTo={parentTab(pathname)} />
       <UpdatePrompt />
     </div>
   );

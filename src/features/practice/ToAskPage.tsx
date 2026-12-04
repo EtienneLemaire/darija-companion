@@ -1,10 +1,14 @@
+import { useState } from 'react';
 import { useAllQuestions, useCategories } from '../../hooks/data';
+import { previousPath } from '../../platform/navigation';
 import { EmptyState, Page, PageHeader, PageTitle, Section } from '../../ui';
 import { AskBox, AskList } from './AskBox';
 import s from './Practice.module.css';
 
 /** "À demander": what to ask at the next lesson, grouped by situation / theme. */
 export function ToAskPage() {
+  // Back returns to the caller (Leçons, a lesson…); opened directly, it goes up to Leçons.
+  const [backLabel] = useState(() => callerLabel(previousPath()));
   const all = useAllQuestions();
   const categories = useCategories();
   if (!all) return null;
@@ -15,9 +19,9 @@ export function ToAskPage() {
 
   return (
     <Page withHeader>
-      <PageHeader backLabel="Pratiquer" backTo="/pratiquer" />
+      <PageHeader backLabel={backLabel} fallback="/lecons" />
       <PageTitle>À demander</PageTitle>
-      <p className={s.soon}>Les questions ouvertes s'affichent aussi sur la page de ta dernière leçon.</p>
+      <p className={s.soon}>Les premières s'affichent aussi dans « Prochaine leçon », en haut de Leçons.</p>
       <AskBox lead="Une question pour le prof ?" />
       {open.length === 0 && <EmptyState title="Aucune question" />}
       {groups.map((g) => (
@@ -32,4 +36,16 @@ export function ToAskPage() {
       )}
     </Page>
   );
+}
+
+function callerLabel(prev: string | undefined): string {
+  const path = prev?.split(/[?#]/)[0];
+  if (!path) return 'Leçons';
+  if (path === '/') return 'Accueil';
+  if (/^\/lecons\/[^/]+$/.test(path) && path !== '/lecons/nouvelle') return 'Leçon';
+  if (path.startsWith('/pratiquer/situation/')) return 'Situation';
+  if (path.startsWith('/pratiquer')) return 'Pratiquer';
+  if (path.startsWith('/dictionnaire')) return 'Dictionnaire';
+  if (path.startsWith('/bibliotheque') || path.startsWith('/element/')) return 'Retour';
+  return path === '/lecons' ? 'Leçons' : 'Retour';
 }

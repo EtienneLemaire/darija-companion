@@ -54,6 +54,9 @@ describe('morphology (§4.2)', () => {
     expect(splitArticle('n-na3na3')).toEqual({ prefix: 'n', rest: 'na3na3' });
     expect(splitArticle('ch-chams')).toEqual({ prefix: 'ch', rest: 'chams' });
     expect(splitArticle('xyz-abc')).toBeNull();
+    expect(splitArticle('ad-dar')).toEqual({ prefix: 'ad', rest: 'dar' });
+    expect(splitArticle('esh-shta')).toEqual({ prefix: 'esh', rest: 'shta' });
+    expect(first('ad-dar').arabic).toBe('الدار');
     expect(first('d-dar').arabic).toBe('الدار');
   });
 

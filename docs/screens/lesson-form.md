@@ -12,8 +12,8 @@ Create the container for this week's lesson in a few seconds, or correct its det
 
 ## For the learner
 
-- Starts a lesson with almost nothing to type: the number is pre-filled (next number), the date is today,
-  the status is "En cours". Only the title is focused.
+- Starts a lesson with almost nothing to type: the number is pre-filled (next number), the date is today.
+  Only the title is focused. There is no status to set: the current lesson is inferred from the dates.
 - Can delete a lesson without losing its words.
 
 ## For the teacher
@@ -24,7 +24,8 @@ Create the container for this week's lesson in a few seconds, or correct its det
 ## Content and UX choices
 
 - Fields: Numéro (digits only) + Titre side by side ("ex. Au marché"), Date, Référence (light field),
-  Note du prof (textarea), Statut (segmented En cours / Terminée).
+  Note du prof (textarea). The Statut segment was removed ([SIMPLIFICATION_PLAN.md](../../SIMPLIFICATION_PLAN.md)
+  §3.2): `status` stays in the schema and backups, new lessons get its default, nothing reads it.
 - Validation with the Zod `lessonInputSchema`; errors appear under the fields.
 - Primary button: "Créer la leçon" / "Enregistrer". After create, **replaces** the history entry with the new
   lesson page (Back doesn't return to an empty form).

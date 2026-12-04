@@ -60,21 +60,63 @@ test('a letter sheet closes with Back, and reopens with Forward', async ({ page 
   await expect(page).toHaveURL(/\/pratiquer\/alphabet$/);
 });
 
-test('a library filter picked in a sheet: Back leaves the library', async ({ page }) => {
+test('a library filter picked in the Filtres sheet: Back leaves the library', async ({ page }) => {
   await loadSample(page);
   await nav(page, 'Pratiquer');
   await nav(page, 'Bibliothèque');
-  await page.getByRole('button', { name: 'Thème', exact: true }).click();
-  const sheet = page.getByRole('dialog');
-  await sheet
-    .getByRole('button')
-    .filter({ hasNotText: /^(Tous|Fermer)$/ })
-    .first()
-    .click();
+  await page.getByRole('button', { name: 'Filtres', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'Filtres' });
+  await sheet.getByRole('region', { name: 'Thème' }).getByRole('button').nth(1).click();
+  await sheet.getByRole('button', { name: 'Voir les résultats' }).click();
   await expect(sheet).toBeHidden();
   await expect(page).toHaveURL(/\/bibliotheque\?theme=/);
+  await expect(page.getByRole('button', { name: 'Filtres · 1' })).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(/\/pratiquer$/);
+});
+
+test('the Filtres sheet: Back closes it and applies the filter; the URL restores it', async ({ page }) => {
+  await loadSample(page);
+  await nav(page, 'Bibliothèque');
+  await page.getByRole('button', { name: 'Filtres', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'Filtres' });
+  await sheet.getByRole('button', { name: 'À réviser' }).click();
+  await sheet.getByRole('button', { name: 'Récents' }).click();
+  await page.goBack();
+  await expect(sheet).toBeHidden();
+  await expect(page).toHaveURL(/statut=due/);
+  await expect(page).toHaveURL(/tri=recent/);
+  await expect(page.getByRole('button', { name: 'Filtres · 2' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Filtres · 2' })).toBeVisible();
+  // "Gérer les thèmes" opens the theme manager in the sheet.
+  await page.getByRole('button', { name: 'Filtres · 2' }).click();
+  await page.getByRole('button', { name: 'Gérer les thèmes' }).click();
+  await expect(page.getByRole('dialog', { name: 'Thèmes et situations' }).getByLabel('Nouveau thème ou situation')).toBeVisible();
+});
+
+test('Pratiquer: empty situations unfold in place; a new situation is created there', async ({ page }) => {
+  await loadSample(page);
+  await nav(page, 'Pratiquer');
+  await page.getByRole('button', { name: /\+ Nouvelle situation/ }).click();
+  await page.getByLabel('Nouvelle situation').fill('Chez le médecin');
+  await page.getByRole('button', { name: 'Ajouter', exact: true }).click();
+  await expect(page.getByRole('link', { name: /Chez le médecin.*vide/ })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('link', { name: /Chez le médecin/ })).toBeHidden();
+  await page.getByRole('button', { name: /situations? vides?/ }).click();
+  await page.getByRole('link', { name: /Chez le médecin/ }).click();
+  // Renamed and deleted from its own page (was in Réglages).
+  page.on('dialog', (d) => void (d.type() === 'prompt' ? d.accept('Chez le docteur') : d.accept()));
+  await page.getByRole('button', { name: 'Gérer' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Renommer' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Chez le docteur' })).toBeVisible();
+  await page.getByRole('button', { name: 'Gérer' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Supprimer' }).click();
+  await expect(page).toHaveURL(/\/pratiquer$/);
+  await expect(page.getByRole('link', { name: /Chez le docteur/ })).toBeHidden();
+  await page.goBack();
+  await expect(page).not.toHaveURL(/\/situation\//);
 });
 
 test('lesson tabs replace the URL: Back leaves the lesson', async ({ page }) => {
@@ -101,18 +143,56 @@ test('a note editor closes with Back, and the lesson stays', async ({ page }) =>
   await expect(page).toHaveURL(/\/lecons$/);
 });
 
-test('Mémo: a note opened from it, then Back, returns to the Mémo, then the library', async ({ page }) => {
+test('Mémo: a note opened from it, then Back, returns to the Mémo, then the lessons', async ({ page }) => {
   await loadSample(page);
-  await nav(page, 'Bibliothèque');
-  await page.getByRole('link', { name: 'Mémo' }).click();
+  await nav(page, 'Leçons');
+  await page.getByRole('link', { name: /Toutes mes notes de cours/ }).click();
+  await expect(page).toHaveURL(/\/bibliotheque\/memo$/);
   await page.getByRole('link', { name: /ghali, pas ghla/ }).click();
   await expect(page).toHaveURL(/\/lecons\/[^/]+\?note=/);
   await page.goBack();
   await expect(page).toHaveURL(/\/bibliotheque\/memo$/);
-  await page.getByRole('main').getByRole('link', { name: 'Bibliothèque' }).click();
-  await expect(page).toHaveURL(/\/bibliotheque$/);
+  await page.getByRole('main').getByRole('link', { name: 'Leçons' }).click();
+  await expect(page).toHaveURL(/\/lecons$/);
   await page.goBack();
-  await expect(page).not.toHaveURL(/\/bibliotheque/);
+  await expect(page).not.toHaveURL(/\/lecons/);
+});
+
+test('Home search icon opens the library search; Back returns to Home', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Rechercher' }).click();
+  await expect(page).toHaveURL(/\/bibliotheque\?focus=1$/);
+  await expect(page.getByLabel('Rechercher')).toBeFocused();
+  await page.getByLabel('Rechercher').fill('atay');
+  await expect(page).toHaveURL(/\/bibliotheque\?q=atay$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/$/);
+});
+
+test('À demander: its back button returns to the caller (Leçons, a lesson); Pratiquer reaches it via Leçons', async ({
+  page,
+}) => {
+  await loadSample(page);
+  await nav(page, 'Leçons');
+  await page.getByRole('button', { name: 'Demander au prof' }).first().click();
+  await page.getByLabel('À demander au prof').fill('Comment dit-on « la facture » ?');
+  await page.getByRole('button', { name: 'Ajouter', exact: true }).click();
+  await nav(page, 'Pratiquer');
+  await page.getByRole('link', { name: /Préparer ma (leçon|prochaine leçon)/ }).click();
+  await expect(page).toHaveURL(/\/lecons$/);
+  await page.getByRole('link', { name: /Tout voir/ }).click();
+  await expect(page).toHaveURL(/\/a-demander$/);
+  await page.getByRole('main').getByRole('button', { name: 'Leçons' }).click();
+  await expect(page).toHaveURL(/\/lecons$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/pratiquer$/);
+
+  await openFirstLesson(page);
+  const lessonUrl = page.url();
+  await page.getByRole('link', { name: 'Tout voir' }).click();
+  await expect(page).toHaveURL(/\/a-demander$/);
+  await page.getByRole('main').getByRole('button', { name: 'Leçon' }).click();
+  await expect(page).toHaveURL(lessonUrl);
 });
 
 test('a word sheet from a note: "Voir la fiche", then Back returns to the lesson', async ({ page }) => {
@@ -210,25 +290,34 @@ test('item edit: unsaved conjugation asks before leaving, and the save bar saves
   await loadSample(page);
   await page.goto('/bibliotheque?type=verb');
   await page.getByRole('link', { name: /shra/ }).click();
+  await expect(page).toHaveURL(/\/element\/[^/]+$/);
+  await page.getByRole('link', { name: 'Modifier' }).click();
   await expect(page).toHaveURL(/\/modifier$/);
+  await page.getByRole('button', { name: /^Conjugaison/ }).click();
   const howa = page.getByLabel('Inaccompli, howa, darija');
   await howa.fill('yshri');
+  // Back closes the sheet; its rows stay unsaved on the page.
+  await page.goBack();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.getByRole('button', { name: /Conjugaison.*non enregistrées/ })).toBeVisible();
 
   // Only the conjugation changed: leaving still asks, and refusing keeps the row.
   await confirmOn(page, false, () => page.evaluate(() => window.history.back()));
   await expect(page).toHaveURL(/\/modifier$/);
+  await page.getByRole('button', { name: /^Conjugaison/ }).click();
   await expect(howa).toHaveValue('yshri');
+  await page.getByRole('dialog').getByRole('button', { name: 'Fermer' }).click();
   await confirmOn(page, false, () => nav(page, 'Accueil'));
   await expect(page).toHaveURL(/\/modifier$/);
 
-  // The save bar saves it with the main fields and leaves without asking (back to the library).
+  // The save bar saves it with the main fields and leaves without asking (back to the fiche).
   let asked = false;
   page.on('dialog', (d) => {
     asked = true;
     void d.dismiss();
   });
   await page.locator('button[form="item-edit"]').click();
-  await expect(page).toHaveURL(/\/bibliotheque/);
+  await expect(page).toHaveURL(/\/element\/[^/]+$/);
   expect(asked).toBe(false);
   await expect(page.getByText(/yshri/).first()).toBeVisible();
 });
@@ -240,6 +329,7 @@ test('deleting an item from its fiche lands before the fiche', async ({ page }) 
   await page.locator('main a[href^="/element/"]').first().click();
   await page.getByRole('link', { name: 'Modifier' }).click();
   page.on('dialog', (d) => void d.accept());
+  await page.getByRole('button', { name: /^Révision et archivage/ }).click();
   await page.getByRole('button', { name: 'Supprimer définitivement' }).click();
   await expect(page).toHaveURL(lessonUrl);
   await expect(page.getByText('Introuvable')).toBeHidden();
@@ -305,4 +395,53 @@ test('"Ajouter 5 nouvelles cartes" after an extra session starts new cards', asy
   await page.getByRole('button', { name: /^Ajouter 5 nouvelles cartes/ }).click();
   await expect(page.getByRole('button', { name: 'Afficher la réponse' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Séance terminée' })).toBeHidden();
+});
+
+test('screens without a tab of their own light their parent tab', async ({ page }) => {
+  await loadSample(page);
+  const tab = (name: string) =>
+    page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name, exact: true });
+  await page.goto('/dictionnaire');
+  await expect(tab('Bibliothèque')).toHaveAttribute('aria-current', 'page');
+  await page.goto('/bibliotheque');
+  await page.getByLabel('Rechercher').fill('atay');
+  await page.getByRole('main').locator('a[href^="/element/"]').first().click();
+  await expect(page).toHaveURL(/\/element\//);
+  await expect(tab('Bibliothèque')).toHaveAttribute('aria-current', 'page');
+  await page.goto('/bibliotheque/memo');
+  await expect(tab('Leçons')).toHaveAttribute('aria-current', 'page');
+  await expect(tab('Bibliothèque')).not.toHaveAttribute('aria-current', 'page');
+  await page.goto('/a-demander');
+  await expect(tab('Leçons')).toHaveAttribute('aria-current', 'page');
+});
+
+test('Leçons opens with the "Prochaine leçon" card and its questions', async ({ page }) => {
+  await loadSample(page);
+  await nav(page, 'Leçons');
+  const card = page.getByRole('region', { name: /./ }).filter({ hasText: 'PROCHAINE LEÇON' });
+  await expect(card).toBeVisible();
+  await card.getByRole('button', { name: 'Demander au prof' }).click();
+  await card.getByLabel('À demander au prof').fill('Comment dit-on « la facture » ?');
+  await card.getByRole('button', { name: 'Ajouter', exact: true }).click();
+  await expect(card.getByText('Comment dit-on « la facture » ?')).toBeVisible();
+  await expect(card.getByRole('link', { name: 'Tout voir (1)' })).toBeVisible();
+});
+
+test('library row → fiche → Modifier, then Back, Back returns to the library', async ({ page }) => {
+  await loadSample(page);
+  await nav(page, 'Bibliothèque');
+  await page.getByLabel('Rechercher').fill('ghali');
+  await page.getByRole('main').locator('a[href^="/element/"]').first().click();
+  await expect(page).toHaveURL(/\/element\/[^/]+$/);
+  await page.getByRole('link', { name: 'Modifier' }).click();
+  await expect(page).toHaveURL(/\/modifier$/);
+  await page.getByRole('button', { name: /^Thèmes/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Thèmes et situations' })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page).toHaveURL(/\/modifier$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/element\/[^/]+$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/bibliotheque\?q=ghali$/);
 });

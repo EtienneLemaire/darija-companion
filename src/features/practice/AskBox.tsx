@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { toAskRepo } from '../../data';
 import type { ToAsk } from '../../domain/types';
-import { Button, Callout, Checkbox, TextField, useToast } from '../../ui';
+import { Button, Callout, Checkbox, Icon, TextField, useToast } from '../../ui';
 import s from './Practice.module.css';
 
-/** Dashed callout "Il te manque un mot ? + À demander" → a note for the next lesson. */
+/** Dashed callout "Il te manque un mot ? Demander au prof" → a question in the *À demander* list. */
 export function AskBox({
   categoryId,
   lead = 'Il te manque un mot ?',
@@ -43,7 +43,7 @@ export function AskBox({
         />
         <div className={s.row}>
           <Button type="submit" size="sm" disabled={!text.trim() || text.trim() === prefill.trim()}>
-            Noter
+            Ajouter
           </Button>
           <Button variant="ghost" size="sm" onClick={() => setText(null)}>
             Annuler
@@ -58,7 +58,8 @@ export function AskBox({
       row
       actions={
         <Button variant="secondary" size="sm" onClick={() => setText(prefill)}>
-          + À demander
+          <Icon name="ask" size={16} />
+          Demander au prof
         </Button>
       }
     >

@@ -59,3 +59,32 @@ export function daysLeftLabel(days: number): string {
   if (days === 1) return 'Demain';
   return `Dans ${days} jours`;
 }
+
+/** "Mardi · dans 6 jours" (Leçons' "Prochaine leçon" card); null when the lesson day is unknown. */
+export function nextLessonTitle(next: { weekday: number | null; daysLeft?: number } | undefined): string | null {
+  if (!next || next.weekday === null) return null;
+  const name = WEEKDAY_NAMES[next.weekday];
+  const day = name.charAt(0).toUpperCase() + name.slice(1);
+  return next.daysLeft === undefined ? day : `${day} · ${daysLeftLabel(next.daysLeft).toLowerCase()}`;
+}
+
+/**
+ * The lesson being captured (SIMPLIFICATION_PLAN.md §3.2): the latest lesson by date, until the next
+ * lesson day after it (that day included, the new lesson hasn't been created yet: none). `weekday`:
+ * the effective lesson weekday; unknown, the lesson stays current for 7 days. Replaces the stored
+ * "En cours" status, which nothing writes any more.
+ */
+export function currentLesson<L extends { date: string; number: number }>(
+  lessons: L[],
+  today: Date,
+  weekday: number | null,
+): L | null {
+  if (lessons.length === 0) return null;
+  const latest = lessons.reduce((a, b) =>
+    b.date > a.date || (b.date === a.date && b.number > a.number) ? b : a,
+  );
+  const held = parseIsoDate(latest.date);
+  const ahead = weekday === null ? 7 : (weekday - held.getDay() + 7) % 7 || 7;
+  const next = new Date(held.getFullYear(), held.getMonth(), held.getDate() + ahead);
+  return daysBetween(today, next) > 0 ? latest : null;
+}

@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type FormEvent, type MutableRefObject } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
-import { categoriesRepo, itemsRepo, type ItemDetail } from '../../data';
+import { cardsRepo, categoriesRepo, itemsRepo, type ItemDetail } from '../../data';
 import { lessonNumberLabel } from '../../domain/dates';
 import { PERSONS, TENSES } from '../../domain/schemas';
 import {
@@ -12,7 +12,9 @@ import {
   type Tense,
   type Variant,
 } from '../../domain/types';
-import { useCategories, useItemAudio, useItemDetail, useLessons } from '../../hooks/data';
+import { useCategories, useItemAudio, useItemCards, useItemDetail, useLessons } from '../../hooks/data';
+import { afterOverlaysClosed } from '../../platform/backButton';
+import { reviewLine } from './reviewLine';
 import { useArabicSources, useArabicSuggestion } from '../../hooks/useArabicSuggestion';
 import { suggestArabic } from '../../domain/translit/suggest';
 import { under, useLeave, useUnsavedChangesGuard } from '../../platform/navigation';
@@ -21,10 +23,14 @@ import {
   ArabicField,
   ArabicSuggestion,
   Badge,
+  BottomSheet,
   Button,
   Checkbox,
   FilterChip,
   GenderPicker,
+  Icon,
+  ItemRow,
+  ListGroup,
   Page,
   PageHeader,
   PageTitle,
@@ -45,8 +51,10 @@ const DISCARD =
   'Quitter sans enregistrer ?\n\nTes modifications (sens, darija, genre, arabe, prononciation, notes, conjugaison) seront perdues.';
 
 /**
- * Edit form (plan Phase 4): main fields (saved with the bar that appears once something changed),
- * then sections that apply immediately: variants, conjugation, links, themes, lessons, archive.
+ * Edit form: the main fields first, saved with the bar that appears once something changed. The
+ * other sections are collapsed rows with a one-line summary (SIMPLIFICATION_PLAN.md §4.2); each
+ * opens in a sheet that saves itself (variants, links, themes, lessons, review and archive at once;
+ * the conjugation with its own button, and its unsaved rows still count for the save bar).
  */
 export function ItemEditPage() {
   const { itemId } = useParams();
@@ -59,6 +67,8 @@ export function ItemEditPage() {
 
 /** The recording in the form: unchanged, a new take (saved with the button), or removed. */
 type AudioChange = { kind: 'keep' } | { kind: 'set'; take: AudioTake } | { kind: 'remove' };
+
+type SheetName = 'variants' | 'conjugation' | 'links' | 'themes' | 'lessons' | 'review';
 
 function EditForm({ detail, savedClip }: { detail: ItemDetail; savedClip: AudioClip | null }) {
   const { item } = detail;
@@ -90,10 +100,23 @@ function EditForm({ detail, savedClip }: { detail: ItemDetail; savedClip: AudioC
   const fiche = `/element/${item.id}`;
   // Opened from the library, the fiche, a review…: leave to wherever we came from.
   const leaveForm = () => leave.back(fiche);
-  // Verbs: the conjugation table has its own button, but unsaved rows count as unsaved changes too
-  // (the guard asks before leaving, and the save bar saves them with the main fields).
-  const [formsChanged, setFormsChanged] = useState(false);
-  const saveForms = useRef<(() => Promise<void>) | null>(null);
+  // Verbs: the conjugation sheet has its own button, but its rows live here, so closing the sheet
+  // keeps them and unsaved rows count as unsaved changes (the guard asks, the save bar saves them).
+  const conjugation = useVerbFormsDraft(item.id, detail.verbForms);
+  const formsChanged = item.type === 'verb' && conjugation.changed;
+  const [sheet, setSheet] = useState<SheetName | null>(null);
+  const close = () => setSheet(null);
+  // Leaving from a sheet (archive, delete) waits for the sheet's history entry to be gone.
+  const [then, setThen] = useState<(() => void) | null>(null);
+  useEffect(() => {
+    if (sheet || !then) return;
+    setThen(null);
+    afterOverlaysClosed(then);
+  }, [sheet, then]);
+  const closeSheetThen = (fn: () => void) => {
+    setThen(() => fn);
+    close();
+  };
 
   const mainDirty =
     french !== item.french ||
@@ -137,7 +160,7 @@ function EditForm({ detail, savedClip }: { detail: ItemDetail; savedClip: AudioC
           },
           audioOpt,
         );
-      if (formsChanged) await saveForms.current?.();
+      if (formsChanged) await conjugation.persist();
       toast('Enregistré');
       allowLeave();
       leaveForm();
@@ -217,29 +240,155 @@ function EditForm({ detail, savedClip }: { detail: ItemDetail; savedClip: AudioC
         </>
       )}
 
-      <Variants
-        itemId={item.id}
-        variants={detail.variants}
-        current={item.darijaLatin}
-        onPreferred={(v) => {
-          setDarijaLatin(v.darijaLatin);
-          if (v.darijaArabic) setDarijaArabic(v.darijaArabic);
-        }}
-      />
-      {item.type === 'verb' && (
-        <VerbForms
-          verbId={item.id}
-          forms={detail.verbForms}
-          onChanged={setFormsChanged}
-          saveRef={saveForms}
+      <SectionRows detail={detail} formsChanged={formsChanged} onOpen={setSheet} />
+
+      <SectionSheet open={sheet === 'variants'} title="Variantes et orthographes" onClose={close}>
+        <Variants
+          itemId={item.id}
+          variants={detail.variants}
+          current={item.darijaLatin}
+          onPreferred={(v) => {
+            setDarijaLatin(v.darijaLatin);
+            if (v.darijaArabic) setDarijaArabic(v.darijaArabic);
+          }}
         />
+      </SectionSheet>
+      {item.type === 'verb' && (
+        <SectionSheet open={sheet === 'conjugation'} title="Conjugaison" onClose={close} saved={false}>
+          <VerbForms draft={conjugation} />
+        </SectionSheet>
       )}
-      {item.type === 'sentence' && <SentenceLinks detail={detail} />}
-      <RelatedItems detail={detail} />
-      <Themes itemId={item.id} selected={detail.categories.map((c) => c.id)} />
-      <Lessons itemId={item.id} selected={detail.lessons.map((l) => l.id)} />
-      <Danger item={item} allowLeave={allowLeave} />
+      <SectionSheet open={sheet === 'links'} title="Liés" onClose={close}>
+        {item.type === 'sentence' && <SentenceLinks detail={detail} />}
+        <RelatedItems detail={detail} />
+      </SectionSheet>
+      <SectionSheet open={sheet === 'themes'} title="Thèmes et situations" onClose={close}>
+        <Themes itemId={item.id} selected={detail.categories.map((c) => c.id)} />
+      </SectionSheet>
+      <SectionSheet open={sheet === 'lessons'} title="Leçons" onClose={close}>
+        <Lessons itemId={item.id} selected={detail.lessons.map((l) => l.id)} />
+      </SectionSheet>
+      <SectionSheet open={sheet === 'review'} title="Révision et archivage" onClose={close}>
+        <ReviewReset itemId={item.id} />
+        <Danger item={item} allowLeave={allowLeave} closeSheetThen={closeSheetThen} />
+      </SectionSheet>
     </Page>
+  );
+}
+
+/** A section of the edit page, in a sheet; Back closes it (its own history entry). */
+function SectionSheet({
+  open,
+  title,
+  onClose,
+  saved = true,
+  children,
+}: {
+  open: boolean;
+  title: string;
+  onClose: () => void;
+  /** Changes apply at once: say so under the title. */
+  saved?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <BottomSheet open={open} auto title={title} onClose={onClose}>
+      <div className={s.sheetBody}>
+        {saved && <span className={s.auto}>Enregistré aussitôt.</span>}
+        {children}
+      </div>
+    </BottomSheet>
+  );
+}
+
+const names = (xs: string[], none = '—') => (xs.length ? xs.join(', ') : none);
+
+/** The collapsed sections, each with a one-line summary ("Thèmes · Café, Nourriture"). */
+function SectionRows({
+  detail,
+  formsChanged,
+  onOpen,
+}: {
+  detail: ItemDetail;
+  formsChanged: boolean;
+  onOpen: (name: SheetName) => void;
+}) {
+  const { item } = detail;
+  const cards = useItemCards(item.id);
+  const others = detail.variants.filter((v) => v.darijaLatin !== item.darijaLatin).map((v) => v.darijaLatin);
+  const linked = [...(item.type === 'sentence' ? detail.usedItems : []), ...detail.related].map(
+    (r) => r.darijaLatin,
+  );
+  if (item.type === 'sentence' && detail.replyTo) linked.push(`réponse : ${detail.replyTo.darijaLatin}`);
+  const n = detail.verbForms.length;
+  const rows: Array<{ name: SheetName; title: string; summary: string } | false> = [
+    { name: 'variants', title: 'Variantes', summary: names(others, 'Aucune autre forme') },
+    item.type === 'verb' && {
+      name: 'conjugation',
+      title: 'Conjugaison',
+      summary: formsChanged
+        ? 'Modifications non enregistrées'
+        : n
+          ? `${n} forme${n > 1 ? 's' : ''} saisie${n > 1 ? 's' : ''}`
+          : 'Aucune forme saisie',
+    },
+    { name: 'links', title: 'Liés', summary: names(linked) },
+    { name: 'themes', title: 'Thèmes', summary: names(detail.categories.map((c) => c.name)) },
+    {
+      name: 'lessons',
+      title: 'Leçons',
+      summary: names(detail.lessons.map((l) => `Leçon ${lessonNumberLabel(l.number)}`)),
+    },
+    {
+      name: 'review',
+      title: 'Révision et archivage',
+      summary: item.archivedAt ? 'Archivé' : reviewLine(cards),
+    },
+  ];
+  return (
+    <ListGroup>
+      {rows.map(
+        (r) =>
+          r && (
+            <ItemRow
+              key={r.name}
+              title={r.title}
+              subtitle={r.summary}
+              onClick={() => onOpen(r.name)}
+              trailing={<Icon name="chevronRight" size={16} />}
+            />
+          ),
+      )}
+    </ListGroup>
+  );
+}
+
+/** "Réinitialiser la révision", moved here from the fiche (SIMPLIFICATION_PLAN.md §4.3). */
+function ReviewReset({ itemId }: { itemId: string }) {
+  const data = useItemCards(itemId);
+  const toast = useToast();
+  if (!data) return null;
+  return (
+    <div className={s.reviewReset}>
+      <div>{reviewLine(data)}</div>
+      {data.status !== 'new' && (
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => {
+            if (
+              !window.confirm(
+                'Réinitialiser la révision de cet élément ? Il repartira comme nouveau (l’historique est gardé).',
+              )
+            )
+              return;
+            void cardsRepo.reset(itemId).then(() => toast('Révision réinitialisée'));
+          }}
+        >
+          Réinitialiser la révision
+        </Button>
+      )}
+    </div>
   );
 }
 
@@ -265,7 +414,7 @@ function Variants({
     chosen ?? (variants.find((v) => v.isPreferred) ?? variants.find((v) => v.darijaLatin === current))?.id;
 
   return (
-    <Section title="Variantes et orthographes" aside={<span className={s.auto}>enregistré aussitôt</span>}>
+    <>
       <div className={s.list}>
         {variants.map((v) =>
           editing === v.id ? (
@@ -353,7 +502,7 @@ function Variants({
         La forme choisie devient celle affichée partout. Aucune variante n'est supprimée en changeant de
         préférée.
       </div>
-    </Section>
+    </>
   );
 }
 
@@ -429,25 +578,11 @@ function toState(forms: ItemDetail['verbForms']): FormsState {
 }
 
 /**
- * All 8 persons of both tenses; only filled rows are saved, cleared rows are deleted, in one
- * transaction. `onChanged` / `saveRef` let the page guard and save unsaved rows with the main fields.
+ * The conjugation rows being edited: all 8 persons of both tenses. Only filled rows are saved,
+ * cleared rows are deleted, in one transaction. Owned by the page, so closing the sheet keeps them.
  */
-function VerbForms({
-  verbId,
-  forms,
-  onChanged,
-  saveRef,
-}: {
-  verbId: string;
-  forms: ItemDetail['verbForms'];
-  onChanged: (changed: boolean) => void;
-  saveRef: MutableRefObject<(() => Promise<void>) | null>;
-}) {
-  const toast = useToast();
-  const { busy, run } = useAsyncAction();
-  const [tense, setTense] = useState<Tense>('inaccompli');
+function useVerbFormsDraft(verbId: string, forms: ItemDetail['verbForms']) {
   const [state, setState] = useState<FormsState>(() => toState(forms));
-  const arabicSources = useArabicSources();
   const key = forms.map((f) => `${f.id}:${f.updatedAt}`).join(',');
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => setState(toState(forms)), [key]);
@@ -461,8 +596,6 @@ function VerbForms({
       );
     }),
   );
-
-  useEffect(() => onChanged(changed), [changed, onChanged]);
 
   const persist = async () => {
     const set: Parameters<typeof itemsRepo.saveVerbForms>[1]['set'] = [];
@@ -486,13 +619,18 @@ function VerbForms({
       }
     await itemsRepo.saveVerbForms(verbId, { set, remove });
   };
-  // The page's save bar saves the table too.
-  useEffect(() => {
-    saveRef.current = persist;
-  });
+  return { state, setState, changed, persist };
+}
+
+function VerbForms({ draft }: { draft: ReturnType<typeof useVerbFormsDraft> }) {
+  const { state, setState, changed, persist } = draft;
+  const toast = useToast();
+  const { busy, run } = useAsyncAction();
+  const [tense, setTense] = useState<Tense>('inaccompli');
+  const arabicSources = useArabicSources();
 
   return (
-    <Section title="Conjugaison">
+    <>
       <Segmented<Tense>
         variant="sunken"
         label="Temps"
@@ -552,7 +690,7 @@ function VerbForms({
       >
         Enregistrer la conjugaison
       </Button>
-    </Section>
+    </>
   );
 }
 
@@ -562,7 +700,7 @@ function SentenceLinks({ detail }: { detail: ItemDetail }) {
   const setUsed = (ids: string[]) => void itemsRepo.setUsedItems(item.id, ids);
   return (
     <>
-      <Section title="Mots et verbes utilisés" aside={<span className={s.auto}>enregistré aussitôt</span>}>
+      <Section title="Mots et verbes utilisés" small>
         <ItemPicker
           label="Chercher un mot ou un verbe à lier"
           placeholder="Chercher un mot ou un verbe"
@@ -572,7 +710,7 @@ function SentenceLinks({ detail }: { detail: ItemDetail }) {
           onRemove={(i) => setUsed(usedItems.filter((u) => u.id !== i.id).map((u) => u.id))}
         />
       </Section>
-      <Section title="Réponse possible">
+      <Section title="Réponse possible" small>
         <div className={s.help}>
           Si cette phrase est une question que tu pourrais entendre, choisis la réponse à proposer
           (situations).
@@ -595,7 +733,7 @@ function SentenceLinks({ detail }: { detail: ItemDetail }) {
 function RelatedItems({ detail }: { detail: ItemDetail }) {
   const { item, related } = detail;
   return (
-    <Section title="Éléments liés" aside={<span className={s.auto}>enregistré aussitôt</span>}>
+    <Section title="Éléments liés" small>
       <ItemPicker
         label="Chercher un élément lié"
         selected={related}
@@ -623,7 +761,7 @@ function Themes({ itemId, selected }: { itemId: string; selected: string[] }) {
     setNewTheme(null);
   };
   return (
-    <Section title="Thèmes et situations" aside={<span className={s.auto}>enregistré aussitôt</span>}>
+    <>
       <div className={s.chips}>
         {categories?.map((c) => (
           <FilterChip key={c.id} selected={selected.includes(c.id)} onClick={() => toggle(c.id)}>
@@ -651,32 +789,39 @@ function Themes({ itemId, selected }: { itemId: string; selected: string[] }) {
           </Button>
         </div>
       )}
-    </Section>
+    </>
   );
 }
 
 function Lessons({ itemId, selected }: { itemId: string; selected: string[] }) {
   const lessons = useLessons();
-  if (!lessons?.length) return null;
+  if (!lessons?.length) return <div className={s.help}>Aucune leçon pour l'instant.</div>;
   const toggle = (id: string) =>
     void itemsRepo.setLessons(
       itemId,
       selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id],
     );
   return (
-    <Section title="Leçons" aside={<span className={s.auto}>enregistré aussitôt</span>}>
-      <div className={s.chips}>
-        {lessons.map((l) => (
-          <FilterChip key={l.id} selected={selected.includes(l.id)} onClick={() => toggle(l.id)}>
-            {lessonNumberLabel(l.number)} · {l.title}
-          </FilterChip>
-        ))}
-      </div>
-    </Section>
+    <div className={s.chips}>
+      {lessons.map((l) => (
+        <FilterChip key={l.id} selected={selected.includes(l.id)} onClick={() => toggle(l.id)}>
+          {lessonNumberLabel(l.number)} · {l.title}
+        </FilterChip>
+      ))}
+    </div>
   );
 }
 
-function Danger({ item, allowLeave }: { item: Item; allowLeave: () => void }) {
+function Danger({
+  item,
+  allowLeave,
+  closeSheetThen,
+}: {
+  item: Item;
+  allowLeave: () => void;
+  /** Closes the sheet it lives in, then runs the navigation once the sheet's history entry is gone. */
+  closeSheetThen: (fn: () => void) => void;
+}) {
   const toast = useToast();
   const leave = useLeave();
   const { busy, run } = useAsyncAction();
@@ -706,7 +851,7 @@ function Danger({ item, allowLeave }: { item: Item; allowLeave: () => void }) {
             void run(async () => {
               await itemsRepo.archive(item.id);
               toast('Archivé : retiré des listes et des révisions');
-              leave.up(fiche);
+              closeSheetThen(() => leave.up(fiche));
             })
           }
         >
@@ -730,7 +875,7 @@ function Danger({ item, allowLeave }: { item: Item; allowLeave: () => void }) {
             toast('Élément supprimé');
             allowLeave();
             // Back past the deleted item's pages (fiche, this form), to where the learner was before.
-            leave.afterDelete(under(fiche), '/bibliotheque');
+            closeSheetThen(() => leave.afterDelete(under(fiche), '/bibliotheque'));
           });
         }}
       >

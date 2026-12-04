@@ -118,7 +118,7 @@ test('a card that resists → Demander au prof → the question is on À demande
   await page.goto('/a-demander');
   await expect(page.getByText(/daba \(دابا\) — maintenant : je n’arrive pas à la retenir/)).toBeVisible();
   await page.goto('/pratiquer');
-  await expect(page.getByText(/1 question, dont 1 carte qui résiste/)).toBeVisible();
+  await expect(page.getByText(/1 question pour le prof, dont 1 carte qui résiste/)).toBeVisible();
 });
 
 test('a card that resists → Mettre en pause drops it from the session', async ({ page }) => {
@@ -128,6 +128,10 @@ test('a card that resists → Mettre en pause drops it from the session', async 
   await expect(page.getByText('1 / 6')).toBeVisible();
   await page.getByRole('button', { name: 'Je ne sais pas' }).click();
   await page.getByRole('button', { name: 'Continuer', exact: true }).click();
+  // Three choices in view; pausing is behind "Autres options".
+  await expect(page.getByRole('heading', { name: 'Cette carte résiste' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Mettre en pause/ })).toBeHidden();
+  await page.getByRole('button', { name: 'Autres options' }).click();
   await page.getByRole('button', { name: /Mettre en pause/ }).click();
   await expect(page.getByText(/En pause (jusqu’à|pour)/)).toBeVisible();
   // The "Oublié" copy put back at the end is gone: 6 cards, not 7.
@@ -148,7 +152,7 @@ test('summary: Su tile, Demain, 7 days, À demander → Noté', async ({ page })
   await expect(main.getByText('Tes 7 derniers jours')).toBeVisible();
   await expect(main.getByText('1 jour sur 7. Un jour sauté ne casse rien.')).toBeVisible();
 
-  const ask = main.getByRole('button', { name: /^À demander : / });
+  const ask = main.getByRole('button', { name: /^Demander au prof : / });
   await expect(ask).toHaveCount(1);
   await ask.click();
   await expect(page.getByText('Ajouté à « À demander »')).toBeVisible();

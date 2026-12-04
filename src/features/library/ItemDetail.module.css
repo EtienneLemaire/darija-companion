@@ -179,3 +179,19 @@
   line-height: 18px;
   color: var(--muted);
 }
+
+/* Review status, plain text (SIMPLIFICATION_PLAN.md §4.3) */
+.reviewLine {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+.personChip {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px dashed var(--border-dashed);
+  border-radius: 18px;
+  background: var(--surface);
+  font: 600 13px var(--font-ui);
+  color: var(--primary);
+}

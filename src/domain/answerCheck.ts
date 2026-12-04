@@ -8,6 +8,10 @@ import type { Rating } from './types';
  * Latin Darija units: lower-case, accents stripped, punctuation dropped; the digraphs
  * `ch sh kh gh` are one unit, every other letter or digit is one unit, a space is a word gap.
  * `-`, `'` and `’` inside a word are ignored (`l-flous` = `lflous`).
+ *
+ * Optional vowels cost nothing: a schwa `e` anywhere, and the helping vowel before the article,
+ * written `a` in the course and `e` by many teachers (`ad-dar` = `ed-dar` = `d-dar` = `ddar`,
+ * `al-khobz` = `l-khobz`).
  */
 
 export type OpKind = 'ok' | 'equiv' | 'wrong' | 'missing' | 'extra' | 'gap';
@@ -51,7 +55,7 @@ const DIGRAPHS = new Set(['ch', 'sh', 'kh', 'gh']);
 
 /** Units that are the same sound in the course's spelling conventions. */
 const CANON: Record<string, string> = { sh: 'ch', x: 'ch', '5': 'kh', '9': 'q' };
-const canon = (u: string) => CANON[u] ?? u;
+const canon = (u: string) => (u.endsWith('?') ? 'a?' : (CANON[u] ?? u));
 
 /** Lower-case, strip accents, drop in-word separators and punctuation, collapse spaces. */
 export function normalizeAnswer(text: string): string {
@@ -64,27 +68,43 @@ export function normalizeAnswer(text: string): string {
     .trim();
 }
 
+/**
+ * The helping vowel before the article: `a` / `e` opening a word, before `l-` or a sun-letter
+ * article (`ad-dar`, `es-sba7`, or written joined, `eddar`).
+ */
+const ARTICLE_VOWEL = /^[ae](?=(?:l|sh|ch|[tdrzsnj])-|(sh|ch|[tdrzsnj])\1)/;
+/** Internal unit for that vowel (`a?` / `e?`): free to add or drop, shown as the bare letter. */
+const OPTIONAL = '?';
+const shown = (u: string) => (u.endsWith(OPTIONAL) ? u.slice(0, -1) : u);
+
 /** `l-flous` → `l f l o u s`; `chrab` → `ch r a b`; spaces become a single gap unit. */
 export function toUnits(text: string): string[] {
-  const s = normalizeAnswer(text);
   const out: string[] = [];
-  for (let i = 0; i < s.length; i++) {
-    const c = s[i];
-    if (c === ' ') {
-      out.push(GAP);
-      continue;
+  const raw = text.normalize('NFD').toLowerCase().replace(/[̀-ͯ]/g, '').split(/\s+/);
+  for (const word of raw) {
+    const s = normalizeAnswer(word);
+    if (!s) continue;
+    if (out.length) out.push(GAP);
+    const optionalVowel = ARTICLE_VOWEL.test(word.replace(/^[^a-z0-9]+/, ''));
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i];
+      if (c === ' ') {
+        out.push(GAP);
+        continue;
+      }
+      const two = s.slice(i, i + 2);
+      if (DIGRAPHS.has(two)) {
+        out.push(two);
+        i++;
+      } else out.push(i === 0 && optionalVowel ? c + OPTIONAL : c);
     }
-    const two = s.slice(i, i + 2);
-    if (DIGRAPHS.has(two)) {
-      out.push(two);
-      i++;
-    } else out.push(c);
   }
   return out;
 }
 
-/** Cost of inserting / deleting a unit: a word gap and a schwa `e` are free. */
-const indelCost = (u: string) => (u === GAP || u === 'e' ? 0 : 1);
+/** Cost of inserting / deleting a unit: a word gap, a schwa `e` and the article's vowel are free. */
+const isFree = (u: string) => u === 'e' || u.endsWith(OPTIONAL);
+const indelCost = (u: string) => (u === GAP || isFree(u) ? 0 : 1);
 const subCost = (a: string, b: string) => (a === b || canon(a) === canon(b) ? 0 : 1);
 
 /** Levenshtein over units, with the alignment. `typed` and `expected` are unit arrays. */
@@ -116,7 +136,7 @@ export function align(typed: string[], expected: string[]): AlignOp[] {
         ops.push(
           t === GAP
             ? { op: 'gap' }
-            : { op: t === e ? 'ok' : sub === 0 ? 'equiv' : 'wrong', typed: t, expected: e },
+            : { op: t === e ? 'ok' : sub === 0 ? 'equiv' : 'wrong', typed: shown(t), expected: shown(e) },
         );
         i--;
         j--;
@@ -125,12 +145,18 @@ export function align(typed: string[], expected: string[]): AlignOp[] {
     }
     if (j > 0 && d[i][j] === d[i][j - 1] + indelCost(e)) {
       ops.push(
-        e === GAP ? { op: 'gap' } : e === 'e' ? { op: 'equiv', expected: e } : { op: 'missing', expected: e },
+        e === GAP
+          ? { op: 'gap' }
+          : isFree(e)
+            ? { op: 'equiv', expected: shown(e) }
+            : { op: 'missing', expected: e },
       );
       j--;
       continue;
     }
-    ops.push(t === GAP ? { op: 'gap' } : t === 'e' ? { op: 'equiv', typed: t } : { op: 'extra', typed: t });
+    ops.push(
+      t === GAP ? { op: 'gap' } : isFree(t) ? { op: 'equiv', typed: shown(t) } : { op: 'extra', typed: t },
+    );
     i--;
   }
   ops.reverse();

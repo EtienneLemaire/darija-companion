@@ -10,7 +10,7 @@ test('Pratiquer shows the mode, disabled without any recording', async ({ page }
   xfailOnIphone('No microphone in WebKit on Windows (KNOWN_FAILURES.md)');
   await loadSample(page);
   await page.goto('/pratiquer');
-  await expect(page.getByRole('heading', { name: 'Prononciation' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: "S'entraîner" })).toBeVisible();
   await expect(page.getByText('Fais enregistrer des mots par ton prof pour commencer.')).toBeVisible();
   await expect(page.getByRole('link', { name: /Écoute et répète/ })).toHaveCount(0);
 });
@@ -43,7 +43,7 @@ test('a round: silent take not counted, 4 attempts, À demander, summary', async
   }
   await expect(page.getByText('On le garde pour plus tard.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Réessayer' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'À demander au prof' }).click();
+  await page.getByRole('button', { name: 'Demander au prof' }).click();
   await expect(page.getByText('Ajouté à « À demander »').first()).toBeVisible();
 
   await page.getByRole('button', { name: 'Suivant' }).click();

@@ -7,6 +7,12 @@ import type { DarijaOrigin, Gender, ItemType, Person, Tense } from '../../domain
 export interface Draft {
   open: boolean;
   type: ItemType;
+  /**
+   * The type was picked (by the learner in the sheet, or preset by the caller). Until then the sheet
+   * infers Mot / Phrase from what is typed (SIMPLIFICATION_PLAN.md §3.1). Missing in older drafts:
+   * treated as picked, so a restored draft keeps its type.
+   */
+  typeChosen?: boolean;
   lessonId: string | null;
   french: string;
   darijaLatin: string;

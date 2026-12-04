@@ -3,7 +3,6 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { lessonsRepo } from '../../data';
 import { todayIso } from '../../domain/dates';
 import { lessonInputSchema } from '../../domain/schemas';
-import type { LessonStatus } from '../../domain/types';
 import { useLesson, useLessonSummary, useNextLessonNumber } from '../../hooks/data';
 import { under, useLeave, useUnsavedChangesGuard } from '../../platform/navigation';
 import {
@@ -11,7 +10,6 @@ import {
   Page,
   PageHeader,
   PageTitle,
-  Segmented,
   TextArea,
   TextField,
   useAsyncAction,
@@ -28,7 +26,6 @@ interface FormState {
   date: string;
   reference: string;
   notes: string;
-  status: LessonStatus;
 }
 
 /** New lesson (/lecons/nouvelle) and edit (/lecons/:id/modifier). */
@@ -59,7 +56,6 @@ export function LessonFormPage() {
         date: existing.date,
         reference: existing.reference ?? '',
         notes: existing.notes ?? '',
-        status: existing.status,
       };
     } else if (!editing && nextNumber !== undefined) {
       first = {
@@ -68,7 +64,6 @@ export function LessonFormPage() {
         date: todayIso(),
         reference: '',
         notes: '',
-        status: 'in_progress',
       };
     }
     if (first) {
@@ -175,19 +170,6 @@ export function LessonFormPage() {
           value={form.notes}
           onChange={(notes) => set({ notes })}
         />
-        <div className={s.fieldBlock}>
-          <span className={s.label}>Statut</span>
-          <Segmented<LessonStatus>
-            variant="sunken"
-            label="Statut"
-            value={form.status}
-            onChange={(status) => set({ status })}
-            options={[
-              { value: 'in_progress', label: 'En cours' },
-              { value: 'completed', label: 'Terminée' },
-            ]}
-          />
-        </div>
 
         <div className={s.formActions}>
           <Button type="submit" size="lg" block disabled={busy}>

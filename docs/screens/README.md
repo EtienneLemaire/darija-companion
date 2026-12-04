@@ -5,7 +5,9 @@ and how it links to the rest of the app. The goal is to have a map of every scre
 the layering (what is a tab, what is a sub-page, what is a sheet) can be adjusted with the whole picture in
 view.
 
-Each spec describes the app **as built** (code as of 2026-11-30). Planned features are listed at the end.
+Each spec describes the app **as built** (code as of 2026-12-02, after
+[SIMPLIFICATION_PLAN.md](../../SIMPLIFICATION_PLAN.md): one home per concept). Planned features are listed at
+the end.
 
 ## The learning loop the screens serve
 
@@ -17,7 +19,7 @@ it is the notebook and the practice between lessons. Every screen serves one of 
 |---|---|---|---|
 | **Capture** | During / right after the lesson | Write down what the teacher taught, have the teacher record words | Lesson, Quick Add, Item edit, Lesson form |
 | **Consolidate** | The days between lessons | Spaced review, active practice, look things up | Review, Practice hub and its exercises, Library, Dictionary |
-| **Feed the next lesson** | Just before the next lesson | Collect doubts and things the learner couldn't say | À demander, Lesson (open questions), every "Demander au prof" button |
+| **Feed the next lesson** | Just before the next lesson | Collect doubts and things the learner couldn't say | Leçons' "Prochaine leçon" card, À demander, Lesson (open questions), every "Demander au prof" button |
 
 "Teacher" in these specs never means a user of the app: the app has no accounts and runs on the learner's
 phone only. The teacher shows up in three ways: **their words and spellings are the reference** (never
@@ -29,11 +31,11 @@ to them during the lesson), and **they answer the *À demander* list** at the ne
 | Layer | Shell | Navigation | Screens |
 |---|---|---|---|
 | **L1 · Tab** | `AppLayout` | Bottom nav (< 900 px) / sidebar (≥ 900 px), always visible | Accueil, Leçons, Bibliothèque, Pratiquer, Réglages |
-| **L2 · Sub-page** | `AppLayout` | `PageHeader` with a back link that goes *up* (back in history when the parent is the previous entry, otherwise replacing this page; never pushed); the tab stays highlighted when the URL starts with the tab's path | Leçon, Lesson form, Fiche, Item edit, Proposer l'arabe, Mémo, Situation, Constructeur, À demander, Dictionnaire, Alphabet, Nombres |
+| **L2 · Sub-page** | `AppLayout` | `PageHeader` with a back link that goes *up* (back in history when the parent is the previous entry, otherwise replacing this page; never pushed). Every sub-page lights a tab: the one its URL starts with, or its parent tab (`AppLayout`'s `parentTab`: Fiche, Modifier and Dictionnaire → Bibliothèque; Mémo and À demander → Leçons) | Leçon, Lesson form, Fiche, Item edit, Proposer l'arabe, Mémo, Situation, Constructeur, À demander, Dictionnaire, Alphabet, Nombres |
 | **L3 · Sub-sub-page** | `AppLayout` | Back link to its L2 parent | Construire un nombre |
 | **Focus** | `FocusLayout` | No nav, no update toast; close (✕) / back only. Full screen, one task | Révision (+ end-of-session), Écoute et répète (start, rounds, summary) |
 | **Overlay · global** | Portal, any screen | Bottom sheet; Android back / browser back closes it | Quick Add (+ "replace the draft?"), install sheet, update toast (AppLayout only), toasts |
-| **Overlay · local** | Inside one screen | Bottom sheet on phone, side panel ≥ 900 px; open state often in the URL | Letter fiche, number fiche, library filter pickers, pronunciation "Critères" |
+| **Overlay · local** | Inside one screen | Bottom sheet on phone, side panel ≥ 900 px; open state often in the URL | Letter fiche, number fiche, library "Filtres" sheet (+ theme manager), Modifier's section sheets, situation menu, pronunciation "Critères" |
 | **Dev** | `AppLayout` | Réglages › Développement only | `/dev/ui`, `/dev/prononciation`, `/dev/alphabet` |
 
 Note on the sidebar (≥ 900 px): its footer holds a compact "Révision du jour" card, so review is always one
@@ -51,14 +53,14 @@ click away on desktop.
 | [Fiche élément](item-detail.md) | `/element/:itemId` | L2 | Consolidate | `features/library/ItemDetailPage.tsx`, `ItemDetailView.tsx` |
 | [Modifier l'élément](item-edit.md) | `/element/:itemId/modifier` | L2 | Capture (completing) | `features/library/ItemEditPage.tsx` |
 | [Proposer l'arabe](arabic-review.md) | `/bibliotheque/arabe` | L2 | Capture (completing) | `features/library/ArabicReviewPage.tsx` |
-| [Mémo](memo.md) | `/bibliotheque/memo` (`?q=`, `?type=`) | L2 | Consolidate | `features/lessons/notes/MemoPage.tsx` |
+| [Mémo](memo.md) | `/bibliotheque/memo` (`?q=`, `?type=`) | L2 (tab Leçons) | Consolidate | `features/lessons/notes/MemoPage.tsx` |
 | [Ajout rapide](quick-add.md) | — (global sheet) | Overlay | Capture | `features/capture/QuickAddSheet.tsx`, `QuickAddContext.tsx` |
 | [Pratiquer](practice.md) | `/pratiquer` | L1 | Consolidate | `features/practice/PracticePage.tsx` |
 | [Révision](review.md) | `/revision` (`?nouvelles=N`, `?situation=<id>`, `?erreurs`) | Focus | Consolidate | `features/review/ReviewPage.tsx`, `LeechPanel.tsx`, `ReviewSummary.tsx` |
 | [Situation](situation.md) | `/pratiquer/situation/:categoryId` | L2 | Consolidate, Feed | `features/practice/SituationPage.tsx` |
 | [Constructeur de phrases](sentence-builder.md) | `/pratiquer/constructeur` | L2 | Consolidate, Feed | `features/practice/SentenceBuilderPage.tsx` |
-| [À demander](to-ask.md) | `/a-demander` | L2 | Feed | `features/practice/ToAskPage.tsx`, `AskBox.tsx` |
-| [Dictionnaire](dictionary.md) | `/dictionnaire` | L2 | Consolidate, Feed | `features/dictionary/DictionaryPage.tsx` |
+| [À demander](to-ask.md) | `/a-demander` | L2 (tab Leçons) | Feed | `features/practice/ToAskPage.tsx`, `AskBox.tsx` |
+| [Dictionnaire](dictionary.md) | `/dictionnaire` | L2 (tab Bibliothèque) | Consolidate, Feed | `features/dictionary/DictionaryPage.tsx` |
 | [Écoute et répète](pronunciation.md) | `/pratiquer/prononciation` | Focus | Consolidate, Feed | `features/pronunciation/*` |
 | [Alphabet arabe](alphabet.md) | `/pratiquer/alphabet` | L2 | Consolidate | `features/alphabet/*` |
 | [Nombres](numbers.md) | `/pratiquer/nombres` | L2 | Consolidate | `features/numbers/NumbersPage.tsx`, `NumberSheet.tsx` |
@@ -83,101 +85,98 @@ flowchart LR
 
   H -->|Continuer| L[Leçon]
   H -->|Révision du jour| REV((Révision))
-  H -->|Mot / Verbe / Phrase| QA[[Ajout rapide]]
+  H -->|+ Ajouter un mot| QA[[Ajout rapide]]
   H -->|Situations chips| SIT[Situation]
-  H -->|EN→ع| D[Dictionnaire]
-  H -->|search icon| B
+  H -->|search icon, focused| B
   H -->|Sauvegarder| R
 
+  LL -->|Prochaine leçon › Tout voir| ASK[À demander]
+  LL -->|Prochaine leçon › Revoir mes erreurs| REV
+  LL -->|Toutes mes notes de cours| M[Mémo]
   LL --> L
   LL --> LF[Lesson form]
   L --> LF
-  L -->|+ Mot / Verbe / Phrase| QA
+  L -->|+ Ajouter| QA
   L -->|mot touché dans une note › Voir la fiche| F
-  L -->|Pas clair ? À demander| ASK
+  L -->|note › Demander au prof| ASK
   L -->|Compléter| B
-  L -->|Tout voir| ASK[À demander]
+  L -->|Tout voir| ASK
   L --> F[Fiche]
 
-  B -->|row, phone| E[Modifier l'élément]
-  B -->|row, desktop| F
+  B -->|row| F
+  B -->|Notes de cours| L
+  B -->|Voir les N notes| M
   B -->|Proposer l'arabe| AR[Proposer l'arabe]
-  B -->|Chercher dans le dictionnaire| D
+  B -->|Chercher dans le dictionnaire| D[Dictionnaire]
   B -->|+ Ajouter| QA
-  B -->|Mémo| M[Mémo]
   M -->|note| L
 
-  F --> E
+  F -->|Modifier| E[Modifier l'élément]
   F -->|+ arabe · suggestion| E
-  F -->|Demander au prof / la conjugaison| ASK
+  F -->|Demander au prof| ASK
   F --> L
   E --> F
 
-  P --> REV
+  P -->|Révision du jour| REV
+  P -->|Préparer ma leçon| LL
   P -->|Revoir mes erreurs| REV
   P --> SIT
   P --> SB[Constructeur]
-  P --> ASK
-  P --> D
   P --> PR((Écoute et répète))
   P --> AL[Alphabet]
   P --> N[Nombres]
   N --> NB[Construire un nombre]
 
   SIT -->|Me tester| REV
-  SIT -->|+ À demander| ASK
+  SIT -->|Demander au prof| ASK
   SB -->|Demander au prof| ASK
   D -->|Ajouter au carnet| QA
-  D -->|Demander| ASK
+  D -->|Demander au prof| ASK
   D -->|chercher dans ta bibliothèque| B
-  PR -->|À demander| ASK
-  N -->|À demander| ASK
+  PR -->|Demander au prof| ASK
+  N -->|Demander au prof| ASK
   REV -->|Voir la fiche / À retravailler, drawer| FS[Fiche, lecture seule]
-  REV -->|Cette carte résiste › Modifier la fiche| E
-  REV -->|Demander au prof · À retravailler › À demander| ASK
-  FS -->|+ À demander| ASK
+  REV -->|Cette carte résiste › Autres options › Modifier la fiche| E
+  REV -->|Demander au prof| ASK
+  FS -->|Demander au prof| ASK
   AL --> F
   N --> F
   SIT --> F
   SB --> F
 ```
 
-Writes to *À demander* (the "feed the next lesson" exits): Situation (AskBox), Constructeur, Dictionnaire
-(per result and "Introuvable"), Fiche (dictionary words; verb tense with only its base form), Nombres (number fiche), Écoute et répète (feedback
-and summary), Révision (read-only fiche drawer: AskBox; *Cette carte résiste* › Demander au prof; Fin de séance ›
-À retravailler › À demander — both keep the item id), Leçon (a note's "Pas clair ? À demander"), À demander
-itself. **Not** yet from: Alphabet.
+Writes to *À demander* (the "feed the next lesson" exits), every one labelled **"Demander au prof"** with the
+question-bubble icon (the list itself keeps the noun *À demander*): Leçons' "Prochaine leçon" card (AskBox),
+Situation (AskBox), Constructeur, Dictionnaire (per result and "Introuvable"), Fiche (dictionary words; a verb
+tense's conjugation line), Nombres (number fiche), Écoute et répète (feedback and summary), Révision (read-only
+fiche drawer: AskBox; *Cette carte résiste* › Demander au prof; Fin de séance › À retravailler › Demander au
+prof — both keep the item id), Leçon (a note's question icon), À demander itself. **Not** yet from: Alphabet.
 
 ## Observations for re-layering
 
-Things the map shows today, to weigh when more screens arrive. None of them is a bug; they are the places
-where the structure is already under pressure.
+What the map showed on 2026-11-30, and where [SIMPLIFICATION_PLAN.md](../../SIMPLIFICATION_PLAN.md) (2026-12-02)
+left it.
 
-1. **Pratiquer is the catch-all.** It holds the daily review (again), situations, the sentence builder, the
-   À demander list, the dictionary, pronunciation, the alphabet and numbers: seven destinations in five
-   sections. *À demander* and the *Dictionnaire* are not practice: they are "feed the lesson" and "look up".
-   Their routes already sit outside `/pratiquer` (`/a-demander`, `/dictionnaire`), but their back links and
-   only list entry are in Pratiquer. A future "Prof" / "Prochaine leçon" area could own À demander,
-   recordings to make and open questions.
-2. **Two entries to the same item, depending on width.** On a phone a library row opens **Modifier**; on
-   desktop it selects the row and shows the **Fiche** in a side panel. Everywhere else (lesson, situation,
-   review summary, alphabet, numbers) a row opens the **Fiche**. Whether "library = editing tool" stays true
-   on the phone is a layering decision.
-3. **Review lives in three places**: the Home hero, the Pratiquer hero, the desktop sidebar card. That is
-   deliberate (it's the daily action) but each new "daily" thing will compete for the same slot.
-4. **Dictionary is reachable three ways, none of them a tab**: the "EN → ع" pill on Home, a row in Pratiquer,
-   and the fallback row of a library search. Its back button returns to wherever you came from.
-5. **Situations are both a theme and a page.** They're created in Réglages (Thèmes et situations), attached to
-   items in Quick Add / Modifier, browsed in Pratiquer and Home, and tested through Révision
-   (`?situation=`). Four screens own one concept.
+1. **Pratiquer was the catch-all.** *Resolved:* the review is one row, the dictionary row is gone (the library
+   search reaches it), *À demander* moved to Leçons' "Prochaine leçon" card (Pratiquer keeps one row,
+   "Préparer ma leçon de mardi", that leads there). Three sections: Avant ta leçon, S'entraîner, Référence.
+2. **Two entries to the same item, depending on width.** *Resolved:* a library row opens the Fiche everywhere;
+   the Fiche has "Modifier".
+3. **Review lives in three places.** Home and the desktop sidebar keep the full card; Pratiquer has one row.
+4. **Dictionary was reachable three ways.** *Resolved:* one search, the library's; its last row opens the
+   dictionary. Home's search icon opens it focused.
+5. **Situations are both a theme and a page.** They're now created on Pratiquer ("+ Nouvelle situation"),
+   renamed / deleted on their page ("Gérer"), and themes are managed from the library's Filtres sheet; Réglages
+   no longer manages them. Attached to items in Quick Add / Modifier; tested through Révision (`?situation=`).
 6. **Focus screens return to their caller**: Révision and Écoute et répète go back to the screen they were
    opened from; their fixed places (`/`, the situation, `/pratiquer`) are only the fallback when the app was
    opened on them.
 7. **Overlays with state in the URL** (`?lettre=`, `?nombre=`, `?sel=`, library filters) can be linked to
    from other screens; Quick Add cannot (its state is a `localStorage` draft) and is opened only through
    `useQuickAdd().open()`.
-8. **Settings mixes daily-use management with configuration.** Themes and situations are managed there,
-   next to backup and review limits.
+8. **The current lesson is inferred** (`currentLesson()` in `src/domain/lessonDay.ts`): the latest lesson
+   until the next lesson day. The stored `status` stays in the schema and backups (new lessons get its default)
+   but no screen sets or reads it.
 
 ## Planned (not built yet)
 

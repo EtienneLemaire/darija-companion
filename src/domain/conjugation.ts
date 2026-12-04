@@ -49,7 +49,7 @@ export const CONJUGATION_TABLES: Record<Script, Table> = {
   latin: {
     accompli: {
       ana: { endings: ['t'] },
-      nta: { endings: ['ti'] },
+      nta: { endings: ['ti', 't'] }, // Algerian: ktabt (nta) / ktabti (nti)
       nti: { endings: ['ti'] },
       howa: { endings: [''] },
       hiya: { endings: ['at', 'et', 't'] },
@@ -60,7 +60,7 @@ export const CONJUGATION_TABLES: Record<Script, Table> = {
     inaccompli: {
       ana: { prefixes: ['n', 'ne'], endings: [''] },
       nta: { prefixes: ['t', 'te'], endings: [''] },
-      nti: { prefixes: ['t', 'te'], endings: ['i'] },
+      nti: { prefixes: ['t', 'te'], endings: ['i', 'y'] },
       howa: { prefixes: ['y', 'ye', 'i'], endings: [''] },
       hiya: { prefixes: ['t', 'te'], endings: [''] },
       '7na': { prefixes: ['n', 'ne'], endings: L_PLURAL },
@@ -71,7 +71,7 @@ export const CONJUGATION_TABLES: Record<Script, Table> = {
   arabic: {
     accompli: {
       ana: { endings: ['ت'] },
-      nta: { endings: ['تي'] },
+      nta: { endings: ['تي', 'ت'] },
       nti: { endings: ['تي'] },
       howa: { endings: [''] },
       hiya: { endings: ['ات', 'ت'] },
@@ -198,10 +198,8 @@ export function referenceStem(howaForm: string, tense: Tense, script: Script): R
 /** End index of the stem pattern matched from `s`, or null. */
 function matchStem(tokens: Token[], s: number, ref: Reference): number | null {
   let i = s;
-  if (ref.leadingVowel) {
-    if (!tokens[i]?.vowel) return null;
-    while (tokens[i]?.vowel) i++;
-  }
+  // A leading vowel may drop in other persons: yaktab (stem aktab) → tkatbi, nkatbou.
+  if (ref.leadingVowel) while (tokens[i]?.vowel) i++;
   for (let c = 0; c < ref.consonants.length; c++) {
     if (c > 0) while (tokens[i]?.vowel) i++;
     const t = tokens[i];
@@ -226,7 +224,7 @@ function endingOk(after: Token[], stemLast: Token, person: Person, ref: Referenc
   }
   for (const e of endings) {
     if (!e) continue;
-    const afterVowelOnly = script === 'latin' && (e === 'w' || (tense === 'accompli' && person === 'hiya' && e === 't'));
+    const afterVowelOnly = script === 'latin' && (e === 'w' || e === 'y' || (tense === 'accompli' && person === 'hiya' && e === 't'));
     if (afterVowelOnly && !stemLast.vowel) continue;
     if (keyOf(e, script) === got) return true;
     if (

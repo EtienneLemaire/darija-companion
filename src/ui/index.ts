@@ -1,7 +1,17 @@
 // Presentational components from the Claude Design screens (plan §1). No data access here.
 export { Icon, type IconName } from './Icon';
 export { Button, LinkButton, IconButton, IconLink } from './Button';
-export { ChipLink, FilterChip, TypeTag, Badge, VerifiedBadge, MissingChip, LessonChip } from './Chip';
+export {
+  ChipLink,
+  FilterChip,
+  TypeChips,
+  type TypeFilter,
+  TypeTag,
+  Badge,
+  VerifiedBadge,
+  MissingChip,
+  LessonChip,
+} from './Chip';
 export { GenderTag, GenderPicker } from './Gender';
 export { ListGroup, ItemRow, StatusDot, StatusLegend, AudioMark } from './ListGroup';
 export { BottomNav, Sidebar, NAV_ENTRIES } from './Navigation';

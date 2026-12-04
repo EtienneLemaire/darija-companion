@@ -1,21 +1,13 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { cardsRepo, itemsRepo, toAskRepo, type ItemDetail } from '../../data';
+import { itemsRepo, toAskRepo, type ItemDetail } from '../../data';
 import { lessonNumberLabel } from '../../domain/dates';
 import { TENSES } from '../../domain/schemas';
 import { verbHeadword, verbHeadwordArabic } from '../../domain/verbs';
-import {
-  genderOf,
-  ITEM_TYPE_LABEL,
-  STATUS_LABEL,
-  TENSE_LABEL,
-  type Person,
-  type Tense,
-} from '../../domain/types';
+import { genderOf, ITEM_TYPE_LABEL, TENSE_LABEL, type Person, type Tense } from '../../domain/types';
 import { useItemCards, useOpenQuestions } from '../../hooks/data';
 import { useArabicSources, useArabicSuggestion } from '../../hooks/useArabicSuggestion';
 import { suggestArabic } from '../../domain/translit/suggest';
-import { formatDueRelative } from '../../scheduler/format';
 import {
   ArabicField,
   ArabicSuggestion,
@@ -23,6 +15,7 @@ import {
   Button,
   Callout,
   ConjugationTable,
+  conjugationRows,
   ExampleCard,
   Icon,
   InfoTile,
@@ -30,13 +23,13 @@ import {
   Section,
   GenderTag,
   Segmented,
-  StatusDot,
   TextField,
   VerifiedBadge,
   useToast,
 } from '../../ui';
 import { ItemAudioButton } from '../audio/ItemAudioButton';
 import { AskBox } from '../practice/AskBox';
+import { reviewLine } from './reviewLine';
 import s from './ItemDetail.module.css';
 
 /**
@@ -103,10 +96,10 @@ export function ItemDetailView({ detail, readOnly = false }: { detail: ItemDetai
               <Badge tone="neutral">arabe suggéré</Badge>
               {!readOnly && (
                 <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => void itemsRepo.confirmArabic(item.id).then(() => toast('Arabe confirmé'))}
-              >
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => void itemsRepo.confirmArabic(item.id).then(() => toast('Arabe confirmé'))}
+                >
                   Confirmer
                 </Button>
               )}
@@ -148,7 +141,9 @@ export function ItemDetailView({ detail, readOnly = false }: { detail: ItemDetai
                 <Button
                   size="sm"
                   variant="secondary"
-                  onClick={() => void itemsRepo.markVerified(item.id).then(() => toast('Marqué comme vérifié'))}
+                  onClick={() =>
+                    void itemsRepo.markVerified(item.id).then(() => toast('Marqué comme vérifié'))
+                  }
                 >
                   <Icon name="check" size={16} />
                   Vérifié
@@ -296,85 +291,34 @@ const ASK_LEAD = {
   sentence: 'Une question sur cette phrase ?',
 } as const;
 
+/** Plain text, no button: resetting lives in Modifier › Révision et archivage (SIMPLIFICATION_PLAN.md §4.3). */
 function ReviewStatus({ itemId }: { itemId: string }) {
   const data = useItemCards(itemId);
-  const toast = useToast();
   if (!data) return null;
-  const { cards, status, reviews } = data;
-  const now = Date.now();
-  const scheduled = cards.filter((c) => c.state !== 'new' && c.direction !== 'cloze');
-  const nextDue = scheduled.length ? Math.min(...scheduled.map((c) => c.due)) : undefined;
-  const text =
-    status === 'new'
-      ? 'Pas encore révisé.'
-      : [
-          `${reviews} révision${reviews > 1 ? 's' : ''}`,
-          nextDue !== undefined && status !== 'due' ? `prochaine ${formatDueRelative(nextDue, now)}` : null,
-        ]
-          .filter(Boolean)
-          .join(' · ');
-
-  return (
-    <Callout
-      tone="accent"
-      row
-      actions={
-        status !== 'new' ? (
-          <Button
-            variant="accentOutline"
-            size="sm"
-            onClick={() => {
-              if (
-                !window.confirm(
-                  'Réinitialiser la révision de cet élément ? Il repartira comme nouveau (l’historique est gardé).',
-                )
-              )
-                return;
-              void cardsRepo.reset(itemId).then(() => toast('Révision réinitialisée'));
-            }}
-          >
-            Réinitialiser
-          </Button>
-        ) : undefined
-      }
-    >
-      <div className={s.statusTitle}>
-        <StatusDot status={status} />
-        {STATUS_LABEL[status]}
-      </div>
-      <div>{text}</div>
-    </Callout>
-  );
+  return <p className={s.reviewLine}>{reviewLine(data)}</p>;
 }
 
-/**
- * Only the base form is known for this tense: nothing to compare yet, so offer to ask the teacher for the
- * rest (À demander feeds the next lesson).
- */
+/** "Demander au prof" the rest of a tense; once asked, says so. */
 function AskConjugation({ question }: { question: string }) {
   const open = useOpenQuestions();
   const toast = useToast();
   if (!open) return null;
-  const asked = open.some((q) => q.text === question);
+  if (open.some((q) => q.text === question)) return <span className={s.askDone}>Déjà dans À demander</span>;
   return (
-    <div className={s.askLine}>
-      Seule la forme de base est saisie.{' '}
-      {asked ? (
-        <span className={s.askDone}>Déjà dans À demander</span>
-      ) : (
-        <button
-          type="button"
-          className={s.askButton}
-          onClick={() => void toAskRepo.add(question).then(() => toast('Ajouté à À demander'))}
-        >
-          Demander la conjugaison au prof
-        </button>
-      )}
-    </div>
+    <button
+      type="button"
+      className={s.askButton}
+      onClick={() => void toAskRepo.add(question).then(() => toast('Ajouté à « À demander »'))}
+    >
+      Demander au prof
+    </button>
   );
 }
 
-/** Segmented Accompli / Inaccompli + table; "+" on a missing person adds it inline. */
+/**
+ * Segmented Accompli / Inaccompli + the filled forms, then one line "Ajouter une forme · Demander au
+ * prof" (SIMPLIFICATION_PLAN.md §4.2) instead of a "non saisi +" row per missing person.
+ */
 function Conjugation({
   verbId,
   headword,
@@ -393,12 +337,13 @@ function Conjugation({
     forms.some((f) => f.tense === 'inaccompli') || !forms.length ? 'inaccompli' : 'accompli',
   );
   const [adding, setAdding] = useState<Person | null>(null);
+  const [picking, setPicking] = useState(false);
   const [latin, setLatin] = useState('');
   const [arabic, setArabic] = useState('');
   const [suggested, setSuggested] = useState<string | undefined>();
   const toast = useToast();
   const shown = forms.filter((f) => f.tense === tense);
-  const onlyHowa = shown.length === 1 && shown[0].person === 'howa';
+  const missing = conjugationRows(shown).filter((r) => !r.form);
   const formSuggestion =
     adding && sources && latin.trim() && !arabic.trim() ? suggestArabic(latin, sources) : null;
 
@@ -427,11 +372,51 @@ function Conjugation({
         onChange={(t) => {
           setTense(t);
           setAdding(null);
+          setPicking(false);
         }}
         options={TENSES.map((t) => ({ value: t, label: TENSE_LABEL[t] }))}
       />
-      <ConjugationTable tense={tense} forms={shown} onAdd={readOnly ? undefined : (p) => setAdding(p)} />
-      {onlyHowa && !adding && <AskConjugation question={`Conjugaison de ${headword} (${TENSE_LABEL[tense]})`} />}
+      {shown.length > 0 ? (
+        <ConjugationTable tense={tense} forms={shown} filledOnly />
+      ) : (
+        <div className={s.hint}>Aucune forme saisie pour ce temps.</div>
+      )}
+      {missing.length > 0 && !adding && (
+        <div className={s.askLine}>
+          {!readOnly && (
+            <>
+              <button
+                type="button"
+                className={s.askButton}
+                aria-expanded={picking}
+                onClick={() => setPicking((v) => !v)}
+              >
+                Ajouter une forme
+              </button>
+              {' · '}
+            </>
+          )}
+          <AskConjugation question={`Conjugaison de ${headword} (${TENSE_LABEL[tense]})`} />
+        </div>
+      )}
+      {picking && !adding && (
+        <div className={s.chips} role="group" aria-label="Personne">
+          {missing.map((r) => (
+            <button
+              key={r.key}
+              type="button"
+              className={s.personChip}
+              aria-label={`Ajouter la forme pour ${r.label}`}
+              onClick={() => {
+                setAdding(r.persons[0]);
+                setPicking(false);
+              }}
+            >
+              + {r.label}
+            </button>
+          ))}
+        </div>
+      )}
       {adding && (
         <form
           className={s.inlineForm}
@@ -472,9 +457,7 @@ function Conjugation({
           </div>
         </form>
       )}
-      <div className={s.hint}>
-        Seules les formes vues en cours sont affichées.{readOnly ? '' : ' « + » pour en ajouter une.'}
-      </div>
+      <div className={s.hint}>Seules les formes vues en cours sont affichées.</div>
     </Section>
   );
 }

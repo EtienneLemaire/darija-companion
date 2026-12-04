@@ -5,7 +5,7 @@ import { toAskRepo } from '../../data';
 import { keyWords } from '../../domain/dictionary/normalize';
 import type { DictEntry } from '../../domain/dictionary/types';
 import { emptyForms } from '../capture/draft';
-import { useLessonSummaries, useSettings } from '../../hooks/data';
+import { useCurrentLesson, useSettings } from '../../hooks/data';
 import { useDictionary, type DictionaryHit } from '../../hooks/useDictionary';
 import {
   Button,
@@ -38,7 +38,6 @@ export function DictionaryPage() {
   const toast = useToast();
   const quickAdd = useQuickAdd();
   const settings = useSettings();
-  const summaries = useLessonSummaries();
   const dict = useDictionary(q);
   const [arabicShown, setArabicShown] = useState(false);
   const [recent, setRecent] = useState<RecentSearch[]>(readRecent);
@@ -46,8 +45,8 @@ export function DictionaryPage() {
   const lastRecorded = useRef<string | undefined>(undefined);
 
   const showArabic = !!settings?.showArabicByDefault || arabicShown;
-  const latest = summaries?.[0];
-  const defaultLessonId = latest?.lesson.status === 'in_progress' ? latest.lesson.id : null;
+  const current = useCurrentLesson();
+  const defaultLessonId = current?.id ?? null;
   const settledQuery = dict.query.trim();
   const ready = dict.status === 'ready' && settledQuery === q.trim();
   const direct = dict.results.filter((r) => r.level !== 'phrase');
@@ -83,6 +82,7 @@ export function DictionaryPage() {
     quickAdd.open({
       type: e.pos === 'verb' ? 'verb' : 'word',
       lessonId: defaultLessonId,
+      closeOnSave: true,
       prefill: {
         darijaLatin: e.latin[0],
         darijaArabic: e.ar,
@@ -334,7 +334,8 @@ function ResultCard({
             Ajouter au carnet
           </Button>
           <Button variant="ghost" size="sm" onClick={onAsk}>
-            Demander
+            <Icon name="ask" size={16} />
+            Demander au prof
           </Button>
         </div>
       )}

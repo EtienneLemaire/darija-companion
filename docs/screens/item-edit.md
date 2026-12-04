@@ -30,27 +30,31 @@ exists.
 
 ## Content and UX choices
 
-Two save models on one page, labelled as such:
+One save model per surface ([SIMPLIFICATION_PLAN.md](../../SIMPLIFICATION_PLAN.md) §4.2): the form saves with
+the bar; each section sheet saves itself.
 
-1. **Main fields — saved with the button.** Sens en français, Darija (forme affichée), gender picker (words),
-   Arabic suggestion + Écriture arabe (hint while it's still the untouched suggestion: stays "suggérée"),
-   pronunciation (`AudioField`), Notes du prof / Contexte, Vérifiée par le prof (sentences).
+1. **Main fields, first — saved with the bar.** Sens en français, Darija (forme affichée), gender picker
+   (words), Arabic suggestion + Écriture arabe (hint while it's still the untouched suggestion: stays
+   "suggérée"), pronunciation (`AudioField`), Notes du prof / Contexte, Vérifiée par le prof (sentences).
    A **sticky save bar** "Modifications non enregistrées · Enregistrer" appears only once something changed.
    Leaving with unsaved changes any way (back link, "Fiche" pill, tab bar, Android / browser back, swipe)
    asks for confirmation; saving leaves without asking.
-2. **Sections — "enregistré aussitôt"** (tag on each section): Variantes et orthographes (radio = preferred
-   form, add / edit / delete; changing preference never deletes), Conjugaison (verbs: all 8 persons × 2
-   tenses, its own "Enregistrer la conjugaison" button, saved in one transaction; unsaved rows count as
-   unsaved changes: the save bar appears, leaving asks, and the bar's "Enregistrer" saves them with the
-   main fields), Mots et verbes utilisés + Réponse possible
-   (sentences, search pickers), Éléments liés, Thèmes et situations (+ new theme inline), Leçons.
-3. **Danger zone**: Archiver / Désarchiver (+ explanation), "Supprimer définitivement" (confirm listing what is
-   lost).
+2. **Collapsed rows**, each with a one-line summary, each opening its section in a `BottomSheet` (its own
+   history entry: Back closes it):
+
+   | Row | Summary | Sheet |
+   |---|---|---|
+   | Variantes | the other spellings, or "Aucune autre forme" | radio = preferred form, add / edit / delete; changing preference never deletes. "Enregistré aussitôt." |
+   | Conjugaison (verbs) | "N formes saisies" / "Modifications non enregistrées" | all 8 persons × 2 tenses, its own "Enregistrer la conjugaison" (one transaction). Its rows live on the page: closing the sheet keeps them, they count as unsaved changes (the save bar appears, leaving asks, the bar's "Enregistrer" saves them with the main fields) |
+   | Liés | linked items (and the reply, for a sentence) | Mots et verbes utilisés + Réponse possible (sentences), Éléments liés. "Enregistré aussitôt." |
+   | Thèmes | "Café, Nourriture" | theme / situation chips, "+ Thème" inline. "Enregistré aussitôt." |
+   | Leçons | "Leçon 07, Leçon 08" | lesson chips. "Enregistré aussitôt." |
+   | Révision et archivage | "Révision : dans 3 jours" / "Archivé" | the review line + **"Réinitialiser la révision"** (confirm; history kept; moved from the fiche, §4.3), Archiver / Désarchiver, "Supprimer définitivement" (confirm listing what is lost) |
 
 Header: back label "Retour" (or "Annuler" when dirty) returns to wherever the user came from; pill
 **"Fiche"** goes up to the fiche (back in history when the form was opened from it, otherwise replacing this
-entry). Archiver does the same. "Supprimer définitivement" goes back past the deleted item's pages (fiche,
-form) to the screen before them, or to the library when there is none.
+entry). Archiver does the same, once its sheet's history entry is gone. "Supprimer définitivement" goes back
+past the deleted item's pages (fiche, form) to the screen before them, or to the library when there is none.
 
 ## States
 
@@ -61,14 +65,11 @@ form) to the screen before them, or to the library when there is none.
 
 ## Links
 
-- **Arrives from:** [Bibliothèque](library.md) rows (phone), desktop panel "Modifier", [Fiche](item-detail.md)
-  "Modifier" and "+ arabe · suggestion".
+- **Arrives from:** [Fiche](item-detail.md) "Modifier" and "+ arabe · suggestion", desktop library panel
+  "Modifier", [Révision](review.md) › Cette carte résiste › Autres options › "Modifier la fiche".
 - **Leads to:** back to the caller, [Fiche](item-detail.md), the screen before the fiche after a permanent delete.
 
 ## Notes for later
 
-- The page is long (up to 10 sections). As items gain features (audio per variant, images, examples…), it
-  may split into the main form + per-section sheets, or tabs.
-- The two save models are clear in the UI but easy to break: any new section must say which model it
-  follows.
+- A new section becomes a row + sheet, and says which save model it follows (instant, or its own button).
 - Verb forms can be edited both here (full grid) and on the fiche (one missing person inline).

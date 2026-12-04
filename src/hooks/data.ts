@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import {
   audioRepo,
   backupRepo,
+  starterRepo,
   cardsRepo,
   categoriesRepo,
   itemsRepo,
@@ -13,8 +14,8 @@ import {
   type LibraryFilters,
   type SearchFilters,
 } from '../data';
-import { startOfWeek, todayIso } from '../domain/dates';
-import { daysBetween, effectiveLessonWeekday, nextLessonDate } from '../domain/lessonDay';
+import { todayIso } from '../domain/dates';
+import { currentLesson, daysBetween, effectiveLessonWeekday, nextLessonDate } from '../domain/lessonDay';
 import type { DarijaNumber } from '../domain/numbers';
 
 // Live (auto-refreshing) wrappers around the repositories. `undefined` = still loading.
@@ -48,6 +49,10 @@ export const useNoteTermMatches = (terms: string[]) => {
 
 export const useMemoEntries = () => useLiveQuery(() => notesRepo.memo(), []);
 
+/** Lesson notes matching a search (the library's "Notes de cours" group). */
+export const useNoteSearch = (query: string, limit = 3) =>
+  useLiveQuery(() => notesRepo.search(query, limit), [query, limit]);
+
 /** Every lesson date (lesson weekday inference). */
 export const useLessonDates = () => useLiveQuery(() => lessonsRepo.dates(), []);
 
@@ -56,6 +61,14 @@ export const useNextLessonNumber = () => useLiveQuery(() => lessonsRepo.nextNumb
 export const useTopics = () => useLiveQuery(() => categoriesRepo.topics(), []);
 export const useSituations = () => useLiveQuery(() => categoriesRepo.situations(), []);
 export const useCategories = () => useLiveQuery(() => categoriesRepo.all(), []);
+/** Item count per theme / situation (the theme manager). */
+export const useCategoryCounts = () =>
+  useLiveQuery(async () => {
+    const all = await categoriesRepo.all();
+    return new Map(
+      await Promise.all(all.map(async (c) => [c.id, await categoriesRepo.itemCount(c.id)] as const)),
+    );
+  }, []);
 export const useCategory = (id: string | undefined) =>
   useLiveQuery(async () => (id ? ((await categoriesRepo.get(id)) ?? null) : null), [id]);
 
@@ -97,8 +110,6 @@ export const useMudari = (verbIds: string[]) =>
   useLiveQuery(() => itemsRepo.mudariOf(verbIds), [verbIds.join(',')]);
 
 export const useStatusMap = (ids: string[]) => useLiveQuery(() => cardsRepo.statusMap(ids), [ids.join(',')]);
-
-export const useWeekReviewDays = () => useLiveQuery(() => cardsRepo.reviewDaysOfWeek(startOfWeek()), []);
 
 /** The item's recording; null = none. */
 export const useItemAudio = (itemId: string | undefined) =>
@@ -158,6 +169,20 @@ export const useNextLesson = () =>
     return { weekday, date, daysLeft: daysBetween(today, date) };
   }, []);
 
+/**
+ * The lesson new items are filed into by default (Home, Dictionnaire), and the one "En cours" badge:
+ * inferred from the dates (SIMPLIFICATION_PLAN.md §3.2). `null` when there is none.
+ */
+export const useCurrentLesson = () =>
+  useLiveQuery(async () => {
+    const [settings, lessons] = await Promise.all([settingsRepo.get(), lessonsRepo.list()]);
+    const weekday = effectiveLessonWeekday(
+      settings,
+      lessons.map((l) => l.date),
+    );
+    return currentLesson(lessons, new Date(), weekday);
+  }, []);
+
 export interface RecentDay {
   date: Date;
   done: boolean;
@@ -183,6 +208,9 @@ export const useAllQuestions = () => useLiveQuery(() => toAskRepo.all(), []);
 
 export const useBackupReminder = () => useLiveQuery(() => backupRepo.needsReminder(), []);
 export const useLastBackupAt = () => useLiveQuery(() => backupRepo.lastBackupAt(), []);
+
+/** Vocabulaire de départ added to the notebook; null = none. */
+export const useStarterStatus = () => useLiveQuery(() => starterRepo.status(), []);
 
 /** True when the viewport matches (e.g. the desktop library from 900px). */
 export function useMediaQuery(query: string): boolean {

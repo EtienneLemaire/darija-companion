@@ -142,6 +142,24 @@ describe('notesRepo', () => {
     expect(noteMatches(memo[1].note, 'present')).toBe(true); // accents ignored
     expect(noteMatches(n, 'futur')).toBe(false);
   });
+
+  it('search: title, body, Darija in […], accents and case ignored, capped but counted', async () => {
+    const l = await lesson();
+    await notesRepo.create(l.id, { kind: 'grammar', title: 'Le Présent', body: 'ka + verbe' });
+    await notesRepo.create(l.id, { kind: 'trap', body: 'On dit [ghali] pour « cher ».' });
+    await notesRepo.create(l.id, { kind: 'tip', body: 'Le présent encore' });
+    await notesRepo.create(l.id, { kind: 'tip', body: 'PRESENT, toujours' });
+    await notesRepo.create(l.id, { kind: 'tip', body: 'présent : dernier' });
+
+    expect((await notesRepo.search('present')).total).toBe(4);
+    const capped = await notesRepo.search('PRÉSENT', 3);
+    expect(capped.entries).toHaveLength(3);
+    expect(capped.total).toBe(4);
+    expect((await notesRepo.search('Ghali')).entries.map((e) => e.note.kind)).toEqual(['trap']);
+    expect((await notesRepo.search('ka')).total).toBe(1);
+    expect(await notesRepo.search('  ')).toEqual({ entries: [], total: 0 });
+    expect((await notesRepo.search('futur')).total).toBe(0);
+  });
 });
 
 describe('backup v4 — lesson notes', () => {

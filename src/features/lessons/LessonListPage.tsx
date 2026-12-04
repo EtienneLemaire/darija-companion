@@ -1,11 +1,13 @@
 import { formatShortDate, lessonNumberLabel } from '../../domain/dates';
-import { LESSON_STATUS_LABEL } from '../../domain/types';
-import { useLessonSummaries } from '../../hooks/data';
-import { EmptyState, LessonCard, LinkButton, Page, PageTitle } from '../../ui';
+import { useCurrentLesson, useLessonSummaries, useMemoEntries } from '../../hooks/data';
+import { EmptyState, Icon, ItemRow, LessonCard, LinkButton, ListGroup, Page, PageTitle } from '../../ui';
+import { NextLessonCard } from './NextLessonCard';
 import s from './Lessons.module.css';
 
 export function LessonListPage() {
   const summaries = useLessonSummaries();
+  const notes = useMemoEntries()?.length ?? 0;
+  const current = useCurrentLesson();
 
   return (
     <Page>
@@ -15,6 +17,17 @@ export function LessonListPage() {
           + Nouvelle leçon
         </LinkButton>
       </div>
+
+      {!!summaries?.length && <NextLessonCard />}
+      {notes > 0 && (
+        <ListGroup>
+          <ItemRow
+            to="/bibliotheque/memo"
+            title={`Toutes mes notes de cours · ${notes}`}
+            trailing={<Icon name="chevronRight" size={16} />}
+          />
+        </ListGroup>
+      )}
 
       {summaries?.length === 0 && (
         <EmptyState
@@ -37,7 +50,7 @@ export function LessonListPage() {
             to={`/lecons/${lesson.id}`}
             number={lessonNumberLabel(lesson.number)}
             title={lesson.title}
-            badge={lesson.status === 'in_progress' ? LESSON_STATUS_LABEL.in_progress : undefined}
+            badge={lesson.id === current?.id ? 'En cours' : undefined}
             meta={[
               formatShortDate(lesson.date),
               `${itemCount} élément${itemCount > 1 ? 's' : ''}`,

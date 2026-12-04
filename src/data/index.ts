@@ -16,6 +16,8 @@ export { categoriesRepo } from './repositories/categories';
 export { audioRepo, type PronunciationItem } from './repositories/audio';
 export { settingsRepo } from './repositories/settings';
 export { toAskRepo } from './repositories/toAsk';
+export { starterRepo, type StarterStatus, type Dialect } from './repositories/starter';
+export { DIALECT_LABEL } from './repositories/starterMeta';
 export {
   backupRepo,
   backupFileName,

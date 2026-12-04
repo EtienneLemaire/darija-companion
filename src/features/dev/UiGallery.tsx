@@ -329,7 +329,7 @@ export function UiGallery() {
           row
           actions={
             <Button variant="secondary" size="sm">
-              + À demander
+              Demander au prof
             </Button>
           }
         >
@@ -343,14 +343,9 @@ export function UiGallery() {
         title="Nouveau mot"
         onClose={() => setSheet(false)}
         footer={
-          <>
-            <Button size="lg" block>
-              Enregistrer et ajouter un autre
-            </Button>
-            <Button variant="secondary" block onClick={() => setSheet(false)}>
-              Enregistrer
-            </Button>
-          </>
+          <Button size="lg" block onClick={() => setSheet(false)}>
+            Enregistrer
+          </Button>
         }
       >
         <LessonChip label="Leçon 08 · Au marché" />

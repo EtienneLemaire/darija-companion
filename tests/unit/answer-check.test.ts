@@ -17,6 +17,20 @@ describe('toUnits', () => {
 });
 
 describe('checkAnswer', () => {
+  it('the helping vowel before the article is free: ad-dar = ed-dar = d-dar = ddar', () => {
+    for (const typed of ['ad-dar', 'ed-dar', 'd-dar', 'ddar', 'eddar', 'addar'])
+      expect(checkAnswer(typed, 'ad-dar')!.errors, typed).toBe(0);
+    expect(checkAnswer('l-khobz', 'al-khobz')!.errors).toBe(0);
+    expect(checkAnswer('Fin as-sarout ?', 'Fin s-sarout ?')!.verdict).toBe('perfect');
+    const ops = checkAnswer('ed-dar', 'ad-dar')!.ops;
+    expect(ops[0]).toEqual({ op: 'equiv', typed: 'e', expected: 'a' });
+  });
+
+  it('only before the article: a real « a » still counts', () => {
+    expect(checkAnswer('dar', 'adar')!.errors).toBe(1);
+    expect(checkAnswer('bghit', 'abghit')!.errors).toBe(1);
+  });
+
   it('flous / flous → Parfait, Su', () => {
     const c = checkAnswer('flous', 'flous')!;
     expect(c.verdict).toBe('perfect');

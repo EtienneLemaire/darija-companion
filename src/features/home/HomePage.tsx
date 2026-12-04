@@ -1,17 +1,15 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { formatLongDate, formatShortDate, lessonNumberLabel } from '../../domain/dates';
 import {
   BACKUP_REMINDER_SNOOZE_DAYS,
   dismissedRecently,
   installHintVisible,
 } from '../../domain/reminders';
-import type { ItemType } from '../../domain/types';
 import {
   useBackupReminder,
+  useCurrentLesson,
   useLessonSummaries,
   useSituationSummaries,
-  useWeekReviewDays,
 } from '../../hooks/data';
 import { isMobile, runtime } from '../../platform/runtime';
 import {
@@ -25,10 +23,7 @@ import {
   LinkButton,
   Page,
   PageTitle,
-  QuickAddGrid,
-  QuickAddTile,
   Section,
-  WeekDots,
 } from '../../ui';
 import { useQuickAdd } from '../capture/QuickAddContext';
 import { BACKUP_REMINDER_KEY, dismissNow, INSTALL_HINT_KEY, readDismissedAt } from '../install/dismissals';
@@ -44,16 +39,18 @@ export function HomePage() {
   const situations = useSituationSummaries()
     ?.filter((x) => x.count > 0)
     .sort((a, b) => b.count - a.count);
-  const week = useWeekReviewDays();
   const backup = useBackupReminder();
+  const current = useCurrentLesson();
   const quickAdd = useQuickAdd();
   const installer = useInstall();
   const [installDismissedAt, setInstallDismissedAt] = useState(() => readDismissedAt(INSTALL_HINT_KEY));
   const [backupDismissedAt, setBackupDismissedAt] = useState(() => readDismissedAt(BACKUP_REMINDER_KEY));
+  const showBackup = !!backup?.due && !dismissedRecently(backupDismissedAt, BACKUP_REMINDER_SNOOZE_DAYS);
+  // At most one reminder (SIMPLIFICATION_PLAN.md §5.3): the overdue backup first, then the install hint.
   const showInstall =
+    !showBackup &&
     installer.available &&
     installHintVisible({ runtime: runtime(), mobile: isMobile(), dismissedAt: installDismissedAt });
-  const showBackup = !!backup?.due && !dismissedRecently(backupDismissedAt, BACKUP_REMINDER_SNOOZE_DAYS);
   const later = (key: string, set: (t: number) => void) => () => {
     const now = Date.now();
     dismissNow(key, now);
@@ -61,9 +58,8 @@ export function HomePage() {
   };
 
   const latest = summaries?.[0];
-  // From Home, new items go to the latest lesson if it is still in progress.
-  const defaultLessonId = latest?.lesson.status === 'in_progress' ? latest.lesson.id : null;
-  const add = (type: ItemType) => quickAdd.open({ type, lessonId: defaultLessonId });
+  // From Home, new items go to the current lesson (inferred from the dates, §3.2), if any.
+  const add = () => quickAdd.open({ lessonId: current?.id ?? null });
 
   return (
     <Page>
@@ -73,42 +69,11 @@ export function HomePage() {
           <PageTitle large>Ahlan.</PageTitle>
         </div>
         <div className={s.topActions}>
-          <Link to="/dictionnaire" className={s.translate}>
-            <span aria-hidden="true" className={s.translateEn}>
-              EN
-            </span>
-            <Icon name="chevronRight" size={14} strokeWidth={2} className={s.translateArrow} />
-            <span aria-hidden="true" lang="ar" className={`ar ${s.translateAr}`}>
-              ع
-            </span>
-            <span>Dictionnaire</span>
-          </Link>
-          <IconLink to="/bibliotheque" label="Rechercher">
+          <IconLink to="/bibliotheque?focus=1" label="Rechercher">
             <Icon name="search" size={20} />
           </IconLink>
         </div>
       </div>
-
-      {showInstall && (
-        <Callout
-          tone="accent"
-          actions={
-            <>
-              <Button variant="ghost" size="sm" onClick={later(INSTALL_HINT_KEY, setInstallDismissedAt)}>
-                Plus tard
-              </Button>
-              <Button size="sm" onClick={installer.install}>
-                Installer
-              </Button>
-            </>
-          }
-          className={s.install}
-        >
-          <div className={s.installTitle}>Installe Darija Companion</div>
-          Elle marche ensuite sans internet, comme une vraie app.
-        </Callout>
-      )}
-      {installer.sheet}
 
       <ReviewHero />
 
@@ -134,27 +99,60 @@ export function HomePage() {
         </Callout>
       )}
 
-      <Section title="Continuer">
-        {summaries === undefined ? null : latest ? (
-          <LessonCard
-            to={`/lecons/${latest.lesson.id}`}
-            number={lessonNumberLabel(latest.lesson.number)}
-            title={latest.lesson.title}
-            meta={[
-              formatShortDate(latest.lesson.date),
-              `${latest.itemCount} élément${latest.itemCount > 1 ? 's' : ''}`,
-              latest.incompleteCount ? `${latest.incompleteCount} à compléter` : null,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          />
-        ) : (
+      {showInstall && (
+        <Callout
+          tone="accent"
+          actions={
+            <>
+              <Button variant="ghost" size="sm" onClick={later(INSTALL_HINT_KEY, setInstallDismissedAt)}>
+                Plus tard
+              </Button>
+              <Button size="sm" onClick={installer.install}>
+                Installer
+              </Button>
+            </>
+          }
+          className={s.install}
+        >
+          <div className={s.installTitle}>Installe Darija Companion</div>
+          Elle marche ensuite sans internet, comme une vraie app.
+        </Callout>
+      )}
+      {installer.sheet}
+
+      {summaries === undefined ? null : latest ? (
+        <>
+          <Button size="lg" block onClick={add}>
+            + Ajouter un mot
+          </Button>
+          <Section title="Continuer">
+            <LessonCard
+              to={`/lecons/${latest.lesson.id}`}
+              number={lessonNumberLabel(latest.lesson.number)}
+              title={latest.lesson.title}
+              meta={[
+                formatShortDate(latest.lesson.date),
+                `${latest.itemCount} élément${latest.itemCount > 1 ? 's' : ''}`,
+                latest.incompleteCount ? `${latest.incompleteCount} à compléter` : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            />
+          </Section>
+        </>
+      ) : (
+        <Section title="Pour commencer">
           <EmptyState
             title="Aucune leçon"
             action={
-              <LinkButton to="/lecons/nouvelle" size="sm">
-                Créer ma première leçon
-              </LinkButton>
+              <>
+                <LinkButton to="/lecons/nouvelle" size="sm">
+                  Créer ma première leçon
+                </LinkButton>
+                <Button variant="secondary" size="sm" onClick={add}>
+                  + Ajouter un mot
+                </Button>
+              </>
             }
           >
             Crée la leçon de la semaine, puis ajoute les mots vus en cours.
@@ -165,21 +163,13 @@ export function HomePage() {
               </>
             )}
           </EmptyState>
-        )}
-      </Section>
-
-      <Section title="Ajout rapide">
-        <QuickAddGrid>
-          <QuickAddTile label="Mot" onClick={() => add('word')} />
-          <QuickAddTile label="Verbe" onClick={() => add('verb')} />
-          <QuickAddTile label="Phrase" onClick={() => add('sentence')} />
-        </QuickAddGrid>
-      </Section>
+        </Section>
+      )}
 
       {situations && situations.length > 0 && (
         <Section title="Situations">
           <div className={s.chips}>
-            {situations.slice(0, 4).map(({ category: c }) => (
+            {situations.slice(0, 3).map(({ category: c }) => (
               <ChipLink key={c.id} to={`/pratiquer/situation/${c.id}`}>
                 {c.name}
               </ChipLink>
@@ -187,8 +177,6 @@ export function HomePage() {
           </div>
         </Section>
       )}
-
-      {week && <WeekDots days={week} />}
     </Page>
   );
 }

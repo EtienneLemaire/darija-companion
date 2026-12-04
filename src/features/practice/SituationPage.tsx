@@ -1,6 +1,13 @@
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { categoriesRepo } from '../../data';
 import { useAllQuestions, useCategory, useSituation } from '../../hooks/data';
+import { afterOverlaysClosed } from '../../platform/backButton';
+import { useLeave } from '../../platform/navigation';
 import {
+  ActionPill,
+  BottomSheet,
+  Button,
   EmptyState,
   ExampleCard,
   LinkButton,
@@ -10,6 +17,7 @@ import {
   Section,
   VerifiedBadge,
   WordChip,
+  useToast,
 } from '../../ui';
 import { NotFound } from '../../app/NotFound';
 import { AskBox, AskList } from './AskBox';
@@ -25,6 +33,7 @@ export function SituationPage() {
   const category = useCategory(categoryId);
   const view = useSituation(categoryId);
   const questions = useAllQuestions();
+  const [menu, setMenu] = useState(false);
 
   if (category === undefined) return null;
   if (!category) return <NotFound what="Cette situation" />;
@@ -32,7 +41,17 @@ export function SituationPage() {
 
   return (
     <Page withHeader>
-      <PageHeader backLabel="Pratiquer" backTo="/pratiquer" />
+      <PageHeader
+        backLabel="Pratiquer"
+        backTo="/pratiquer"
+        action={<ActionPill onClick={() => setMenu(true)}>Gérer</ActionPill>}
+      />
+      <SituationMenu
+        open={menu}
+        onClose={() => setMenu(false)}
+        category={category}
+        count={view?.total ?? 0}
+      />
       <header className={s.header}>
         <div className={s.eyebrow}>Situation</div>
         <PageTitle>{category.name}</PageTitle>
@@ -121,5 +140,72 @@ export function SituationPage() {
         </Section>
       )}
     </Page>
+  );
+}
+
+/**
+ * Renommer / Supprimer, where the situation is used (SIMPLIFICATION_PLAN.md §6.1; was in Réglages).
+ * Same confirmations as before. Deleting leaves once the sheet's history entry is gone.
+ */
+function SituationMenu({
+  open,
+  onClose,
+  category,
+  count,
+}: {
+  open: boolean;
+  onClose: () => void;
+  category: { id: string; name: string };
+  count: number;
+}) {
+  const toast = useToast();
+  const leave = useLeave();
+  const [deleting, setDeleting] = useState(false);
+  useEffect(() => {
+    if (open || !deleting) return;
+    setDeleting(false);
+    afterOverlaysClosed(() => {
+      void categoriesRepo.delete(category.id).then(() => toast('Situation supprimée'));
+      leave.up('/pratiquer');
+    });
+  }, [open, deleting, category.id, leave, toast]);
+
+  return (
+    <BottomSheet open={open} auto title={category.name} onClose={onClose}>
+      <div className={s.menu}>
+        <Button
+          variant="secondary"
+          block
+          onClick={() => {
+            const next = window.prompt('Nouveau nom', category.name);
+            if (next && next.trim() && next.trim() !== category.name)
+              void categoriesRepo
+                .rename(category.id, next)
+                .then(() => toast('Situation renommée'))
+                .catch(() => toast('Ce nom existe déjà'));
+            onClose();
+          }}
+        >
+          Renommer
+        </Button>
+        <Button
+          variant="danger"
+          block
+          onClick={() => {
+            if (
+              !window.confirm(
+                `Supprimer « ${category.name} » ? Les éléments sont gardés, seul le thème disparaît.` +
+                  (count ? ` (${count} élément${count > 1 ? 's' : ''})` : ''),
+              )
+            )
+              return;
+            setDeleting(true);
+            onClose();
+          }}
+        >
+          Supprimer
+        </Button>
+      </div>
+    </BottomSheet>
   );
 }

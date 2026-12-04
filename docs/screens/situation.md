@@ -28,10 +28,13 @@ on exactly those items.
 
 ## Content and UX choices
 
-- Header: back "Pratiquer"; eyebrow "Situation", name, "description · N éléments de ta bibliothèque".
+- Header: back "Pratiquer", pill **"Gérer"** → a small sheet with **Renommer** (prompt) and **Supprimer**
+  (confirm: the items are kept, only the theme goes; then back to Pratiquer once the sheet's history entry
+  is gone) — managed where it is used ([SIMPLIFICATION_PLAN.md](../../SIMPLIFICATION_PLAN.md) §6.1, was in
+  Réglages); eyebrow "Situation", name, "description · N éléments de ta bibliothèque".
 - Sections (each only when non-empty): **Mots** and **Verbes** (word chips → fiche), **Phrases utiles**
   (example cards), **À comprendre** (question card + "Réponse possible" link), then the test button, the
-  AskBox, and **"Déjà noté"** (open questions of this situation, tickable).
+  AskBox ("Demander au prof" → field → "Ajouter"), and **"Déjà noté"** (open questions of this situation, tickable).
 - Nothing is generated: a situation is a view over items carrying that situation's category.
 
 ## States
@@ -48,7 +51,8 @@ on exactly those items.
 
 ## Notes for later
 
-- Situations are created in [Réglages](settings.md) and attached in Quick Add / Modifier: filling a situation
-  from this page ("add an item to this situation") isn't possible yet.
+- Situations are created on [Pratiquer](practice.md) ("+ Nouvelle situation") or in the library's theme
+  manager, and attached in Quick Add / Modifier: filling a situation from this page ("add an item to this
+  situation") isn't possible yet.
 - The dialogue goal (pedagogy: "a short dialogue is the end goal") has no screen yet; it would grow from
   "À comprendre" pairs.

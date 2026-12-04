@@ -1,7 +1,7 @@
 import { toAskRepo } from '../../data';
 import { arabicDigits, nounTip, type DarijaNumber } from '../../domain/numbers';
 import { useNumberExamples } from '../../hooks/data';
-import { BottomSheet, Button, ItemRow, ListGroup, SectionTitle, useToast } from '../../ui';
+import { BottomSheet, Button, Icon, ItemRow, ListGroup, SectionTitle, useToast } from '../../ui';
 import s from './Numbers.module.css';
 
 const MAX_EXAMPLES = 6;
@@ -60,7 +60,8 @@ export function NumberDetail({ number }: { number: DarijaNumber }) {
       </section>
 
       <Button variant="secondary" block onClick={() => void ask()}>
-        À demander
+        <Icon name="ask" size={16} />
+        Demander au prof
       </Button>
     </div>
   );

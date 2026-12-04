@@ -12,7 +12,7 @@ test('set a word as feminine and see it in the library and in review', async ({ 
   await page.getByRole('button', { name: 'Créer la leçon' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Au café' })).toBeVisible();
 
-  await page.getByRole('button', { name: '+ Mot' }).click();
+  await page.getByRole('button', { name: '+ Ajouter', exact: true }).click();
   await page.getByLabel('Sens en français').fill('café');
   await page.getByLabel('Darija (lettres latines)').fill('qahwa');
   await sheet(page)
@@ -23,6 +23,8 @@ test('set a word as feminine and see it in the library and in review', async ({ 
   await expect(feminine).toHaveAttribute('aria-pressed', 'true');
   if (testInfo.project.name === 'pixel7') await shot(page, 'quick-add');
   await sheet(page).getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  await expect(page.getByRole('status').getByText('Enregistré : café')).toBeVisible();
+  await sheet(page).getByRole('button', { name: 'Fermer' }).click();
   await expect(sheet(page)).toBeHidden();
 
   // Library: "qahwa f.", read as "féminin".
@@ -32,14 +34,14 @@ test('set a word as feminine and see it in the library and in review', async ({ 
   await expect(row).toContainText('féminin');
   if (testInfo.project.name === 'pixel7') await shot(page, 'library');
 
-  // Edit form: the choice is kept.
+  // A library row opens the fiche; the edit form keeps the choice.
   await row.click();
+  await expect(page.locator('section', { hasText: 'qahwa' }).first()).toContainText('féminin');
+  if (testInfo.project.name === 'pixel7') await shot(page, 'fiche');
+  await page.getByRole('link', { name: 'Modifier' }).click();
   const editFeminine = page.getByRole('button', { name: 'Féminin (f.)' });
   await expect(editFeminine).toHaveAttribute('aria-pressed', 'true');
   if (testInfo.project.name === 'pixel7') await shot(page, 'edit');
-  await page.getByRole('button', { name: 'Fiche' }).click();
-  await expect(page.locator('section', { hasText: 'qahwa' }).first()).toContainText('féminin');
-  if (testInfo.project.name === 'pixel7') await shot(page, 'fiche');
 
   // Review: with the Darija prompt, or with the Darija answer only after the reveal.
   await page.goto('/revision');

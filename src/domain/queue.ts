@@ -58,7 +58,10 @@ export function reverseReady(first: Card): boolean {
 
 /** How recent an item is, for the order of new cards. */
 export interface ItemRecency {
-  /** Date (YYYY-MM-DD) of the latest lesson the item belongs to, else of the day it was added. */
+  /**
+   * Date (YYYY-MM-DD) of the latest lesson the item belongs to, else of the day it was added;
+   * '' (oldest of all) for an item of the Vocabulaire de départ outside any lesson.
+   */
   day: string;
   createdAt: number;
 }

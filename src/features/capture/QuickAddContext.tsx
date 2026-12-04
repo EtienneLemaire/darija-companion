@@ -6,7 +6,13 @@ import { draftHasContent, readDraft, type Draft, type DraftPrefill } from './dra
 import s from './QuickAddSheet.module.css';
 
 export interface QuickAddOptions {
-  type: ItemType;
+  /**
+   * Preset type. Without it the sheet opens as Mot, with a Mot / Verbe / Phrase control, and switches
+   * to Phrase by itself while the learner hasn't touched the control (SIMPLIFICATION_PLAN.md §3.1).
+   */
+  type?: ItemType;
+  /** Save once and close (dictionary "Ajouter", adding one form). Default: save and stay for the next one. */
+  closeOnSave?: boolean;
   /** Lesson preselected in the chip (null = no lesson). */
   lessonId?: string | null;
   /**
@@ -17,7 +23,7 @@ export interface QuickAddOptions {
 }
 
 interface QuickAddApi {
-  open: (opts: QuickAddOptions) => void;
+  open: (opts?: QuickAddOptions) => void;
 }
 
 const QuickAddContext = createContext<QuickAddApi>({ open: () => {} });
@@ -37,7 +43,7 @@ export function QuickAddProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const open = useCallback(
-    (opts: QuickAddOptions) => {
+    (opts: QuickAddOptions = {}) => {
       const saved = opts.prefill ? readDraft() : null;
       if (saved && draftHasContent(saved) && !samePrefill(saved, opts.prefill!)) setConfirm({ opts, draft: saved });
       else start(opts);
@@ -53,6 +59,7 @@ export function QuickAddProvider({ children }: { children: ReactNode }) {
         <QuickAddSheet
           key={state.session}
           initialType={state.opts.type}
+          closeOnSave={!!state.opts.closeOnSave}
           initialLessonId={state.opts.lessonId ?? null}
           prefill={state.opts.prefill}
           onClose={() => setState(null)}

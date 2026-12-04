@@ -20,11 +20,12 @@ open questions for the teacher are shown, on the latest lesson.
 - Writes down what the teacher explains as **notes** (Grammaire, Piège, Culture, Astuce, Contexte, or a
   photo of the board), with Darija words marked and example sentences. Taps a Darija word in a note to see
   it in the notebook, or to add it in two fields (Darija + French), filed in this lesson.
-- "Pas clair ? À demander" on a note turns a doubt into a question for the next lesson.
+- The question icon ("Demander au prof") on a note turns a doubt into a question for the next lesson.
 - Sees what's in the lesson, filtered by type, with each item's review status and whether it has Arabic.
 - Knows what is left to complete (Arabic) and gets a direct link to complete it, explicitly "nothing urgent".
 - Reads the teacher's note for the lesson.
-- Marks the lesson finished (or reopens it), which controls where Home's quick add files new items.
+- Sees "En cours" on the current lesson: inferred (the latest lesson, until the next lesson day), nothing to
+  toggle.
 
 ## For the teacher
 
@@ -37,7 +38,8 @@ open questions for the teacher are shown, on the latest lesson.
 ## Content and UX choices
 
 1. Header: back "Mes leçons", action pill **"Modifier"** (→ lesson form).
-2. Eyebrow "LEÇON 07" + status badge (En cours / Terminée); title; meta "long date · reference".
+2. Eyebrow "LEÇON 07" + an **"En cours"** badge on the current lesson only (`currentLesson()`, computed:
+   one lesson at most); title; meta "long date · reference".
 3. Segmented **Cours / Éléments · N** (`?onglet=cours|elements`, replace: switching never adds a Back
    step). Default: Cours when the lesson has notes or no items, else Éléments. `?note=<id>` (from the
    [Mémo](memo.md)) opens Cours, scrolled to that note, expanded and highlighted.
@@ -51,14 +53,16 @@ open questions for the teacher are shown, on the latest lesson.
    text (light markup: **bold**, lists, `[darija]` shown underlined and tappable), "Lire la suite" past
    ~220 characters, examples (Latin + French; Arabic when the notebook has it and *show Arabic* is on,
    otherwise "+ arabe"; a check when the example is in the notebook, a "+" to add it otherwise), footer
-   "Liés : N éléments" + **"Pas clair ? À demander"**, pencil → editor. A board photo is a card with the
+   "Liés : N éléments" + the **question icon** (labelled "Demander au prof" for screen readers and on hover;
+   one per card, so no repeated text), pencil → editor. A board photo is a card with the
    photo (tap to enlarge), its caption and the time.
 7. Empty: "Pas encore de notes de cours" (the words and sentences go in Éléments).
 
 Sheets of the Cours tab:
 - **Nouvelle note / Modifier la note**: type chips (Contexte, Grammaire, Culture, Piège, Astuce; Tableau
   with a photo), optional title, text with a toolbar (B, list, **Darija** wraps the selection in `[ ]`,
-  **Exemple** turns the selection into an example, camera), a live preview once there is markup, examples
+  **Exemple** turns the selection into an example, **camera**: the board photo, resized to 1600 px JPEG; a
+  photo alone is a note of kind Tableau, title optional), a live preview once there is markup, examples
   (Darija + French, "Dans le carnet" when matched), photo (change / remove), "Enregistrer la note", and
   "Supprimer la note" when editing. The note being written is a `localStorage` draft (not the photo), so it
   survives Android killing the app; "+ Note" reopens it.
@@ -67,23 +71,27 @@ Sheets of the Cours tab:
   carnet. Ajoute-le en deux champs, le reste peut attendre." → Darija + Français, "Rangé dans Leçon 07 · …",
   **Ajouter au carnet** (a word, or a sentence when it has a space) / Plus tard. Nothing is ever added
   without the tap.
-- **À demander au prof**: one field prefilled with « note title » : → "Noter".
+- **Demander au prof**: one field prefilled with « note title » : → "Noter".
 
 **Éléments tab**
 
-8. Segmented filter **Tout · N / Mots · N / Verbes · N / Phrases · N** (hidden while the lesson is empty).
+8. Type chips **Tout · N / Mots · N / Verbes · N / Phrases · N**, the library's `TypeChips`, shown from 12
+   items (a short lesson doesn't need them).
 9. Item list (`ItemRow`): verbs shown as `kteb / ykteb`, gender tag on words, French subtitle, Arabic (or a
    "missing Arabic" mark), type tag, status dot. Row → [Fiche](item-detail.md).
 10. Dashed callout when items lack Arabic: "2 mots, 1 phrase sans arabe. Rien d'urgent : à compléter quand tu
    as le temps." → **"Compléter"** opens the library filtered on this lesson + "Incomplets" (+ the type with
-   the most missing).
+   the most missing, always passed: the library's default is "Tout").
 **Both tabs**
 
 11. "À demander au prof" section (latest lesson only, when questions are open) with "Tout voir".
-12. Ghost button "Marquer la leçon comme terminée" / "Rouvrir la leçon".
-13. **Sticky add bar**: on Cours **"+ Note"** (primary, wide) / **Photo** (picks or takes a photo, resized to
-    1600 px JPEG, then opens the editor as "Tableau") / **+ Mot**; on Éléments "Ajouter à cette leçon" +
-    **"+ Mot"** (primary) / Verbe / Phrase.
+12. **Sticky add bar**, the same on both tabs ([SIMPLIFICATION_PLAN.md](../../SIMPLIFICATION_PLAN.md) §3.3):
+    **"+ Note"** and **"+ Ajouter"** (Quick Add filed in this lesson, Mot by default, Mot / Verbe / Phrase
+    control in the sheet, Phrase inferred). The button of the current tab is the primary one. The board
+    photo is taken from the note editor's camera.
+
+There is no "Marquer la leçon comme terminée" any more: the current lesson is inferred, and filing into an
+older lesson is the lesson chip in Quick Add.
 
 Choices worth keeping:
 - Only French + Darija (Latin) are needed to add something; the empty state says so ("le reste peut
@@ -103,9 +111,10 @@ Choices worth keeping:
 ## Links
 
 - **Arrives from:** [Mes leçons](lessons.md), Home "Continuer", the lesson form after create / save, the
-  "Source" tile of a [Fiche](item-detail.md), a [Mémo](memo.md) row (`?note=`).
+  "Source" tile of a [Fiche](item-detail.md), a [Mémo](memo.md) row and the library search's "Notes de cours"
+  group (`?note=`).
 - **Leads to:** [Lesson form](lesson-form.md), [Fiche](item-detail.md), [Ajout rapide](quick-add.md),
-  [Bibliothèque](library.md) (Compléter), [À demander](to-ask.md) (Tout voir; a note's "Pas clair ?" writes
+  [Bibliothèque](library.md) (Compléter), [À demander](to-ask.md) (Tout voir; a note's question icon writes
   to it).
 
 ## Notes for later

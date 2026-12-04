@@ -142,6 +142,13 @@ const PATHS = {
   redo: <path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4.5h4.5" />,
   edit: <path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />,
   trash: <path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" />,
+  // "Demander au prof": a speech bubble with a question mark (SIMPLIFICATION_PLAN.md §7).
+  ask: (
+    <>
+      <path d="M5 4h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H10l-5 4v-4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z" />
+      <path d="M10 8.5a2 2 0 1 1 2.6 1.9c-.4.1-.6.5-.6.9v.4M12 13.5h.01" />
+    </>
+  ),
   link: (
     <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
   ),

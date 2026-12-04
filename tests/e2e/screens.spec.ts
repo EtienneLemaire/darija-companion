@@ -41,7 +41,7 @@ test('screenshots of the designed screens with sample data', async ({ page }) =>
   await page.goto('/lecons');
   await page.getByRole('link', { name: /Au marché/ }).click();
 
-  await page.getByRole('button', { name: '+ Mot' }).click();
+  await page.getByRole('button', { name: '+ Ajouter', exact: true }).click();
   await page.getByLabel('Sens en français').fill("l'argent");
   await page.getByLabel('Darija (lettres latines)').fill('flous');
   await page.getByRole('button', { name: /Ajouter des détails/ }).click();
@@ -57,13 +57,11 @@ test('screenshots of the designed screens with sample data', async ({ page }) =>
     .getByRole('link', { name: /l-flous/ })
     .first()
     .click();
-  await page.getByRole('button', { name: 'Fiche' }).click();
   await shot('06-fiche-mot');
 
   await page.goto('/bibliotheque');
-  await page.getByRole('tab', { name: /Verbes/ }).click();
+  await page.getByRole('button', { name: /^Verbes · / }).click();
   await page.getByRole('link', { name: /bgha/ }).click();
-  await page.getByRole('button', { name: 'Fiche' }).click();
   await shot('07-fiche-verbe');
   await page.getByRole('radio', { name: 'Accompli', exact: true }).click();
   await shot('07b-fiche-verbe-accompli');
@@ -112,7 +110,12 @@ test('screenshots of the designed screens with sample data', async ({ page }) =>
   await page.goto('/bibliotheque');
   await page.getByLabel('Rechercher').fill('ghali');
   await page.getByRole('link', { name: /ghali/ }).first().click();
+  await page.getByRole('link', { name: 'Modifier' }).click();
   await shot('14-modifier');
+  await page.getByRole('button', { name: /^Thèmes/ }).click();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: 'test-results/screens/14c-modifier-themes.png' });
+  await page.getByRole('dialog').getByRole('button', { name: 'Fermer' }).click();
   await page.getByLabel('Notes du prof').fill('ghalia au féminin');
   await expect(page.getByText('Modifications non enregistrées')).toBeVisible();
   await page.screenshot({ path: 'test-results/screens/14b-modifier-non-enregistre.png' });
@@ -137,7 +140,7 @@ test('screenshots of the designed screens with sample data', async ({ page }) =>
   }
   await expect(leech).toBeVisible();
   await shot('12e-carte-qui-resiste');
-  await page.getByRole('button', { name: 'Continuer sans rien changer' }).click();
+  await page.getByRole('button', { name: 'Continuer', exact: true }).click();
   await page.goto('/pratiquer');
   await expect(page.getByText(/oubliée ou hésitée/)).toBeVisible();
   await shot('15b-pratiquer-avant-la-lecon');

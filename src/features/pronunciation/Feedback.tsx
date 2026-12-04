@@ -154,7 +154,7 @@ export function Feedback({
           </div>
           <p className={s.keepText}>Je peux l'ajouter à tes questions : « {askPreview} »</p>
           <Button variant="secondary" block onClick={onAsk} disabled={asked}>
-            {asked ? 'Ajouté à « À demander »' : 'À demander au prof'}
+            {asked ? 'Ajouté à « À demander »' : 'Demander au prof'}
           </Button>
         </div>
       )}

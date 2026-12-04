@@ -49,10 +49,12 @@ export function MemoPage() {
 
   return (
     <Page withHeader>
-      <PageHeader backLabel="Bibliothèque" backTo="/bibliotheque" />
+      <PageHeader backLabel="Leçons" backTo="/lecons" />
       <div className={s.titleBlock}>
         <PageTitle>Mémo</PageTitle>
-        <p className={s.intro}>Les notes de toutes tes leçons, rangées par thème. Ton petit livre de grammaire.</p>
+        <p className={s.intro}>
+          Les notes de toutes tes leçons, rangées par thème. Ton petit livre de grammaire.
+        </p>
       </div>
 
       {entries && entries.length === 0 ? (
@@ -68,17 +70,24 @@ export function MemoPage() {
             placeholder="Chercher : ka-, futur, prix…"
             label="Chercher dans le mémo"
           />
-          <div className={s.chips}>
-            <FilterChip selected={!kind} onClick={() => set({ type: undefined })}>
-              Tout · {found.length}
-            </FilterChip>
-            {/* The selected kind stays, even with no match, so it can always be turned off. */}
-            {ORDER.filter((k) => counts.get(k) || k === kind).map((k) => (
-              <FilterChip key={k} selected={kind === k} onClick={() => set({ type: kind === k ? undefined : k })}>
-                {NOTE_KIND_PLURAL[k]} · {counts.get(k) ?? 0}
+          {/* The kind chips repeat the section headers: only worth it on a long Mémo. */}
+          {(entries?.length ?? 0) > 10 && (
+            <div className={s.chips}>
+              <FilterChip selected={!kind} onClick={() => set({ type: undefined })}>
+                Tout · {found.length}
               </FilterChip>
-            ))}
-          </div>
+              {/* The selected kind stays, even with no match, so it can always be turned off. */}
+              {ORDER.filter((k) => counts.get(k) || k === kind).map((k) => (
+                <FilterChip
+                  key={k}
+                  selected={kind === k}
+                  onClick={() => set({ type: kind === k ? undefined : k })}
+                >
+                  {NOTE_KIND_PLURAL[k]} · {counts.get(k) ?? 0}
+                </FilterChip>
+              ))}
+            </div>
+          )}
 
           {entries && sections.length === 0 && (
             <EmptyState title="Aucune note">Essaie un autre mot : les accents ne comptent pas.</EmptyState>

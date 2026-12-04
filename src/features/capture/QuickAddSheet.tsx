@@ -6,6 +6,7 @@ import { TENSE_LABEL, type ItemType, type Tense, type VerbFormInput } from '../.
 import { useCategories, useLessons, useSearch } from '../../hooks/data';
 import { useArabicSources, useArabicSuggestion } from '../../hooks/useArabicSuggestion';
 import { suggestArabic } from '../../domain/translit/suggest';
+import { inferItemType } from '../../domain/itemType';
 import { base64ToBytes, bytesToBase64 } from '../../domain/base64';
 import type { SuggestSources } from '../../domain/translit/types';
 import {
@@ -43,7 +44,7 @@ const COPY: Record<ItemType, { title: string; fr: string; dj: string; ar: string
     fr: 'ex. vouloir',
     dj: 'ex. bgha',
     ar: 'بغا',
-    djHint: 'Forme de base, comme vue en cours.',
+    djHint: 'Māḍī (il a fait), comme vue en cours.',
   },
   sentence: {
     title: 'Nouvelle phrase',
@@ -55,10 +56,17 @@ const COPY: Record<ItemType, { title: string; fr: string; dj: string; ar: string
 
 const THEME_PREVIEW = 6;
 
-function freshDraft(type: ItemType, lessonId: string | null): Draft {
+const TYPE_OPTIONS: Array<{ value: ItemType; label: string }> = [
+  { value: 'word', label: 'Mot' },
+  { value: 'verb', label: 'Verbe' },
+  { value: 'sentence', label: 'Phrase' },
+];
+
+function freshDraft(type: ItemType, lessonId: string | null, typeChosen = true): Draft {
   return {
     open: true,
     type,
+    typeChosen,
     lessonId,
     french: '',
     darijaLatin: '',
@@ -72,7 +80,7 @@ function freshDraft(type: ItemType, lessonId: string | null): Draft {
 }
 
 function initialDraft(
-  type: ItemType,
+  type: ItemType | undefined,
   lessonId: string | null,
   prefill?: DraftPrefill,
 ): { draft: Draft; restored: boolean } {
@@ -80,7 +88,7 @@ function initialDraft(
     // The provider asked before replacing an unsaved draft.
     return {
       draft: {
-        ...freshDraft(type, lessonId),
+        ...freshDraft(type ?? 'word', lessonId),
         darijaLatin: prefill.darijaLatin,
         darijaArabic: prefill.darijaArabic ?? '',
         arabicSuggested: prefill.darijaArabic || undefined,
@@ -93,10 +101,11 @@ function initialDraft(
     };
   }
   const saved = readDraft();
-  if (saved && saved.type === type && draftHasContent(saved)) {
-    return { draft: { ...saved, open: true, lessonId }, restored: true };
+  // Without a preset type, any unfinished draft comes back, with the type it had.
+  if (saved && (type === undefined || saved.type === type) && draftHasContent(saved)) {
+    return { draft: { ...saved, open: true, lessonId, typeChosen: saved.typeChosen ?? true }, restored: true };
   }
-  return { draft: freshDraft(type, lessonId), restored: false };
+  return { draft: freshDraft(type ?? 'word', lessonId, type !== undefined), restored: false };
 }
 
 function useDebounced<T>(value: T, ms: number): T {
@@ -130,7 +139,8 @@ function formsToInput(forms: Draft['forms']): VerbFormInput[] {
 }
 
 interface Props {
-  initialType: ItemType;
+  initialType?: ItemType;
+  closeOnSave?: boolean;
   initialLessonId: string | null;
   prefill?: DraftPrefill;
   onClose: () => void;
@@ -138,9 +148,11 @@ interface Props {
 
 /**
  * Quick Add for a word, verb or sentence (spec §4). Only French + Darija Latin are required;
- * everything else hides under "Ajouter des détails". The lesson is kept between saves.
+ * everything else hides under "Ajouter des détails". One "Enregistrer": it saves and clears the
+ * fields for the next one, keeping the lesson, the themes and a picked type; "Fermer" ends the
+ * session (SIMPLIFICATION_PLAN.md §3.1). `closeOnSave` (dictionary): save once and close.
  */
-export function QuickAddSheet({ initialType, initialLessonId, prefill, onClose }: Props) {
+export function QuickAddSheet({ initialType, closeOnSave, initialLessonId, prefill, onClose }: Props) {
   const toast = useToast();
   const [{ draft: d, restored }, setState] = useState(() =>
     initialDraft(initialType, initialLessonId, prefill),
@@ -170,7 +182,14 @@ export function QuickAddSheet({ initialType, initialLessonId, prefill, onClose }
   const arabicSources = useArabicSources();
   const suggestion = useArabicSuggestion(d.darijaArabic.trim() ? '' : d.darijaLatin, arabicSources);
 
-  const update = (patch: Partial<Draft>) => setState((st) => ({ ...st, draft: { ...st.draft, ...patch } }));
+  const update = (patch: Partial<Draft>) =>
+    setState((st) => {
+      const draft = { ...st.draft, ...patch };
+      // Mot ↔ Phrase follows what is typed until the learner picks a type.
+      if (!draft.typeChosen && ('french' in patch || 'darijaLatin' in patch))
+        draft.type = inferItemType(draft.french, draft.darijaLatin);
+      return { ...st, draft };
+    });
 
   // The take lives in the draft as base64; decoded once per take.
   const audioTake = useMemo<AudioTake | null>(() => {
@@ -217,7 +236,14 @@ export function QuickAddSheet({ initialType, initialLessonId, prefill, onClose }
   const showDup = !!dup && dismissedDupKey !== dupKey;
 
   const resetForNext = (keepFocus = true) => {
-    setState({ draft: freshDraft(d.type, d.lessonId), restored: false });
+    // The lesson and the themes stay (a lesson's words often share them); a picked type stays too.
+    setState({
+      draft: {
+        ...freshDraft(d.typeChosen ? d.type : 'word', d.lessonId, !!d.typeChosen),
+        categoryIds: d.categoryIds,
+      },
+      restored: false,
+    });
     setDuplicates([]);
     setDismissedDupKey(null);
     setLinkQuery('');
@@ -232,7 +258,9 @@ export function QuickAddSheet({ initialType, initialLessonId, prefill, onClose }
     onClose();
   };
 
-  const save = async (another: boolean) => {
+  const once = fromDictionary || !!closeOnSave;
+  const save = async () => {
+    const another = !once;
     if (!valid || saving) return;
     setSaving(true);
     try {
@@ -253,7 +281,7 @@ export function QuickAddSheet({ initialType, initialLessonId, prefill, onClose }
         },
         { lessonId: d.lessonId ?? undefined, audio: audioTake ?? undefined },
       );
-      toast(`Enregistré : ${item.darijaLatin}`);
+      toast(`Enregistré : ${item.french}`);
       if (another) resetForNext();
       else {
         clearDraft();
@@ -320,27 +348,9 @@ export function QuickAddSheet({ initialType, initialLessonId, prefill, onClose }
       {!valid && (d.french || d.darijaLatin) && (
         <div className={s.requiredHint}>Le sens en français et la darija suffisent pour enregistrer.</div>
       )}
-      {fromDictionary ? (
-        // One word looked up, one word saved: back to the dictionary.
-        <Button size="lg" block disabled={!valid || saving} onClick={() => void save(false)}>
-          Enregistrer
-        </Button>
-      ) : (
-        <>
-          <Button size="lg" block disabled={!valid || saving} onClick={() => void save(true)}>
-            Enregistrer et ajouter un autre
-          </Button>
-          <Button
-            variant="secondary"
-            size="md"
-            block
-            disabled={!valid || saving}
-            onClick={() => void save(false)}
-          >
-            Enregistrer
-          </Button>
-        </>
-      )}
+      <Button size="lg" block disabled={!valid || saving} onClick={() => void save()}>
+        Enregistrer
+      </Button>
     </>
   );
 
@@ -379,6 +389,16 @@ export function QuickAddSheet({ initialType, initialLessonId, prefill, onClose }
             </FilterChip>
           ))}
         </div>
+      )}
+
+      {!prefill && (
+        <Segmented<ItemType>
+          label="Type d'élément"
+          variant="sunken"
+          value={d.type}
+          onChange={(type) => update({ type, typeChosen: true })}
+          options={TYPE_OPTIONS}
+        />
       )}
 
       {fromDictionary && (
@@ -429,11 +449,40 @@ export function QuickAddSheet({ initialType, initialLessonId, prefill, onClose }
         onKeyDown={(e) => {
           if (e.key === 'Enter') {
             e.preventDefault();
-            if (valid) void save(!fromDictionary);
+            if (valid) void save();
             else if (!d.french.trim()) frenchRef.current?.focus();
           }
         }}
       />
+
+      {d.type === 'verb' && (
+        // Dictionary form, māḍī / muḍāriʿ (darija-pedagogy): the second form is always offered for a verb.
+        <TextField
+          label="Muḍāriʿ (il …)"
+          placeholder="ex. ybghi"
+          hint="Facultatif : la forme « il fait », si tu l'as vue."
+          latinDarija
+          value={d.forms.inaccompli.howa?.latin ?? ''}
+          onChange={(latin) =>
+            update({
+              forms: {
+                ...d.forms,
+                inaccompli: {
+                  ...d.forms.inaccompli,
+                  howa: { arabic: '', ...d.forms.inaccompli.howa, latin },
+                },
+              },
+            })
+          }
+          enterKeyHint="done"
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              if (valid) void save();
+            }
+          }}
+        />
+      )}
 
       <AudioField itemType={d.type} value={audioTake} onChange={setAudio} />
 

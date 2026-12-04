@@ -19,6 +19,7 @@ import {
   useLessons,
   useLibrary,
   useMediaQuery,
+  useNoteSearch,
   useSettings,
 } from '../../hooks/data';
 import {
@@ -36,37 +37,49 @@ import {
   Page,
   PageTitle,
   SearchField,
+  Section,
   StatusDot,
   StatusLegend,
-  Tabs,
+  TypeChips,
   cx,
+  type TypeFilter,
 } from '../../ui';
 import { useQuickAdd } from '../capture/QuickAddContext';
 import { afterOverlaysClosed } from '../../platform/backButton';
 import { dictionaryLink } from '../dictionary/labels';
+import { noteHeadline } from '../lessons/notes/noteHelpers';
 import { ItemDetailView } from './ItemDetailView';
+import { ThemeManager } from './ThemeManager';
 import s from './Library.module.css';
 
 const PAGE = 100;
 const TYPES: ItemType[] = ['word', 'verb', 'sentence'];
 const STATUSES: ItemStatus[] = ['due', 'learning', 'known', 'new'];
-type Picker = 'theme' | 'lesson' | 'status' | null;
+/** Under this many items, the type chips aren't worth their room (SIMPLIFICATION_PLAN.md §5.2). */
+const TYPE_CHIPS_FROM = 12;
+/** The URL params set from the Filtres sheet. */
+const SHEET_KEYS = ['statut', 'lecon', 'theme', 'tri', 'archives'] as const;
+type SheetFilters = Partial<Record<(typeof SHEET_KEYS)[number], string>>;
 
 /**
- * Bibliothèque (designed): search, tabs with counts, filter chips, status dots + legend.
- * From 900px: table + detail side panel ("Bibliothèque — bureau").
+ * Bibliothèque: the one search (items, then lesson notes, then the dictionary), type chips with
+ * counts, at most two contextual chips (Incomplets, À vérifier) and one "Filtres" sheet for the rest
+ * (SIMPLIFICATION_PLAN.md §1, §5.2). From 900px: table + detail side panel ("Bibliothèque — bureau").
  * Filters live in the URL, so a lesson can link to "its incomplete words" and Back keeps them.
  */
 export function LibraryPage() {
   const [params, setParams] = useSearchParams();
   const desktop = useMediaQuery('(min-width: 900px)');
   const quickAdd = useQuickAdd();
-  const [picker, setPicker] = useState<Picker>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [draft, setDraft] = useState<SheetFilters>({});
   const [shown, setShown] = useState(PAGE);
   const withAudio = useItemIdsWithAudio();
 
   const q = params.get('q') ?? '';
-  const type = (TYPES.includes(params.get('type') as ItemType) ? params.get('type') : 'word') as ItemType;
+  // No `type` param: every type ("Tout"), so a search spans them all.
+  const type = (TYPES.includes(params.get('type') as ItemType) ? params.get('type') : undefined) as
+    ItemType | undefined;
   const status = (
     STATUSES.includes(params.get('statut') as ItemStatus) ? params.get('statut') : undefined
   ) as ItemStatus | undefined;
@@ -77,12 +90,15 @@ export function LibraryPage() {
   const recent = params.get('tri') === 'recent';
   const archived = params.get('archives') === '1';
   const selectedId = params.get('sel') ?? undefined;
+  // Home's search icon opens the library with the field focused (SIMPLIFICATION_PLAN.md §1).
+  const [focusOnArrival] = useState(() => params.get('focus') === '1');
 
   const set = (patch: Record<string, string | undefined>) => {
     setShown(PAGE);
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev);
+        next.delete('focus');
         for (const [k, v] of Object.entries(patch)) {
           if (v === undefined || v === '') next.delete(k);
           else next.set(k, v);
@@ -93,15 +109,15 @@ export function LibraryPage() {
     );
   };
 
-  // A filter picked in a sheet is applied once the sheet's history entry is gone (backButton.ts):
-  // Back then leaves the library instead of undoing the filter.
-  const [picked, setPicked] = useState<Record<string, string | undefined> | null>(null);
+  // The Filtres sheet applies its choices when it closes (button, Back, backdrop), once its history
+  // entry is gone (backButton.ts): Back then leaves the library instead of undoing the filter.
+  const [picked, setPicked] = useState<SheetFilters | null>(null);
   useEffect(() => {
-    if (picker || !picked) return;
+    if (sheetOpen || !picked) return;
     setPicked(null);
     afterOverlaysClosed(() => set(picked));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [picker, picked]);
+  }, [sheetOpen, picked]);
 
   const filters: LibraryFilters = {
     type,
@@ -119,65 +135,45 @@ export function LibraryPage() {
   const lib = useLibrary(q, filters);
   const lessons = useLessons();
   const categories = useCategories();
-  const lesson = lessons?.find((l) => l.id === lessonId);
-  const category = categories?.find((c) => c.id === categoryId);
   const anyFilter = !!(status || lessonId || categoryId || incomplete || toVerify || recent || archived);
+  const sheetCount = [status, lessonId, categoryId, recent, archived].filter(Boolean).length;
+  const totalItems = counts ? counts.word + counts.verb + counts.sentence : 0;
+  const showTypes = totalItems >= TYPE_CHIPS_FROM || !!type;
+  const openFilters = () => {
+    setDraft({
+      statut: status,
+      lecon: lessonId,
+      theme: categoryId,
+      tri: recent ? 'recent' : undefined,
+      archives: archived ? '1' : undefined,
+    });
+    setSheetOpen(true);
+  };
+  const closeFilters = () => {
+    setPicked(Object.fromEntries(SHEET_KEYS.map((k) => [k, draft[k]])));
+    setSheetOpen(false);
+  };
 
   const rows = lib?.items ?? [];
   const selected = desktop ? (selectedId ?? rows[0]?.id) : undefined;
 
+  // At most two contextual chips, shown when they have something (or are on), then "Filtres".
   const chips = (
     <div className={s.chips} role="group" aria-label="Filtres">
-      <FilterChip
-        // Accent only when there is something to review: at 0 it read as an active filter.
-        tone={lib?.counts.due ? 'accent' : 'default'}
-        selected={status === 'due'}
-        onClick={() => set({ statut: status === 'due' ? undefined : 'due' })}
-      >
-        À réviser{lib ? ` · ${lib.counts.due}` : ''}
-      </FilterChip>
-      <FilterChip selected={incomplete} onClick={() => set({ incomplets: incomplete ? undefined : '1' })}>
-        Incomplets{lib ? ` · ${lib.counts.incomplete}` : ''}
-      </FilterChip>
+      {(incomplete || !!lib?.counts.incomplete) && (
+        <FilterChip selected={incomplete} onClick={() => set({ incomplets: incomplete ? undefined : '1' })}>
+          Incomplets{lib ? ` · ${lib.counts.incomplete}` : ''}
+        </FilterChip>
+      )}
       {(toVerify || !!lib?.counts.toVerify) && (
         // Dictionary words not yet checked with the teacher (DICTIONARY_PLAN.md §5.2).
         <FilterChip selected={toVerify} onClick={() => set({ verifier: toVerify ? undefined : '1' })}>
           À vérifier{lib ? ` · ${lib.counts.toVerify}` : ''}
         </FilterChip>
       )}
-      <FilterChip selected={recent} onClick={() => set({ tri: recent ? undefined : 'recent' })}>
-        Récents
+      <FilterChip selected={sheetCount > 0} onClick={openFilters} aria-haspopup="dialog">
+        {sheetCount ? `Filtres · ${sheetCount}` : 'Filtres'}
       </FilterChip>
-      <FilterChip selected={!!category} onClick={() => setPicker('theme')}>
-        {category ? `Thème : ${category.name}` : 'Thème'}
-      </FilterChip>
-      <FilterChip selected={!!lesson} onClick={() => setPicker('lesson')}>
-        {lesson ? `Leçon ${lessonNumberLabel(lesson.number)}` : 'Leçon'}
-      </FilterChip>
-      <FilterChip selected={!!status && status !== 'due'} onClick={() => setPicker('status')}>
-        {status && status !== 'due' ? STATUS_LABEL[status] : 'Statut'}
-      </FilterChip>
-      <FilterChip selected={archived} onClick={() => set({ archives: archived ? undefined : '1' })}>
-        Archivés
-      </FilterChip>
-      {anyFilter && (
-        <FilterChip
-          tone="dashed"
-          onClick={() =>
-            set({
-              statut: undefined,
-              lecon: undefined,
-              theme: undefined,
-              incomplets: undefined,
-              verifier: undefined,
-              tri: undefined,
-              archives: undefined,
-            })
-          }
-        >
-          Effacer les filtres
-        </FilterChip>
-      )}
     </div>
   );
 
@@ -197,10 +193,14 @@ export function LibraryPage() {
     </ListGroup>
   );
 
+  // The one search (SIMPLIFICATION_PLAN.md §1): items, then lesson notes, then the dictionary.
+  const notesGroup = !archived && <NotesGroup q={q} />;
+
   const empty =
     lib && rows.length === 0 && q.trim() && !anyFilter ? (
       <>
         <p className={s.nothing}>Rien dans ton carnet pour « {q.trim()} ».</p>
+        {notesGroup}
         {dictionaryRow}
       </>
     ) : (
@@ -210,8 +210,8 @@ export function LibraryPage() {
           title={q ? 'Aucun résultat' : anyFilter ? 'Rien avec ces filtres' : 'Rien ici pour l’instant'}
           action={
             !q && !anyFilter ? (
-              <Button size="sm" onClick={() => quickAdd.open({ type })}>
-                + Ajouter {type === 'word' ? 'un mot' : type === 'verb' ? 'un verbe' : 'une phrase'}
+              <Button size="sm" onClick={() => quickAdd.open(type ? { type } : {})}>
+                + Ajouter
               </Button>
             ) : undefined
           }
@@ -236,27 +236,21 @@ export function LibraryPage() {
       <div className={s.titleRow}>
         <PageTitle>Bibliothèque</PageTitle>
         <div className={s.titleActions}>
-          <LinkButton variant="secondary" size="sm" to="/bibliotheque/memo">
-            Mémo
-          </LinkButton>
           {desktop && (
-            <Button size="sm" onClick={() => quickAdd.open({ type })}>
+            <Button size="sm" onClick={() => quickAdd.open()}>
               + Ajouter
             </Button>
           )}
         </div>
       </div>
-      <SearchField value={q} onChange={(v) => set({ q: v, sel: undefined })} />
-      <Tabs<ItemType>
-        label="Type d'élément"
-        value={type}
-        onChange={(t) => set({ type: t === 'word' ? undefined : t, sel: undefined })}
-        options={[
-          { value: 'word', label: `Mots${counts ? ` · ${counts.word}` : ''}` },
-          { value: 'verb', label: `Verbes${counts ? ` · ${counts.verb}` : ''}` },
-          { value: 'sentence', label: `Phrases${counts ? ` · ${counts.sentence}` : ''}` },
-        ]}
-      />
+      <SearchField value={q} onChange={(v) => set({ q: v, sel: undefined })} autoFocus={focusOnArrival} />
+      {showTypes && (
+        <TypeChips
+          value={type ?? 'all'}
+          counts={counts && { all: totalItems, ...counts }}
+          onChange={(t: TypeFilter) => set({ type: t === 'all' ? undefined : t, sel: undefined })}
+        />
+      )}
       {chips}
       {incomplete && !archived && settings?.suggestArabic && lib && lib.total > 0 && (
         <LinkButton
@@ -276,15 +270,12 @@ export function LibraryPage() {
 
   const sheets = (
     <FilterSheet
-      picker={picker}
-      onClose={() => setPicker(null)}
+      open={sheetOpen}
+      onClose={closeFilters}
       lessons={lessons ?? []}
       categories={categories ?? []}
-      current={{ lessonId, categoryId, status }}
-      onPick={(patch) => {
-        setPicked(patch);
-        setPicker(null);
-      }}
+      draft={draft}
+      onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))}
     />
   );
 
@@ -323,6 +314,7 @@ export function LibraryPage() {
               </div>
             )}
             {more}
+            {rows.length > 0 && notesGroup}
             {rows.length > 0 && dictionaryRow}
             <StatusLegend />
           </div>
@@ -349,7 +341,7 @@ export function LibraryPage() {
             return (
               <ItemRow
                 key={i.id}
-                to={`/element/${i.id}/modifier`}
+                to={`/element/${i.id}`}
                 title={verbHeadword(i.darijaLatin, lib?.mudari.get(i.id))}
                 gender={genderOf(i)}
                 subtitle={[i.french, ls.length ? `Leçon ${lessonNumberLabel(ls[ls.length - 1])}` : null]
@@ -366,10 +358,39 @@ export function LibraryPage() {
         </ListGroup>
       )}
       {more}
+      {rows.length > 0 && notesGroup}
       {rows.length > 0 && dictionaryRow}
       {rows.length > 0 && <StatusLegend />}
       {sheets}
     </Page>
+  );
+}
+
+/** "Notes de cours": up to 3 lesson notes matching the search, each opening its lesson at the note. */
+function NotesGroup({ q }: { q: string }) {
+  const found = useNoteSearch(q.trim(), 3);
+  if (!found || found.total === 0) return null;
+  return (
+    <Section title="Notes de cours" small>
+      <ListGroup>
+        {found.entries.map(({ note, lesson }) => (
+          <ItemRow
+            key={note.id}
+            to={`/lecons/${lesson.id}?note=${note.id}`}
+            title={noteHeadline(note)}
+            subtitle={`Leçon ${lessonNumberLabel(lesson.number)} · ${lesson.title}`}
+            trailing={<Icon name="chevronRight" size={16} />}
+          />
+        ))}
+        {found.total > found.entries.length && (
+          <ItemRow
+            to={`/bibliotheque/memo?q=${encodeURIComponent(q.trim())}`}
+            title={`Voir les ${found.total} notes`}
+            trailing={<Icon name="chevronRight" size={16} />}
+          />
+        )}
+      </ListGroup>
+    </Section>
   );
 }
 
@@ -442,77 +463,123 @@ function SidePanel({ itemId }: { itemId: string }) {
   );
 }
 
+/**
+ * "Filtres": Récents, Thème, Leçon, Statut (À réviser first), Archivés, in one sheet. Choices are a
+ * draft applied when the sheet closes. "Gérer les thèmes" opens the theme manager in place.
+ */
 function FilterSheet({
-  picker,
+  open,
   onClose,
   lessons,
   categories,
-  current,
-  onPick,
+  draft,
+  onChange,
 }: {
-  picker: Picker;
+  open: boolean;
   onClose: () => void;
   lessons: Array<{ id: string; number: number; title: string }>;
   categories: Array<{ id: string; name: string; isSituation: boolean }>;
-  current: { lessonId?: string; categoryId?: string; status?: ItemStatus };
-  onPick: (patch: Record<string, string | undefined>) => void;
+  draft: SheetFilters;
+  onChange: (patch: SheetFilters) => void;
 }) {
-  if (!picker) return null;
-  const title =
-    picker === 'theme'
-      ? 'Filtrer par thème'
-      : picker === 'lesson'
-        ? 'Filtrer par leçon'
-        : 'Filtrer par statut';
+  const [managing, setManaging] = useState(false);
+  useEffect(() => {
+    if (!open) setManaging(false);
+  }, [open]);
+  const toggle = (key: keyof SheetFilters, value: string) =>
+    onChange({ [key]: draft[key] === value ? undefined : value });
+  const any = SHEET_KEYS.some((k) => draft[k]);
+
   return (
-    <BottomSheet open auto title={title} onClose={onClose}>
-      <div className={s.chips}>
-        {picker === 'theme' && (
-          <>
-            <FilterChip selected={!current.categoryId} onClick={() => onPick({ theme: undefined })}>
-              Tous
+    <BottomSheet
+      open={open}
+      title={managing ? 'Thèmes et situations' : 'Filtres'}
+      onClose={onClose}
+      footer={
+        managing ? (
+          <Button variant="secondary" block onClick={() => setManaging(false)}>
+            Retour aux filtres
+          </Button>
+        ) : (
+          <Button size="lg" block onClick={onClose}>
+            Voir les résultats
+          </Button>
+        )
+      }
+    >
+      {managing ? (
+        <ThemeManager />
+      ) : (
+        <div className={s.filterSheet}>
+          <div className={s.chips}>
+            <FilterChip selected={draft.tri === 'recent'} onClick={() => toggle('tri', 'recent')}>
+              Récents
             </FilterChip>
-            {categories.map((c) => (
+            <FilterChip selected={draft.archives === '1'} onClick={() => toggle('archives', '1')}>
+              Archivés
+            </FilterChip>
+            {any && (
               <FilterChip
-                key={c.id}
-                selected={c.id === current.categoryId}
-                onClick={() => onPick({ theme: c.id })}
+                tone="dashed"
+                onClick={() => onChange(Object.fromEntries(SHEET_KEYS.map((k) => [k, undefined])))}
               >
-                {c.name}
-                {c.isSituation ? ' (situation)' : ''}
+                Effacer les filtres
               </FilterChip>
-            ))}
-          </>
-        )}
-        {picker === 'lesson' && (
-          <>
-            <FilterChip selected={!current.lessonId} onClick={() => onPick({ lecon: undefined })}>
-              Toutes
-            </FilterChip>
-            {lessons.map((l) => (
-              <FilterChip
-                key={l.id}
-                selected={l.id === current.lessonId}
-                onClick={() => onPick({ lecon: l.id })}
-              >
-                {lessonNumberLabel(l.number)} · {l.title}
-              </FilterChip>
-            ))}
-          </>
-        )}
-        {picker === 'status' && (
-          <>
-            <FilterChip selected={!current.status} onClick={() => onPick({ statut: undefined })}>
-              Tous
-            </FilterChip>
-            {STATUSES.map((st) => (
-              <FilterChip key={st} selected={st === current.status} onClick={() => onPick({ statut: st })}>
-                {STATUS_LABEL[st]}
-              </FilterChip>
-            ))}
-          </>
-        )}
-      </div>
+            )}
+          </div>
+
+          <section className={s.filterGroup} aria-labelledby="filter-status">
+            <h3 id="filter-status" className={s.filterTitle}>
+              Statut
+            </h3>
+            <div className={s.chips}>
+              {STATUSES.map((st) => (
+                <FilterChip key={st} selected={draft.statut === st} onClick={() => toggle('statut', st)}>
+                  {st === 'due' ? 'À réviser' : STATUS_LABEL[st]}
+                </FilterChip>
+              ))}
+            </div>
+          </section>
+
+          <section className={s.filterGroup} aria-labelledby="filter-theme">
+            <div className={s.filterHead}>
+              <h3 id="filter-theme" className={s.filterTitle}>
+                Thème
+              </h3>
+              <Button variant="ghost" size="xs" onClick={() => setManaging(true)}>
+                Gérer les thèmes
+              </Button>
+            </div>
+            <div className={s.chips}>
+              {categories.map((c) => (
+                <FilterChip key={c.id} selected={c.id === draft.theme} onClick={() => toggle('theme', c.id)}>
+                  {c.name}
+                  {c.isSituation ? ' (situation)' : ''}
+                </FilterChip>
+              ))}
+            </div>
+          </section>
+
+          {lessons.length > 0 && (
+            <section className={s.filterGroup} aria-labelledby="filter-lesson">
+              <h3 id="filter-lesson" className={s.filterTitle}>
+                Leçon
+              </h3>
+              <div className={s.chips}>
+                {lessons.map((l) => (
+                  <FilterChip
+                    key={l.id}
+                    selected={l.id === draft.lecon}
+                    onClick={() => toggle('lecon', l.id)}
+                  >
+                    {lessonNumberLabel(l.number)} · {l.title}
+                  </FilterChip>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+      )}
     </BottomSheet>
   );
 }

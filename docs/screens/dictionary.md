@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Layer | L2 (own header with a history-based back button; no tab of its own) |
+| Layer | L2 (own header with a history-based back button; lights the "Bibliothèque" tab) |
 | Code | [DictionaryPage.tsx](../../src/features/dictionary/DictionaryPage.tsx), [labels.ts](../../src/features/dictionary/labels.ts), [recent.ts](../../src/features/dictionary/recent.ts) |
 | Moment | Consolidate ("comment on dit… ?"), Feed the next lesson |
 
@@ -18,7 +18,7 @@ result presented as a **proposal to check with the teacher**, never as the truth
 - Sees immediately if the word is already in the notebook ("Déjà dans ton carnet : … · Voir").
 - **"Ajouter au carnet"** opens Quick Add prefilled (Darija, Arabic, muḍāriʿ for verbs, an "Anglais : …" note);
   the learner writes the French themselves.
-- **"Demander"** sends the result to *À demander*; when nothing is found, "Demander au prof" adds « Comment
+- **"Demander au prof"** sends the result to *À demander*; when nothing is found, "Demander au prof" adds « Comment
   dit-on « … » ? ».
 - Recent searches (last 5) to come back to a word.
 
@@ -42,13 +42,16 @@ result presented as a **proposal to check with the teacher**, never as the truth
 
 ## Links
 
-- **Arrives from:** Home "EN → ع Dictionnaire" pill, [Pratiquer](practice.md) row, [Bibliothèque](library.md)
-  "Chercher « … » dans le dictionnaire".
+- **Arrives from:** the last row of the one search, [Bibliothèque](library.md) "Chercher « … » dans le
+  dictionnaire" (`?q=`), which Home's search icon opens. Home's "EN → ع" pill and Pratiquer's row were removed
+  ([SIMPLIFICATION_PLAN.md](../../SIMPLIFICATION_PLAN.md) §1).
 - **Leads to:** [Ajout rapide](quick-add.md), [À demander](to-ask.md) (write), [Fiche](item-detail.md) ("Voir"),
   [Bibliothèque](library.md) (not found), [Réglages](settings.md) (source link → À propos).
 
 ## Notes for later
 
 - English → Darija only (DODa's glosses are English); French → Darija would need another source.
-- The dictionary is reachable from three places but owns no tab; if it grows (reverse lookup, browsing by
-  theme), it may deserve a place in a "Reference" group with Alphabet and Nombres.
+- The dictionary is reached through the library search only; if it grows (reverse lookup, browsing by
+  theme), it may deserve a row in Pratiquer's "Référence" group with Alphabet and Nombres.
+- "Ajouter au carnet" files into the current lesson (inferred from the dates) and saves once
+  (`closeOnSave`).

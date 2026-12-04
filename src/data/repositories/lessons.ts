@@ -1,7 +1,7 @@
 import { db } from '../db';
 import { newId } from '../../domain/ids';
 import { lessonInputSchema } from '../../domain/schemas';
-import type { Item, Lesson, LessonInput, LessonStatus } from '../../domain/types';
+import type { Item, Lesson, LessonInput } from '../../domain/types';
 
 export interface LessonSummary {
   lesson: Lesson;
@@ -59,10 +59,6 @@ export const lessonsRepo = {
     const next: Lesson = { ...current, ...data, updatedAt: Date.now() };
     await db.lessons.put(next);
     return next;
-  },
-
-  setStatus(id: string, status: LessonStatus): Promise<Lesson> {
-    return this.update(id, { status });
   },
 
   /** Deletes the lesson, its links to items and its notes. Items themselves are kept (spec §8). */

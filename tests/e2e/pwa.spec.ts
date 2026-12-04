@@ -33,13 +33,15 @@ test('works offline after the first visit: deep links, Arabic suggestions, saved
 
   // The lexicon chunk was precached: a word the notebook doesn't hold still gets its Arabic.
   await page.goto('/');
-  await page.getByRole('button', { name: 'Mot', exact: true }).click();
+  await page.getByRole('button', { name: '+ Ajouter un mot' }).click();
   const sheet = page.getByRole('dialog');
   await page.getByLabel('Sens en français').fill("l'argent");
   await page.getByLabel('Darija (lettres latines)').fill('l-flous');
   await sheet.getByRole('button', { name: /Ajouter des détails/ }).click();
   await expect(sheet.getByRole('button', { name: 'Utiliser la suggestion الفلوس' })).toBeVisible();
   await sheet.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  await expect(page.getByRole('status').getByText("Enregistré : l'argent")).toBeVisible();
+  await sheet.getByRole('button', { name: 'Fermer' }).click();
   await expect(sheet).toBeHidden();
 
   await page.reload();
@@ -50,7 +52,7 @@ test('works offline after the first visit: deep links, Arabic suggestions, saved
 test('back closes a bottom sheet before leaving the page', async ({ page }) => {
   await page.goto('/reglages');
   await page.goto('/');
-  await page.getByRole('button', { name: 'Mot', exact: true }).click();
+  await page.getByRole('button', { name: '+ Ajouter un mot' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.goBack();
   await expect(page.getByRole('dialog')).toBeHidden();

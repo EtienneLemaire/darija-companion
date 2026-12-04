@@ -90,6 +90,16 @@ export const notesRepo = {
   },
 
   /**
+   * Notes matching `query` (title, text, examples, Darija in […]; accents and case ignored), newest
+   * lesson first: the library search's "Notes de cours" group. `limit` caps `entries`, not `total`.
+   */
+  async search(query: string, limit = Infinity): Promise<{ entries: MemoEntry[]; total: number }> {
+    if (!query.trim()) return { entries: [], total: 0 };
+    const found = (await notesRepo.memo()).filter((e) => noteMatches(e.note, query));
+    return { entries: found.slice(0, limit), total: found.length };
+  },
+
+  /**
    * Notebook items for Darija written in notes ([terms] and examples), keyed by the text as
    * written. A term not in the map isn't in the notebook. Same matching as the dictionary's
    * "Déjà dans ton carnet" (spelling variants included).

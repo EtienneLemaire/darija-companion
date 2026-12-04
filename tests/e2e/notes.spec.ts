@@ -132,10 +132,14 @@ test('a note being written survives a reload (Android killing the app)', async (
   await expect(sheet(page).getByLabel('Texte')).toHaveValue('ma … sh autour du verbe');
 });
 
-test('"Photo": a board photo becomes a note with its caption', async ({ page }) => {
+test('a board photo, from the note editor, becomes a note with its caption', async ({ page }) => {
   await loadSample(page);
   await openMarket(page);
-  await page.getByLabel('Photo du tableau').setInputFiles({ name: 'tableau.png', mimeType: 'image/png', buffer: PNG });
+  // "+ Note" › camera (SIMPLIFICATION_PLAN.md §3.3): a photo-only note, kind Tableau.
+  await page.getByRole('button', { name: '+ Note' }).click();
+  const chooser = page.waitForEvent('filechooser');
+  await sheet(page).getByRole('button', { name: 'Ajouter une photo' }).click();
+  await (await chooser).setFiles({ name: 'tableau.png', mimeType: 'image/png', buffer: PNG });
   await expect(sheet(page).getByRole('button', { name: 'Tableau' })).toHaveAttribute('aria-pressed', 'true');
   await expect(sheet(page).getByRole('img', { name: 'Photo choisie' })).toBeVisible();
   await sheet(page).getByLabel('Titre (facultatif)').fill('Les chiffres de 20 à 100');
@@ -146,18 +150,17 @@ test('"Photo": a board photo becomes a note with its caption', async ({ page }) 
 
 test('Mémo: every lesson’s notes by kind, searchable; a row opens the note in its lesson', async ({ page }) => {
   await loadSample(page);
-  await page.goto('/bibliotheque');
-  await page.getByRole('link', { name: 'Mémo' }).click();
+  await page.goto('/lecons');
+  await page.getByRole('link', { name: 'Toutes mes notes de cours · 4' }).click();
   await expect(page).toHaveURL(/\/bibliotheque\/memo$/);
-  await expect(page.getByRole('button', { name: 'Tout · 4' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('heading', { name: 'GRAMMAIRE' })).toBeVisible();
-
-  await page.getByRole('button', { name: 'Pièges · 1' }).click();
-  await expect(page).toHaveURL(/type=trap/);
+  // 4 notes: the kind chips would only repeat the section headers.
+  await expect(page.getByRole('button', { name: /^Tout · / })).toBeHidden();
+  // A deep link by kind still filters.
+  await page.goto('/bibliotheque/memo?type=trap');
   await expect(page.getByRole('heading', { name: 'GRAMMAIRE' })).toBeHidden();
-  await page.getByRole('button', { name: 'Pièges · 1' }).click();
-  await expect(page).not.toHaveURL(/type=/);
-  await expect(page.getByRole('heading', { name: 'GRAMMAIRE' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'PIÈGES' })).toBeVisible();
+  await page.goto('/bibliotheque/memo');
 
   await page.getByLabel('Chercher dans le mémo').fill('combien');
   await expect(page.getByRole('link', { name: /Demander un prix/ })).toBeVisible();

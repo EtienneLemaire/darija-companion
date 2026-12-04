@@ -127,10 +127,10 @@ function PeekBody({ peek, lesson, match, showArabic, onClose, onOpenItem }: Word
   );
 }
 
-/** "Pas clair ? À demander": a question about a note, for the next lesson. */
+/** "Demander au prof": a question about a note, for the next lesson. */
 export function AskAboutNoteSheet({ about, onClose }: { about: string | null; onClose: () => void }) {
   return (
-    <BottomSheet open={about !== null} auto title="À demander au prof" onClose={onClose}>
+    <BottomSheet open={about !== null} auto title="Demander au prof" onClose={onClose}>
       {about !== null && <AskBody key={about} about={about} onClose={onClose} />}
     </BottomSheet>
   );

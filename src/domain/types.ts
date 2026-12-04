@@ -82,11 +82,6 @@ export const ITEM_TYPE_TAG: Record<ItemType, string | null> = {
   sentence: 'PHRASE',
 };
 
-export const LESSON_STATUS_LABEL: Record<LessonStatus, string> = {
-  in_progress: 'En cours',
-  completed: 'Terminée',
-};
-
 export const TENSE_LABEL: Record<Tense, string> = {
   accompli: 'Accompli',
   inaccompli: 'Inaccompli',

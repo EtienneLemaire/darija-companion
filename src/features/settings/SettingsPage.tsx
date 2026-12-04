@@ -6,25 +6,27 @@ import {
   bumpPersistenceProbe,
   cardsRepo,
   carnetFileName,
-  categoriesRepo,
   getPersistenceProbe,
   loadBulkData,
   loadSampleData,
   settingsRepo,
+  starterRepo,
+  DIALECT_LABEL,
   TABLE_LABEL,
+  type Dialect,
   wipeAllData,
   type ImportResult,
   type TableName,
   type ValidationReport,
 } from '../../data';
-import type { Settings } from '../../domain/types';
+import type { ItemType, Settings } from '../../domain/types';
 import { inferLessonWeekday, WEEKDAY_NAMES } from '../../domain/lessonDay';
 import {
   useAudioTotalBytes,
-  useCategories,
   useLastBackupAt,
   useLessonDates,
   useSettings,
+  useStarterStatus,
 } from '../../hooks/data';
 import { formatBytes } from '../../domain/audio/format';
 import { fileExportMode, readFileAsText, shareTextFile } from '../../platform/files';
@@ -35,7 +37,6 @@ import {
   Button,
   Callout,
   Checkbox,
-  FilterChip,
   LinkButton,
   Page,
   PageTitle,
@@ -93,6 +94,8 @@ export function SettingsPage() {
 
       {settings && <ReviewSettings settings={settings} />}
 
+      <StarterSection />
+
       {settings && (
         <Section title="Écriture arabe">
           <div className={s.card}>
@@ -110,7 +113,6 @@ export function SettingsPage() {
         </Section>
       )}
 
-      <ThemesSection />
 
       <Section title="À propos">
         <button type="button" className={s.version} onClick={tapVersion}>
@@ -431,6 +433,102 @@ function BackupSection() {
   );
 }
 
+/** Vocabulaire de départ: a Moroccan or Algerian set of beginner words, verbs and sentences. */
+function StarterSection() {
+  const toast = useToast();
+  const status = useStarterStatus();
+  const [dialect, setDialect] = useState<Dialect>('ma');
+  const [counts, setCounts] = useState<Record<ItemType, number> | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    void starterRepo.counts().then((c) => live && setCounts(c));
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  if (status === undefined) return null;
+
+  const add = async () => {
+    setBusy(true);
+    try {
+      const r = await starterRepo.add(dialect);
+      toast(
+        `${r.added} élément${r.added > 1 ? 's' : ''} ajouté${r.added > 1 ? 's' : ''}` +
+          (r.skipped ? ` (${r.skipped} déjà dans ton carnet)` : ''),
+      );
+    } catch (e) {
+      toast(e instanceof Error ? `Ajout impossible : ${e.message}` : 'Ajout impossible');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async () => {
+    if (
+      !window.confirm(
+        'Retirer du carnet les éléments du vocabulaire de départ que tu n’as pas encore révisés ?\n\nCeux que tu as révisés, modifiés ou mis dans une leçon restent.',
+      )
+    )
+      return;
+    setBusy(true);
+    try {
+      const r = await starterRepo.removeUntouched();
+      toast(`${r.removed} élément${r.removed > 1 ? 's' : ''} retiré${r.removed > 1 ? 's' : ''}`);
+    } catch (e) {
+      toast(e instanceof Error ? `Retrait impossible : ${e.message}` : 'Retrait impossible');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Section title="Vocabulaire de départ">
+      <div className={s.card}>
+        {status ? (
+          <>
+            <p className={s.text}>
+              <span className={s.strong}>{DIALECT_LABEL[status.dialect]} : </span>
+              {status.count} élément{status.count > 1 ? 's' : ''} dans ton carnet, dont {status.reviewed} déjà
+              révisé{status.reviewed > 1 ? 's' : ''}.
+            </p>
+            <Button variant="secondary" block disabled={busy} onClick={() => void remove()}>
+              Retirer ceux pas encore révisés
+            </Button>
+            <p className={s.text}>Pour passer à l’autre darija, retire d’abord celle-ci.</p>
+          </>
+        ) : (
+          <>
+            <p className={s.text}>
+              Pour commencer à parler :{' '}
+              {counts
+                ? `${counts.word} mots, ${counts.verb} verbes et ${counts.sentence} phrases`
+                : 'des mots, des verbes et des phrases'}{' '}
+              de tous les jours, classés par thème. Ils entrent en révision petit à petit, après les mots de
+              tes leçons.
+            </p>
+            <SelectField
+              label="Darija"
+              value={dialect}
+              onChange={(v) => setDialect(v as Dialect)}
+              options={(['ma', 'dz'] as const).map((d) => ({ value: d, label: DIALECT_LABEL[d] }))}
+            />
+            <Button block disabled={busy} onClick={() => void add()}>
+              Ajouter à mon carnet
+            </Button>
+            <p className={s.text}>
+              Écrits par l’application, pas par un prof : fais-les vérifier en cours, et corrige-les si ton prof
+              les dit autrement.
+            </p>
+          </>
+        )}
+      </div>
+    </Section>
+  );
+}
+
 function ReviewSettings({ settings }: { settings: Settings }) {
   const toast = useToast();
   const [newLimit, setNewLimit] = useState(String(settings.dailyNewLimit));
@@ -505,98 +603,6 @@ function ReviewSettings({ settings }: { settings: Settings }) {
             })
           }
         />
-      </div>
-    </Section>
-  );
-}
-
-function ThemesSection() {
-  const categories = useCategories();
-  const toast = useToast();
-  const [open, setOpen] = useState(false);
-  const [name, setName] = useState('');
-  const [situation, setSituation] = useState(false);
-  const counts = useLiveQuery(
-    async () =>
-      new Map(
-        await Promise.all(
-          (categories ?? []).map(async (c) => [c.id, await categoriesRepo.itemCount(c.id)] as const),
-        ),
-      ),
-    [categories],
-  );
-
-  return (
-    <Section title="Thèmes et situations">
-      <div className={s.card}>
-        {!open ? (
-          <Button variant="secondary" size="sm" block onClick={() => setOpen(true)}>
-            Gérer les thèmes et situations ({categories?.length ?? 0})
-          </Button>
-        ) : (
-          <>
-            <ul className={s.themes}>
-              {categories?.map((c) => (
-                <li key={c.id} className={s.themeRow}>
-                  <span className={s.themeName}>
-                    {c.name}
-                    {c.isSituation && <span className={s.themeTag}>situation</span>}
-                    <span className={s.themeCount}>{counts?.get(c.id) ?? 0}</span>
-                  </span>
-                  <Button
-                    variant="ghost"
-                    size="xs"
-                    onClick={() => {
-                      const next = window.prompt('Nouveau nom', c.name);
-                      if (next && next.trim() && next.trim() !== c.name)
-                        void categoriesRepo.rename(c.id, next).catch(() => toast('Ce nom existe déjà'));
-                    }}
-                  >
-                    Renommer
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="xs"
-                    onClick={() => {
-                      if (
-                        window.confirm(
-                          `Supprimer « ${c.name} » ? Les éléments sont gardés, seul le thème disparaît.`,
-                        )
-                      )
-                        void categoriesRepo.delete(c.id);
-                    }}
-                  >
-                    Supprimer
-                  </Button>
-                </li>
-              ))}
-            </ul>
-            <form
-              className={s.addTheme}
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!name.trim()) return;
-                void categoriesRepo.create(name, { isSituation: situation }).then(() => {
-                  setName('');
-                  toast(situation ? 'Situation ajoutée' : 'Thème ajouté');
-                });
-              }}
-            >
-              <TextField label="Nouveau thème ou situation" compact value={name} onChange={setName} />
-              <div className={s.chips}>
-                <FilterChip selected={!situation} onClick={() => setSituation(false)}>
-                  Thème
-                </FilterChip>
-                <FilterChip selected={situation} onClick={() => setSituation(true)}>
-                  Situation
-                </FilterChip>
-                <Button type="submit" size="sm" disabled={!name.trim()}>
-                  Ajouter
-                </Button>
-              </div>
-            </form>
-          </>
-        )}
       </div>
     </Section>
   );

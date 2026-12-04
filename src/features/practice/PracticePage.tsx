@@ -1,4 +1,6 @@
-import { daysLeftLabel, WEEKDAY_NAMES } from '../../domain/lessonDay';
+import { useState } from 'react';
+import { categoriesRepo } from '../../data';
+import { WEEKDAY_NAMES } from '../../domain/lessonDay';
 import {
   useMistakeCount,
   useNextLesson,
@@ -7,83 +9,51 @@ import {
   useSituationSummaries,
 } from '../../hooks/data';
 import { isRecordingSupported } from '../../platform/recorder';
-import { Badge, FeatureRow, Icon, ItemRow, ListGroup, Page, PageTitle, Section } from '../../ui';
-import { ReviewHero } from '../home/ReviewHero';
+import { Button, Icon, ItemRow, ListGroup, Page, PageTitle, Section, TextField, useToast } from '../../ui';
+import { ReviewRow } from '../home/ReviewHero';
 import s from './Practice.module.css';
 
+const chevron = <Icon name="chevronRight" size={16} />;
+
 /**
- * Practise hub: daily review, before the lesson (mistakes, questions for the teacher), situations,
- * sentence builder, dictionary, pronunciation, alphabet, numbers.
+ * Practise hub (SIMPLIFICATION_PLAN.md §5.1): the day's review in one row, preparing the next lesson,
+ * then the exercises and the references. Home and the sidebar keep the full review card.
  */
 export function PracticePage() {
-  const situations = useSituationSummaries();
-
   return (
     <Page>
       <PageTitle>Pratiquer</PageTitle>
-      <ReviewHero />
+      <ListGroup>
+        <ReviewRow />
+      </ListGroup>
       <BeforeLesson />
 
-      <Section title="Situations">
+      <Section title="S'entraîner">
         <ListGroup>
-          {situations?.map(({ category, count }) => (
-            <ItemRow
-              key={category.id}
-              to={`/pratiquer/situation/${category.id}`}
-              title={category.name}
-              subtitle={
-                category.description && category.description !== category.name
-                  ? category.description
-                  : undefined
-              }
-              trailing={
-                <span className={s.count}>
-                  {count} élément{count > 1 ? 's' : ''}
-                  <Icon name="chevronRight" size={16} />
-                </span>
-              }
-            />
-          ))}
-        </ListGroup>
-        {situations?.length === 0 && (
-          <p className={s.soon}>Aucune situation. Ajoute-en une dans Réglages › Thèmes et situations.</p>
-        )}
-      </Section>
-
-      <Section title="S'exprimer">
-        <ListGroup>
+          <Situations />
           <ItemRow
             to="/pratiquer/constructeur"
             title="Constructeur de phrases"
             subtitle="« Je veux… », « Où est… ? » avec les mots que tu connais"
-            trailing={<Icon name="chevronRight" size={16} />}
+            trailing={chevron}
           />
-          <ItemRow
-            to="/dictionnaire"
-            title="Dictionnaire anglais → darija"
-            subtitle="Comment on dit… ? Des propositions à vérifier"
-            trailing={<Icon name="chevronRight" size={16} />}
-          />
+          <PronunciationEntry />
         </ListGroup>
       </Section>
 
-      <Section title="Prononciation">
-        <PronunciationEntry />
-      </Section>
-
-      <Section title="Écriture">
+      <Section title="Référence">
         <ListGroup>
           <ItemRow
             to="/pratiquer/alphabet"
             title="Alphabet arabe"
             subtitle="Les lettres, leurs 4 formes et leur nom"
-            trailing={<Icon name="chevronRight" size={16} />}
+            trailing={chevron}
           />
           <ItemRow
             to="/pratiquer/nombres"
             title="Nombres"
             subtitle="Compter, dire un prix, en dirhams et en ryal"
-            trailing={<Icon name="chevronRight" size={16} />}
+            trailing={chevron}
           />
         </ListGroup>
       </Section>
@@ -92,8 +62,94 @@ export function PracticePage() {
 }
 
 /**
- * "Avant ta leçon de jeudi" (REVIEW_V2_PLAN.md §6.3): this week's mistakes, reviewed without
- * changing any date, and the questions for the teacher.
+ * Situations with items, then the empty ones folded in a quiet row, then "+ Nouvelle situation":
+ * situations are created where they are used (SIMPLIFICATION_PLAN.md §6.1).
+ */
+function Situations() {
+  const situations = useSituationSummaries();
+  const toast = useToast();
+  const [showEmpty, setShowEmpty] = useState(false);
+  const [name, setName] = useState<string | null>(null);
+  if (!situations) return null;
+  const full = situations.filter((x) => x.count > 0);
+  const empty = situations.filter((x) => x.count === 0);
+  const shown = showEmpty ? [...full, ...empty] : full;
+
+  const create = async () => {
+    if (!name?.trim()) return setName(null);
+    try {
+      await categoriesRepo.create(name, { isSituation: true });
+      toast('Situation ajoutée');
+      setName(null);
+      setShowEmpty(true);
+    } catch {
+      toast('Ce nom existe déjà');
+    }
+  };
+
+  return (
+    <>
+      {shown.map(({ category, count }) => (
+        <ItemRow
+          key={category.id}
+          to={`/pratiquer/situation/${category.id}`}
+          title={category.name}
+          subtitle={
+            category.description && category.description !== category.name ? category.description : undefined
+          }
+          trailing={
+            <span className={s.count}>
+              {count ? `${count} élément${count > 1 ? 's' : ''}` : 'vide'}
+              {chevron}
+            </span>
+          }
+        />
+      ))}
+      {!showEmpty && empty.length > 0 && (
+        <ItemRow
+          onClick={() => setShowEmpty(true)}
+          title={
+            <span className={s.off}>
+              + {empty.length} situation{empty.length > 1 ? 's' : ''} vide{empty.length > 1 ? 's' : ''}
+            </span>
+          }
+        />
+      )}
+      {name === null ? (
+        <ItemRow onClick={() => setName('')} title={<span className={s.off}>+ Nouvelle situation</span>} />
+      ) : (
+        <form
+          className={s.newSituation}
+          onSubmit={(e) => {
+            e.preventDefault();
+            void create();
+          }}
+        >
+          <TextField
+            label="Nouvelle situation"
+            placeholder="ex. Chez le médecin"
+            compact
+            autoFocus
+            value={name}
+            onChange={setName}
+          />
+          <div className={s.row}>
+            <Button type="submit" size="sm" disabled={!name.trim()}>
+              Ajouter
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setName(null)}>
+              Annuler
+            </Button>
+          </div>
+        </form>
+      )}
+    </>
+  );
+}
+
+/**
+ * "Avant ta leçon de jeudi" (REVIEW_V2_PLAN.md §6.3): the way to Leçons' "Prochaine leçon" card,
+ * where the questions live (SIMPLIFICATION_PLAN.md §2.1), and this week's mistakes.
  */
 function BeforeLesson() {
   const next = useNextLesson();
@@ -104,11 +160,24 @@ function BeforeLesson() {
   const n = questions?.length ?? 0;
 
   return (
-    <Section
-      title={known ? `Avant ta leçon de ${WEEKDAY_NAMES[next.weekday!]}` : 'Avant ta prochaine leçon'}
-      aside={known && next.daysLeft !== undefined ? <Badge>{daysLeftLabel(next.daysLeft)}</Badge> : undefined}
-    >
+    <Section title={known ? `Avant ta leçon de ${WEEKDAY_NAMES[next.weekday!]}` : 'Avant ta prochaine leçon'}>
       <ListGroup>
+        <ItemRow
+          to="/lecons"
+          title={known ? `Préparer ma leçon de ${WEEKDAY_NAMES[next.weekday!]}` : 'Préparer ma prochaine leçon'}
+          subtitle={
+            questions === undefined
+              ? undefined
+              : n
+                ? `${n} question${n > 1 ? 's' : ''} pour le prof${
+                    leeches
+                      ? `, dont ${leeches} carte${leeches > 1 ? 's' : ''} qui résiste${leeches > 1 ? 'nt' : ''}`
+                      : ''
+                  }`
+                : 'Ce que tu veux demander au prof'
+          }
+          trailing={chevron}
+        />
         <ItemRow
           to={mistakes ? '/revision?erreurs' : undefined}
           title={mistakes === 0 ? <span className={s.off}>Revoir mes erreurs</span> : 'Revoir mes erreurs'}
@@ -119,30 +188,17 @@ function BeforeLesson() {
                 ? 'Aucune erreur cette semaine.'
                 : `${mistakes} carte${mistakes > 1 ? 's' : ''} oubliée${mistakes > 1 ? 's' : ''} ou hésitée${mistakes > 1 ? 's' : ''} cette semaine. Tes dates ne changent pas.`
           }
-          trailing={mistakes ? <Icon name="chevronRight" size={16} /> : undefined}
-        />
-        <ItemRow
-          to="/a-demander"
-          title="À demander au prof"
-          subtitle={
-            questions === undefined
-              ? undefined
-              : n
-                ? `${n} question${n > 1 ? 's' : ''}${
-                    leeches
-                      ? `, dont ${leeches} carte${leeches > 1 ? 's' : ''} qui résiste${leeches > 1 ? 'nt' : ''}`
-                      : ''
-                  }`
-                : 'Rien de noté pour l’instant'
-          }
-          trailing={<Icon name="chevronRight" size={16} />}
+          trailing={mistakes ? chevron : undefined}
         />
       </ListGroup>
     </Section>
   );
 }
 
-/** PRONUNCIATION_PLAN.md §2: always shown; disabled without a recording or a microphone. */
+/**
+ * PRONUNCIATION_PLAN.md §2: always shown; disabled without a recording or a microphone. "Expérimental"
+ * is said on the pronunciation page itself.
+ */
 function PronunciationEntry() {
   const pool = usePronunciationPool();
   const n = pool?.items.length;
@@ -156,14 +212,13 @@ function PronunciationEntry() {
         : n === 1
           ? '1 élément enregistré par ton prof'
           : `${n} mots et phrases enregistrés par ton prof`;
+  const disabled = !mic || n === 0;
   return (
-    <FeatureRow
-      to="/pratiquer/prononciation"
-      icon={mic ? 'wave' : 'micOff'}
-      title="Écoute et répète"
-      badge={<Badge tone="neutral">Expérimental</Badge>}
+    <ItemRow
+      to={disabled ? undefined : '/pratiquer/prononciation'}
+      title={disabled ? <span className={s.off}>Écoute et répète</span> : 'Écoute et répète'}
       subtitle={subtitle}
-      disabled={!mic || n === 0}
+      trailing={disabled ? undefined : chevron}
     />
   );
 }

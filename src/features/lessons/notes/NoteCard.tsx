@@ -3,7 +3,7 @@ import { plainText, readingMinutes } from '../../../domain/noteText';
 import { NOTE_KIND_LABEL, type Item, type LessonNote, type NoteExample, type NoteKind } from '../../../domain/types';
 import { useNotePhoto } from '../../../hooks/data';
 import { photoUrl } from '../../../platform/image';
-import { BottomSheet, Button, cx, Icon, IconButton, MissingChip } from '../../../ui';
+import { BottomSheet, cx, Icon, IconButton, MissingChip } from '../../../ui';
 import { linkedCount, NOTE_KIND_ICON, noteHeadline } from './noteHelpers';
 import { NoteText } from './NoteText';
 import s from './Notes.module.css';
@@ -130,9 +130,10 @@ function TextCard({
       {!collapsed && (
         <div className={s.cardFoot}>
           <span>{linked > 0 ? `Liés : ${linked} élément${linked > 1 ? 's' : ''}` : ''}</span>
-          <Button variant="ghost" size="sm" onClick={onAsk}>
-            Pas clair ? À demander
-          </Button>
+          {/* Repeated on every note: the icon, its label for screen readers and on hover. */}
+          <IconButton label="Demander au prof" bare onClick={onAsk}>
+            <Icon name="ask" size={20} />
+          </IconButton>
         </div>
       )}
     </article>

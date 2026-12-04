@@ -35,6 +35,7 @@ export function LeechPanel({
   const toast = useToast();
   const asked = useOpenQuestionItemIds();
   const nextLesson = useNextLesson();
+  const [moreOpen, setMoreOpen] = useState(false);
   const [trickOpen, setTrickOpen] = useState(false);
   const [trick, setTrick] = useState(item.notes ?? '');
   const [busy, setBusy] = useState(false);
@@ -123,26 +124,40 @@ export function LeechPanel({
             subtitle="Une image, un mot français qui y ressemble"
             onClick={() => setTrickOpen(true)}
           />
-          <LeechOption
-            title="Modifier la fiche"
-            subtitle="Ajouter une phrase d’exemple"
-            onClick={() => navigate(`/element/${item.id}/modifier`)}
-          />
-          <LeechOption
-            title="Mettre en pause"
-            subtitle={
-              nextLesson?.weekday != null
-                ? 'Elle ne reviendra pas avant ta prochaine leçon'
-                : `Elle ne reviendra pas avant ${PAUSE_DAYS_WITHOUT_LESSON} jours`
-            }
-            onClick={() => void pause()}
-          />
+          {/* Three choices in view (SIMPLIFICATION_PLAN.md §6.2); the rarer two fold away. */}
+          {moreOpen ? (
+            <>
+              <LeechOption
+                title="Modifier la fiche"
+                subtitle="Ajouter une phrase d’exemple"
+                onClick={() => navigate(`/element/${item.id}/modifier`)}
+              />
+              <LeechOption
+                title="Mettre en pause"
+                subtitle={
+                  nextLesson?.weekday != null
+                    ? 'Elle ne reviendra pas avant ta prochaine leçon'
+                    : `Elle ne reviendra pas avant ${PAUSE_DAYS_WITHOUT_LESSON} jours`
+                }
+                onClick={() => void pause()}
+              />
+            </>
+          ) : (
+            <button
+              type="button"
+              className={s.leechMore}
+              aria-expanded={false}
+              onClick={() => setMoreOpen(true)}
+            >
+              Autres options
+            </button>
+          )}
         </div>
       </section>
 
       <div className={s.leechFoot}>
         <Button variant="secondary" size="lg" block onClick={onContinue} autoFocus>
-          Continuer sans rien changer
+          Continuer
         </Button>
       </div>
 

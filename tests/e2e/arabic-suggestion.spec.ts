@@ -8,7 +8,7 @@ test('suggests the Arabic script, fills it on tap, marks it suggested until conf
   await page.getByRole('button', { name: 'Créer la leçon' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Courses' })).toBeVisible();
 
-  await page.getByRole('button', { name: '+ Mot' }).click();
+  await page.getByRole('button', { name: '+ Ajouter', exact: true }).click();
   const sheet = page.getByRole('dialog');
   await page.getByLabel('Sens en français').fill("l'argent");
   await page.getByLabel('Darija (lettres latines)').fill('l-flous');
@@ -26,11 +26,14 @@ test('suggests the Arabic script, fills it on tap, marks it suggested until conf
   await expect(chip).toBeHidden();
 
   await sheet.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  // Saved; the sheet stays for the next one (SIMPLIFICATION_PLAN.md §3.1).
+  await expect(page.getByRole('status').getByText("Enregistré : l'argent")).toBeVisible();
+  await expect(page.getByLabel('Sens en français')).toHaveValue('');
+  await sheet.getByRole('button', { name: 'Fermer' }).click();
   await expect(sheet).toBeHidden();
 
   await page.goto('/bibliotheque');
   await page.getByRole('link', { name: /l-flous/ }).click();
-  await page.getByRole('button', { name: 'Fiche' }).click();
   await expect(page.getByText('الفلوس')).toBeVisible();
   await expect(page.getByText('arabe suggéré')).toBeVisible();
   await page.getByRole('button', { name: 'Confirmer' }).click();
@@ -41,7 +44,7 @@ test('fiche without Arabic offers the suggestion; the library proposes it in bul
   await page.goto('/lecons/nouvelle');
   await page.getByLabel('Titre').fill('Café');
   await page.getByRole('button', { name: 'Créer la leçon' }).click();
-  await page.getByRole('button', { name: '+ Mot' }).click();
+  await page.getByRole('button', { name: '+ Ajouter', exact: true }).click();
   const sheet = page.getByRole('dialog');
   for (const [fr, dj] of [
     ['le thé', 'atay'],
@@ -50,14 +53,13 @@ test('fiche without Arabic offers the suggestion; the library proposes it in bul
     await page.getByLabel('Sens en français').fill(fr);
     await page.getByLabel('Darija (lettres latines)').fill(dj);
     await page.getByLabel('Darija (lettres latines)').press('Enter');
-    await expect(page.getByRole('status').getByText(`Enregistré : ${dj}`)).toBeVisible();
+    await expect(page.getByRole('status').getByText(`Enregistré : ${fr}`)).toBeVisible();
   }
   await sheet.getByRole('button', { name: 'Fermer' }).click();
 
   // Fiche: "+ arabe · suggestion" → edit page pre-filled, saved only on Enregistrer.
   await page.goto('/bibliotheque');
   await page.getByRole('link', { name: /atay/ }).click();
-  await page.getByRole('button', { name: 'Fiche' }).click();
   await page.getByRole('button', { name: /\+ arabe · suggestion/ }).click();
   await expect(page.getByLabel('Écriture arabe')).toHaveValue('أتاي');
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();

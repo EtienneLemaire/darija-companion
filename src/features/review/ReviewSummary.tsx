@@ -110,7 +110,7 @@ export function ReviewSummary({
                       variant="secondary"
                       pill
                       disabled={noted || asked === undefined}
-                      aria-label={noted ? `Noté : ${i.head}` : `À demander : ${i.head}`}
+                      aria-label={noted ? `Noté : ${i.head}` : `Demander au prof : ${i.head}`}
                       onClick={() => ask(i)}
                     >
                       {noted ? (
@@ -118,7 +118,9 @@ export function ReviewSummary({
                           <Icon name="check" size={14} strokeWidth={2.4} /> Noté
                         </>
                       ) : (
-                        'À demander'
+                        <>
+                          <Icon name="ask" size={14} /> Demander au prof
+                        </>
                       )}
                     </Button>
                   }

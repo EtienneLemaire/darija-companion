@@ -144,3 +144,8 @@
   border: 1px dashed var(--border-dashed);
   color: var(--muted);
 }
+.typeChips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}

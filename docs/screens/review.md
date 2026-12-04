@@ -35,12 +35,14 @@ the scheduler (FSRS) decide when it comes back. Short daily sessions, interrupte
   it has come back twice). A forgotten card comes back after 5 other cards (or at the end of a shorter queue),
   at most twice per session; then it waits for its next review.
 - **Cette carte résiste**: when a rating takes the card's lapses to 4, 8, 12… (only on a scheduled rating,
-  never in "Revoir mes erreurs"), a screen offers to change approach: **Demander au prof** (writes to
+  never in "Revoir mes erreurs"), a screen offers to change approach, **three choices in view**
+  ([SIMPLIFICATION_PLAN.md](../../SIMPLIFICATION_PLAN.md) §6.2): **Demander au prof** (primary; writes to
   *À demander* with the item, reason `leech`; "Déjà dans « À demander »" when an open question exists),
-  **Ajouter une astuce** (sheet, saved as the item's note, shown after the reveal next time), **Modifier la
-  fiche** (item edit; the session resumes on the next card), **Mettre en pause** (until the day after the next
-  lesson, or 7 days without a lesson day; FSRS state untouched, no log; the re-queued copy leaves the session),
-  or **Continuer sans rien changer**. Page state only: skipped if the app is killed there.
+  **Ajouter une astuce** (sheet, saved as the item's note, shown after the reveal next time), **Continuer**.
+  Behind **"Autres options"**: **Modifier la fiche** (item edit; the session resumes on the next card) and
+  **Mettre en pause** (until the day after the next lesson, or 7 days without a lesson day; FSRS state
+  untouched, no log; the re-queued copy leaves the session). Page state only: skipped if the app is killed
+  there.
 - **"Dans une phrase"** (word and verb cards, after the reveal, also after "Je ne sais pas"): one sentence
   linked to the item ("Mots et verbes utilisés" of the sentence; archived ones left out), drawn at random when
   the card is shown and kept while it stays on screen: the Latin Darija, the French under it, the Arabic only
@@ -100,7 +102,7 @@ the scheduler (FSRS) decide when it comes back. Short daily sessions, interrupte
   rating), a card **Demain** ("N cartes · environ M min": due by the end of tomorrow + new up to the limit) and
   **Tes 7 derniers jours** (rolling, "Auj." last, lesson days labelled "Leçon" with a ring; "N jours sur 7. Un
   jour sauté ne casse rien." — never a streak), list **À retravailler** (a row opens the read-only fiche
-  drawer; its **À demander** button writes "flous (فلوس) — argent : à revoir avec toi", reason `rework`, and
+  drawer; its **Demander au prof** button writes "flous (فلوس) — argent : à revoir avec toi", reason `rework`, and
   turns into *Noté*), **Terminer** and, when available (not in mistakes / practice), "Ajouter N nouvelles
   cartes".
 - Empty session: "Rien à réviser pour l'instant" (+ "Ajouter N nouvelles cartes"), "Rien à tester pour cette

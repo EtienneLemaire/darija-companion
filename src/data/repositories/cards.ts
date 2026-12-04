@@ -26,6 +26,7 @@ import { verbHeadword, type Mudari } from '../../domain/verbs';
 import type { AcceptedAnswer } from '../../domain/answerCheck';
 import { settingsRepo } from './settings';
 import { mudariOf } from './mudari';
+import { getStarterMeta } from './starterMeta';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -180,11 +181,14 @@ export const cardsRepo = {
     );
     const itemIds = [...new Set(all.map((c) => c.itemId))];
     if (!itemIds.length) return { cards: [], typeOf: new Map() };
-    const [items, siblings, links] = await Promise.all([
+    const [items, siblings, links, starter] = await Promise.all([
       db.items.bulkGet(itemIds),
       db.cards.where('itemId').anyOf(itemIds).toArray(),
       db.lessonItems.where('itemId').anyOf(itemIds).toArray(),
+      getStarterMeta(),
     ]);
+    // Vocabulaire de départ: after the learner's own items, unless put in a lesson since.
+    const fromStarter = new Set(starter?.itemIds ?? []);
     const live = new Map(itemIds.map((id, i) => [id, items[i]]));
     const fresh = all.filter((c) => {
       const item = live.get(c.itemId);
@@ -204,7 +208,7 @@ export const cardsRepo = {
     for (const [id, item] of live) {
       if (!item) continue;
       recency.set(id, {
-        day: latestLesson.get(id) ?? todayIso(new Date(item.createdAt)),
+        day: latestLesson.get(id) ?? (fromStarter.has(id) ? '' : todayIso(new Date(item.createdAt))),
         createdAt: item.createdAt,
       });
       typeOf.set(id, item.type);

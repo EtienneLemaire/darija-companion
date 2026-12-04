@@ -1,17 +1,15 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { lessonsRepo } from '../../data';
 import { formatLongDate, lessonNumberLabel } from '../../domain/dates';
 import {
   genderOf,
   ITEM_TYPE_TAG,
-  LESSON_STATUS_LABEL,
-  type ItemType,
   type LessonNote,
   type NoteKind,
   type PhotoInput,
 } from '../../domain/types';
 import {
+  useCurrentLesson,
   useLessonItems,
   useLessonNotes,
   useLessonSummary,
@@ -21,7 +19,6 @@ import {
   useSettings,
   useStatusMap,
 } from '../../hooks/data';
-import { preparePhoto } from '../../platform/image';
 import { verbHeadword, verbHeadwordArabic } from '../../domain/verbs';
 import {
   ActionPill,
@@ -37,7 +34,8 @@ import {
   PageHeader,
   PageTitle,
   Segmented,
-  useToast,
+  TypeChips,
+  type TypeFilter,
 } from '../../ui';
 import { useQuickAdd } from '../capture/QuickAddContext';
 import { AskList } from '../practice/AskBox';
@@ -46,7 +44,7 @@ import { LessonCourse } from './notes/LessonCourse';
 import { NoteEditorSheet } from './notes/NoteEditorSheet';
 import s from './Lessons.module.css';
 
-type Filter = 'all' | ItemType;
+type Filter = TypeFilter;
 type Tab = 'cours' | 'elements';
 
 interface EditorState {
@@ -61,10 +59,9 @@ export function LessonPage() {
   const items = useLessonItems(lessonId);
   const notes = useLessonNotes(lessonId);
   const settings = useSettings();
-  const toast = useToast();
   const [params, setParams] = useSearchParams();
   const [editor, setEditor] = useState<EditorState | null>(null);
-  const photoInput = useRef<HTMLInputElement>(null);
+  const current = useCurrentLesson();
   const quickAdd = useQuickAdd();
   const [filter, setFilter] = useState<Filter>('all');
   const lessons = useLessons();
@@ -113,16 +110,9 @@ export function LessonPage() {
       },
       { replace: true },
     );
-  const pickPhoto = async (file: File | undefined) => {
-    if (!file) return;
-    try {
-      setEditor({ photo: await preparePhoto(file) });
-    } catch {
-      toast('Impossible de lire cette image');
-    }
-  };
   const visible = (items ?? []).filter((i) => filter === 'all' || i.type === filter);
-  const add = (type: ItemType) => quickAdd.open({ type, lessonId: lesson.id });
+  // One "+ Ajouter" (SIMPLIFICATION_PLAN.md §3.3): the sheet infers Mot / Phrase, the learner picks Verbe.
+  const add = () => quickAdd.open({ lessonId: lesson.id });
   // "À demander" notes are shown on the most recent lesson: that's where you'll ask them.
   const isLatest = lessons?.[0]?.id === lesson.id;
   const missing = incomplete.word + incomplete.verb + incomplete.sentence;
@@ -149,9 +139,7 @@ export function LessonPage() {
       <header className={s.header}>
         <div className={s.eyebrow}>
           <span className={s.number}>LEÇON {lessonNumberLabel(lesson.number)}</span>
-          <Badge tone={lesson.status === 'in_progress' ? 'accent' : 'neutral'}>
-            {LESSON_STATUS_LABEL[lesson.status]}
-          </Badge>
+          {current?.id === lesson.id && <Badge tone="accent">En cours</Badge>}
         </div>
         <PageTitle>{lesson.title}</PageTitle>
         <div className={s.meta}>
@@ -180,18 +168,9 @@ export function LessonPage() {
         />
       )}
 
-      {tab === 'elements' && counts.all > 0 && (
-        <Segmented<Filter>
-          label="Filtrer les éléments"
-          value={filter}
-          onChange={setFilter}
-          options={[
-            { value: 'all', label: `Tout · ${counts.all}` },
-            { value: 'word', label: `Mots · ${counts.word}` },
-            { value: 'verb', label: `Verbes · ${counts.verb}` },
-            { value: 'sentence', label: `Phrases · ${counts.sentence}` },
-          ]}
-        />
+      {/* Same chips as the library, only on a long lesson (SIMPLIFICATION_PLAN.md §5.2). */}
+      {tab === 'elements' && (counts.all >= 12 || filter !== 'all') && (
+        <TypeChips value={filter} counts={counts} onChange={setFilter} />
       )}
 
       {tab !== 'elements' ? null : counts.all === 0 ? (
@@ -227,7 +206,7 @@ export function LessonPage() {
             <LinkButton
               variant="secondary"
               size="sm"
-              to={`/bibliotheque?lecon=${lesson.id}&incomplets=1${missingType === 'word' ? '' : `&type=${missingType}`}`}
+              to={`/bibliotheque?lecon=${lesson.id}&incomplets=1&type=${missingType}`}
             >
               Compléter
             </LinkButton>
@@ -253,57 +232,28 @@ export function LessonPage() {
         </Section>
       )}
 
-      <Button
-        variant="ghost"
-        size="sm"
-        className={s.statusToggle}
-        onClick={() =>
-          void lessonsRepo.setStatus(lesson.id, lesson.status === 'in_progress' ? 'completed' : 'in_progress')
-        }
-      >
-        {lesson.status === 'in_progress' ? 'Marquer la leçon comme terminée' : 'Rouvrir la leçon'}
-      </Button>
-
       <div className={s.spacer} aria-hidden="true" />
       <div className={s.addBar}>
-        {tab === 'cours' ? (
-          <div className={s.addInner}>
-            <Button size="sm" className={s.addMain} onClick={() => setEditor({})}>
-              + Note
-            </Button>
-            <Button size="sm" variant="secondary" onClick={() => photoInput.current?.click()}>
-              Photo
-            </Button>
-            <Button size="sm" variant="secondary" onClick={() => add('word')}>
-              + Mot
-            </Button>
-          </div>
-        ) : (
-          <div className={s.addInner}>
-            <span className={s.addLabel}>Ajouter à cette leçon</span>
-            <Button size="sm" onClick={() => add('word')}>
-              + Mot
-            </Button>
-            <Button size="sm" variant="subtle" onClick={() => add('verb')}>
-              Verbe
-            </Button>
-            <Button size="sm" variant="subtle" onClick={() => add('sentence')}>
-              Phrase
-            </Button>
-          </div>
-        )}
+        {/* The same bar on both tabs; the main action follows the tab. A board photo is a note. */}
+        <div className={s.addInner}>
+          <Button
+            size="sm"
+            variant={tab === 'cours' ? 'primary' : 'secondary'}
+            className={s.addMain}
+            onClick={() => setEditor({})}
+          >
+            + Note
+          </Button>
+          <Button
+            size="sm"
+            variant={tab === 'cours' ? 'secondary' : 'primary'}
+            className={s.addMain}
+            onClick={add}
+          >
+            + Ajouter
+          </Button>
+        </div>
       </div>
-      <input
-        ref={photoInput}
-        type="file"
-        accept="image/*"
-        hidden
-        aria-label="Photo du tableau"
-        onChange={(e) => {
-          void pickPhoto(e.target.files?.[0]);
-          e.target.value = '';
-        }}
-      />
       {editor && (
         <NoteEditorSheet
           lessonId={lesson.id}

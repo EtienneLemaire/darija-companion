@@ -45,7 +45,6 @@ test('daily review: reveal, "Je ne sais pas", ratings, resume after reload, summ
   await page.getByRole('button', { name: 'Terminer' }).click();
 
   await expect(page.getByText('À jour', { exact: true })).toBeVisible();
-  await expect(page.getByText('Cette semaine : 1 jour de révision')).toBeVisible();
 
   // The library shows review status dots.
   await page.goto('/bibliotheque');
@@ -63,13 +62,16 @@ test('opt-in extra cards and the review status / reset on a fiche', async ({ pag
 
   // A reviewed word: status callout, then reset.
   await page.goto('/bibliotheque?statut=learning');
-  const first = page.getByRole('main').getByRole('link').filter({ hasNotText: 'Mémo' }).first();
+  const first = page.getByRole('main').locator('a[href^="/element/"]').first();
   await first.click();
-  await page.getByRole('button', { name: 'Fiche' }).click();
-  await expect(page.getByText(/1 révision · prochaine/)).toBeVisible();
+  // Plain text on the fiche; resetting is in Modifier (SIMPLIFICATION_PLAN.md §4.3).
+  await expect(page.getByText(/^Révision : (demain|dans )/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /Réinitialiser/ })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Modifier' }).click();
+  await page.getByRole('button', { name: /^Révision et archivage/ }).click();
   page.once('dialog', (d) => void d.accept());
-  await page.getByRole('button', { name: 'Réinitialiser' }).click();
-  await expect(page.getByText('Pas encore révisé.')).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Réinitialiser la révision' }).click();
+  await expect(page.getByRole('dialog').getByText('Révision : pas encore commencée')).toBeVisible();
 });
 
 test('read-only fiche in a drawer: after the reveal only, back closes it, summary rows open it', async ({
@@ -89,10 +91,11 @@ test('read-only fiche in a drawer: after the reveal only, back closes it, summar
   // Read-only: no review schedule, no editing, but À demander stays.
   await expect(sheet.getByRole('button', { name: 'Réinitialiser' })).toHaveCount(0);
   await expect(sheet.getByRole('link', { name: 'Modifier' })).toHaveCount(0);
-  await sheet.getByRole('button', { name: '+ À demander' }).click();
+  // The AskBox closes the drawer (a verb's conjugation line may offer its own "Demander au prof").
+  await sheet.getByRole('button', { name: 'Demander au prof' }).last().click();
   await expect(sheet.getByLabel('À demander au prof')).toHaveValue(/^« .+ » : $/);
   await sheet.getByLabel('À demander au prof').pressSequentially('masculin ou féminin ?');
-  await sheet.getByRole('button', { name: 'Noter' }).click();
+  await sheet.getByRole('button', { name: 'Ajouter', exact: true }).click();
   await expect(page.getByText('Noté pour la prochaine leçon')).toBeVisible();
 
   // Back closes the drawer, not the session; the card is still waiting to be rated.

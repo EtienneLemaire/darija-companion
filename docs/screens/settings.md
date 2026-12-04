@@ -9,7 +9,7 @@
 ## Goal
 
 Everything that isn't daily learning: keeping the data safe (export, import, share), tuning the review
-rhythm and display, managing themes and situations, installing the web app, and the credits.
+rhythm and display, installing the web app, and the credits.
 
 ## For the learner
 
@@ -21,21 +21,27 @@ rhythm and display, managing themes and situations, installing the web app, and 
   (jeudi)" = inferred from the lessons, or a weekday: drives "Avant ta leçon de …" in Pratiquer and how long
   "Mettre en pause" lasts in the review), show Arabic by default, autoplay
   audio, cloze cards ("phrase à compléter") — turning it on creates the cloze cards and says how many.
+- **Vocabulaire de départ**: adds a beginner set to the notebook, **Darija marocaine** or **Darija algérienne**
+  (one at a time): ~270 words, 30 verbs (`māḍī / muḍāriʿ`, with their full conjugation: 8 persons at the
+  accompli and the inaccompli, shown on the verb's fiche) and ~125 everyday sentences linked to them, tagged
+  with the starter themes, the situations and a "Mots de base" theme. They arrive as new cards through the
+  daily limit, **after** the new cards of the learner's own items (lessons first). Once added: count and how
+  many were already reviewed, and "Retirer ceux pas encore révisés" (confirm), which also lets the learner
+  switch to the other darija.
 - **Arabic suggestions** on/off, with an explanation of how they work and that nothing is saved without a tap.
-- **Themes and situations**: list with item counts, rename, delete, add (theme or situation).
 - On the web: "Installer l'application"; storage status ("Stockage protégé ✓" or "Stockage non garanti —
   exporte régulièrement").
 
 ## For the teacher
 
 - Sharing warns: "Les enregistrements contiennent la voix de ton prof : demande-lui avant de partager."
-- Situations created here are the scenes the learner prepares with the teacher.
+- The Vocabulaire de départ is written by the app, not by a teacher, and says so: "fais-les vérifier en cours,
+  et corrige-les si ton prof les dit autrement". Editing an item keeps it in the notebook for good.
 
 ## Content and UX choices
 
 Sections in order: Application (web, not installed) · **Sauvegarde** (export card, share card, import card) ·
-Révision · Écriture arabe · Thèmes et situations (collapsed behind "Gérer les thèmes et situations (N)") ·
-À propos (version + runtime, data-stays-here line, DODa CC BY-NC 4.0 credit — required) · Développement
+Révision · Vocabulaire de départ · Écriture arabe · À propos (version + runtime, data-stays-here line, DODa CC BY-NC 4.0 credit — required) · Développement
 (hidden).
 
 - Import is two-step: choose a file → report (counts per table, warnings, or "Fichier refusé, rien n'a été
@@ -46,17 +52,21 @@ Révision · Écriture arabe · Thèmes et situations (collapsed behind "Gérer 
   "Dernière sauvegarde" (and the Home reminder) only moves once the file was actually shared or downloaded
   (not when the share sheet is closed) and holds everything: unticking "Inclure les enregistrements audio"
   makes an export that doesn't count, said under the checkbox and in the toast.
+- Vocabulaire de départ ([src/data/starter/content.ts](../../src/data/starter/content.ts)): one row per
+  concept with its Moroccan and Algerian form. Latin spelled out for learners: the schwa is always `a`, never
+  `e` (checked by a unit test). A word already in the notebook (same type, same Darija) isn't added twice; the
+  set's sentences link to the learner's item. The `starterPack` meta row (exported with backups) remembers which
+  items came from the set. "Retirer" deletes only the items never reviewed, not edited and not in a lesson.
 - **Tapping the version line 5 times** reveals the developer tools (always visible on the dev server).
 
 ## Links
 
-- **Arrives from:** the tab; Home backup reminder "Sauvegarder"; Dictionnaire source link; Pratiquer's empty
-  situations hint (text only).
+- **Arrives from:** the tab; Home backup reminder "Sauvegarder"; Dictionnaire source link.
 - **Leads to:** install sheet ([shell](shell.md)); [dev tools](dev-tools.md).
 
 ## Notes for later
 
-- **Themes and situations management** is content organisation, not configuration; it's here because it had
-  no other home. With more organising features it may move to the Library (themes) or Pratiquer
-  (situations).
-- The page is a long scroll of cards; sub-pages (Sauvegarde, Révision, Thèmes) may be needed as it grows.
+- **Themes and situations** are no longer managed here ([SIMPLIFICATION_PLAN.md](../../SIMPLIFICATION_PLAN.md)
+  §6.1): situations are created on [Pratiquer](practice.md) and renamed / deleted on their
+  [page](situation.md); themes are managed from the [library](library.md)'s Filtres sheet ("Gérer les thèmes").
+- The page is a long scroll of cards; sub-pages (Sauvegarde, Révision) may be needed as it grows.
