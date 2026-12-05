@@ -13,6 +13,7 @@ import {
 import { contextualForms } from '../../domain/arabic/forms';
 import { letterOf, type FormKey } from '../../domain/arabic/letters';
 import { clozeFor } from '../../domain/cloze';
+import { writableWith } from '../../domain/writing/words';
 import { lookupKey, normalizeArabic } from '../../domain/translit/key';
 import { matchesTemplate, SENTENCE_TEMPLATES } from '../../domain/templates';
 import type { DarijaNumber } from '../../domain/numbers';
@@ -820,6 +821,25 @@ export const itemsRepo = {
             Number(a.sentence.type === 'sentence' && !!a.sentence.verified) ||
           alpha(a.sentence, b.sentence),
       );
+  },
+
+  /**
+   * Écriture « Premiers mots »: non-archived words and verbs whose Arabic is the learner's own (never a
+   * suggestion) and uses only `letterIds`. Latest first.
+   */
+  async writableWith(letterIds: readonly string[], limit = 12): Promise<Item[]> {
+    const allowed = new Set(letterIds);
+    const items = await db.items
+      .filter(
+        (i) =>
+          i.archivedAt === undefined &&
+          i.type !== 'sentence' &&
+          !!i.darijaArabic &&
+          !i.arabicOrigin &&
+          writableWith(i.darijaArabic, allowed),
+      )
+      .toArray();
+    return items.sort((a, b) => b.createdAt - a.createdAt).slice(0, limit);
   },
 
   /**

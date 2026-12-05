@@ -31,6 +31,13 @@ import { PronunciationPage } from '../features/pronunciation/PronunciationPage';
 import { ReviewPage } from '../features/review/ReviewPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { WelcomePage } from '../features/welcome/WelcomePage';
+import { ExercisePage } from '../features/writing/ExercisePage';
+import { LandmarksPage } from '../features/writing/LandmarksPage';
+import { LetterPage } from '../features/writing/LetterPage';
+import { PlacementPage } from '../features/writing/PlacementPage';
+import { RecognizePage } from '../features/writing/RecognizePage';
+import { WordsPage } from '../features/writing/WordsPage';
+import { WritingPage } from '../features/writing/WritingPage';
 import { useTrackHistory } from '../platform/navigation';
 import { ToastProvider } from '../ui';
 import { AppLayout } from './AppLayout';
@@ -79,6 +86,13 @@ const router = createBrowserRouter(
         <Route path="pratiquer/situation/:categoryId" element={<SituationPage />} />
         <Route path="pratiquer/constructeur" element={<SentenceBuilderPage />} />
         <Route path="pratiquer/alphabet" element={<AlphabetPage />} />
+        <Route path="pratiquer/ecriture" element={<WritingPage />} />
+        <Route path="pratiquer/ecriture/lettre/:letterId" element={<LetterPage />} />
+        <Route path="pratiquer/ecriture/exercice" element={<ExercisePage />} />
+        <Route path="pratiquer/ecriture/points" element={<RecognizePage />} />
+        <Route path="pratiquer/ecriture/mots" element={<WordsPage />} />
+        <Route path="pratiquer/ecriture/reperes" element={<LandmarksPage />} />
+        <Route path="pratiquer/ecriture/faire-le-point" element={<PlacementPage />} />
         <Route path="pratiquer/nombres" element={<NumbersPage />} />
         <Route path="pratiquer/nombres/construire" element={<NumberBuilderPage />} />
         <Route path="a-demander" element={<ToAskPage />} />

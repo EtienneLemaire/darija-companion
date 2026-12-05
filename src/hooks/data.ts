@@ -254,6 +254,10 @@ export const useKnownWords = () => useLiveQuery(() => itemsRepo.knownWords(), []
 export const useLetterExamples = (char: string | undefined) =>
   useLiveQuery(() => (char ? itemsRepo.withArabicLetter(char) : []), [char]);
 
+/** Écriture: notebook words written only with these letters (learnt ones). */
+export const useWritableWords = (letterIds: readonly string[]) =>
+  useLiveQuery(() => itemsRepo.writableWith(letterIds), [letterIds.join(',')]);
+
 /** Notebook items containing a number (numbers sheet). Pass `undefined` while the sheet is closed. */
 export const useNumberExamples = (number: DarijaNumber | undefined) =>
   useLiveQuery(() => (number ? itemsRepo.withNumber(number) : []), [number]);

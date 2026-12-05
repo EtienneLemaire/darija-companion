@@ -1,0 +1,629 @@
+/* Écriture (Claude Design "Écriture — apprendre à écrire l'arabe"). */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.intro {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--text-2);
+}
+.small {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+.smallText {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-2);
+}
+.eyebrow {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cardLarge {
+  border-radius: var(--r-3xl);
+  padding: 20px;
+}
+.headRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+}
+.two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.status {
+  margin: 0;
+  background: var(--primary-tint);
+  color: var(--primary-strong);
+  border-radius: var(--r-md);
+  padding: 10px 14px;
+  font-size: 15px;
+  line-height: 22px;
+}
+.statusMiss {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+
+/* ---------- Home: current step ---------- */
+.hero {
+  background: var(--primary);
+  color: #fff;
+  border-radius: var(--r-3xl);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.heroEyebrow {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--primary-tint-2);
+}
+.heroHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.heroTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.heroLetters {
+  font-size: 30px;
+  line-height: 44px;
+  white-space: nowrap;
+}
+.heroText {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--primary-tint-2);
+}
+.dotsRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--primary-tint-2);
+}
+.dots {
+  display: flex;
+  gap: 6px;
+}
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--primary-tint-2);
+}
+.dotOn {
+  background: #fff;
+  border-color: #fff;
+}
+
+/* ---------- Home: due letters ---------- */
+.due {
+  background: var(--accent-bg);
+  border-radius: var(--r-xl);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.dueHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--accent-text);
+}
+.dueDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--accent-dot);
+}
+.dueRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--accent-text-strong);
+}
+.dueLetters {
+  font-size: 24px;
+  line-height: 36px;
+}
+
+/* ---------- Home: the path ---------- */
+.path {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  overflow: hidden;
+}
+.stepRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  min-height: 44px;
+  color: var(--text);
+  text-decoration: none;
+}
+.path li + li {
+  border-top: 1px solid var(--border-subtle);
+}
+a.stepRow:hover {
+  background: var(--row-selected);
+}
+.stepTile {
+  flex: 0 0 36px;
+  height: 36px;
+  border-radius: var(--r-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 16px;
+  background: var(--surface-sunken);
+  color: var(--muted);
+}
+.tileDone {
+  background: var(--primary-tint);
+  color: var(--primary-strong);
+}
+.tileNow {
+  background: var(--primary);
+  color: #fff;
+}
+.stepMain {
+  flex-grow: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.stepLetters {
+  font-size: 20px;
+  line-height: 28px;
+  text-align: left;
+  color: var(--text-2);
+}
+.stepLettersNow {
+  color: var(--primary);
+}
+.stepLettersDone {
+  color: var(--muted);
+}
+
+/* ---------- Discover a letter ---------- */
+.letterHero {
+  align-items: center;
+  gap: 8px;
+  border-radius: var(--r-3xl);
+  padding: 24px;
+}
+.bigGlyph {
+  font-size: 120px;
+  line-height: 170px;
+  color: var(--primary);
+}
+.letterName {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 32px;
+  line-height: 38px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.center {
+  text-align: center;
+}
+.strokes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.strokesOne {
+  grid-template-columns: minmax(0, 1fr);
+}
+.stroke {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.strokeNum {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--primary);
+}
+.strokeGlyph {
+  font-size: 52px;
+  line-height: 76px;
+  text-align: center;
+}
+.lookAlikes {
+  display: grid;
+  gap: 4px;
+}
+.lookAlike {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  border-radius: var(--r-md);
+  padding-bottom: 4px;
+}
+.lookAlikeOn {
+  background: var(--primary-tint);
+}
+.lookAlikeGlyph {
+  font-size: 36px;
+  line-height: 58px;
+}
+.lookAlikeOn .lookAlikeGlyph {
+  color: var(--primary);
+}
+.lookAlikeLabel {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
+  text-align: center;
+  direction: ltr;
+}
+.lookAlikeOn .lookAlikeLabel {
+  color: var(--primary-strong);
+  font-weight: 600;
+}
+
+/* ---------- Exercise ---------- */
+.tips {
+  display: flex;
+  gap: 8px;
+}
+.tip {
+  flex: 1 1 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-2);
+}
+.tip strong,
+.strong {
+  color: var(--primary);
+}
+.copyModel {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  padding: 8px 16px;
+}
+.copyGlyph {
+  font-size: 48px;
+  line-height: 72px;
+  color: var(--primary);
+}
+.prompt {
+  margin: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  padding: 14px 16px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--text-2);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+}
+.chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.paper {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-3xl);
+  padding: 20px;
+  min-height: 320px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+  color: var(--primary);
+}
+.paperGlyph {
+  font-size: 140px;
+  line-height: 200px;
+  color: var(--primary);
+}
+
+/* ---------- Words ---------- */
+.wordHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.wordLatin {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 38px;
+  line-height: 44px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--primary);
+}
+.wordArabic {
+  font-size: 44px;
+  line-height: 64px;
+  font-weight: 600;
+}
+.tag {
+  align-self: flex-start;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 9999px;
+  background: var(--primary-tint);
+  color: var(--primary-strong);
+}
+.breakdown {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sounds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
+  gap: 6px;
+}
+.sound {
+  background: var(--primary-tint);
+  border-radius: var(--r-md);
+  padding: 6px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--primary-strong);
+}
+.soundSilent {
+  background: none;
+  border: 1.5px dashed var(--border-dashed);
+  color: var(--muted);
+}
+.soundLatin {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 28px;
+}
+.soundAr {
+  font-size: 30px;
+  line-height: 50px;
+}
+.soundNone {
+  font-size: 12px;
+  line-height: 50px;
+}
+
+/* ---------- Recognize ---------- */
+.question {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-3xl);
+  height: 220px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.questionGlyph {
+  font-size: 96px;
+  line-height: 150px;
+}
+.choices {
+  display: grid;
+  gap: 8px;
+}
+.choice {
+  height: 64px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border-input);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-ar);
+  font-size: 30px;
+  line-height: 40px;
+}
+.choiceRight {
+  background: var(--primary-tint);
+  color: var(--primary-strong);
+  border: 2px solid var(--primary);
+}
+.choiceWrong {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+  border: 2px solid var(--danger-text);
+}
+.score {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 700;
+}
+
+/* ---------- Repères ---------- */
+.cardTitle {
+  margin: 0;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.example {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg);
+  border-radius: var(--r-md);
+  padding: 4px 12px;
+  color: var(--muted);
+}
+.exampleLatin {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--primary);
+}
+.exampleAr {
+  font-size: 22px;
+  line-height: 34px;
+  color: var(--text);
+}
+
+/* ---------- Faire le point ---------- */
+.groups {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  min-height: 56px;
+  border: 0;
+  background: var(--surface);
+  text-align: left;
+  font-family: var(--font-ui);
+  color: var(--text);
+}
+.group + .group {
+  border-top: 1px solid var(--border-subtle);
+}
+.group[aria-pressed='true'] {
+  background: var(--row-selected);
+}
+.box {
+  flex: 0 0 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1.5px solid var(--border-dashed);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+.group[aria-pressed='true'] .box {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+.groupLabel {
+  flex-grow: 1;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+.groupLetters {
+  font-size: 22px;
+  line-height: 32px;
+}
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.plainTitle {
+  color: var(--text);
+}
+.cta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+/* A letter inside a sentence: Naskh runs small next to Inter. */
+.arInline {
+  font-size: 1.3em;
+  line-height: 1;
+}

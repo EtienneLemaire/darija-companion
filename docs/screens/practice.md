@@ -33,7 +33,7 @@ above the fold on a phone ([SIMPLIFICATION_PLAN.md](../../SIMPLIFICATION_PLAN.md
 |---|---|---|
 | (no title) | Révision du jour | One row (`ReviewRow`): "Révision du jour · 6 cartes ›" (→ `/revision`), or "· à jour" with an "Ajouter 5 nouvelles cartes" link, or "· rien à réviser" |
 | Avant ta leçon de *jeudi* ("Avant ta prochaine leçon" when the lesson day is unknown) | Préparer ma leçon de *jeudi* · Revoir mes erreurs | "Préparer" → `/lecons` (the "Prochaine leçon" card: no second copy of the questions here). Lesson day from Réglages or inferred (2 of the last 3 on the same weekday). "Revoir mes erreurs": "N cartes oubliées ou hésitées cette semaine. Tes dates ne changent pas.", greyed with "Aucune erreur cette semaine." |
-| S'entraîner | situations with items · "+ N situations vides" · "+ Nouvelle situation" · Constructeur de phrases · Écoute et répète | Empty situations fold into one quiet row that unfolds them in place (marked "vide"). "+ Nouvelle situation" opens an inline field (`categoriesRepo.create(name, { isSituation: true })`). Écoute et répète is always shown, greyed without a microphone or without any recording, with the reason as subtitle; "Expérimental" is said on its own page |
+| S'entraîner | situations with items · "+ N situations vides" · "+ Nouvelle situation" · Constructeur de phrases · Écoute et répète · Écrire l’arabe | Empty situations fold into one quiet row that unfolds them in place (marked "vide"). "+ Nouvelle situation" opens an inline field (`categoriesRepo.create(name, { isSituation: true })`). Écoute et répète is always shown, greyed without a microphone or without any recording, with the reason as subtitle; "Expérimental" is said on its own page |
 | Référence | Alphabet arabe · Nombres | |
 
 Every row is a plain list row with a chevron; no progress, no scores. The dictionary has no row here: the
@@ -44,7 +44,7 @@ library search ends with "Chercher « … » dans le dictionnaire".
 - **Arrives from:** the tab; back links of every sub-page below; close of Écoute et répète.
 - **Leads to:** [Révision](review.md) (daily, `?nouvelles=5`, and `/revision?erreurs`), [Mes leçons](lessons.md)
   ("Préparer ma leçon"), [Situation](situation.md), [Constructeur](sentence-builder.md),
-  [Écoute et répète](pronunciation.md), [Alphabet](alphabet.md), [Nombres](numbers.md).
+  [Écoute et répète](pronunciation.md), [Écrire l’arabe](writing.md), [Alphabet](alphabet.md), [Nombres](numbers.md).
 
 ## Notes for later
 

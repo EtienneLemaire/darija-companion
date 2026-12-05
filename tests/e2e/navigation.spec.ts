@@ -92,7 +92,9 @@ test('the Filtres sheet: Back closes it and applies the filter; the URL restores
   // "Gérer les thèmes" opens the theme manager in the sheet.
   await page.getByRole('button', { name: 'Filtres · 2' }).click();
   await page.getByRole('button', { name: 'Gérer les thèmes' }).click();
-  await expect(page.getByRole('dialog', { name: 'Thèmes et situations' }).getByLabel('Nouveau thème ou situation')).toBeVisible();
+  await expect(
+    page.getByRole('dialog', { name: 'Thèmes et situations' }).getByLabel('Nouveau thème ou situation'),
+  ).toBeVisible();
 });
 
 test('Pratiquer: empty situations unfold in place; a new situation is created there', async ({ page }) => {
@@ -460,4 +462,17 @@ test.describe('first opening', () => {
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole('heading', { name: 'Ahlan.' })).toBeVisible();
   });
+});
+
+test('Écriture: a sub-screen’s back link goes up to the path; Back then leaves to Pratiquer', async ({
+  page,
+}) => {
+  await page.goto('/pratiquer');
+  await page.getByRole('link', { name: /Écrire l’arabe/ }).click();
+  await page.getByRole('link', { name: /Repères/ }).click();
+  await expect(page).toHaveURL(/\/pratiquer\/ecriture\/reperes$/);
+  await page.getByRole('main').getByRole('link', { name: 'Écriture' }).click();
+  await expect(page).toHaveURL(/\/pratiquer\/ecriture$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/pratiquer$/);
 });

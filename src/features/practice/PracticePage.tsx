@@ -38,6 +38,12 @@ export function PracticePage() {
             trailing={chevron}
           />
           <PronunciationEntry />
+          <ItemRow
+            to="/pratiquer/ecriture"
+            title="Écrire l’arabe"
+            subtitle="Les lettres à la main, quelques-unes à la fois"
+            trailing={chevron}
+          />
         </ListGroup>
       </Section>
 

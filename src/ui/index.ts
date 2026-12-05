@@ -55,4 +55,5 @@ export {
   type AttemptDot,
 } from './TakeStrips';
 export { ToastProvider, useToast, type ToastAction } from './Toast';
+export { WritingPad, type WritingPadHandle } from './WritingPad';
 export { cx } from './cx';

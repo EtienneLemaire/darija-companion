@@ -31,8 +31,8 @@ to them during the lesson), and **they answer the *À demander* list** at the ne
 | Layer | Shell | Navigation | Screens |
 |---|---|---|---|
 | **L1 · Tab** | `AppLayout` | Bottom nav (< 900 px) / sidebar (≥ 900 px), always visible | Accueil, Leçons, Bibliothèque, Pratiquer, Réglages |
-| **L2 · Sub-page** | `AppLayout` | `PageHeader` with a back link that goes *up* (back in history when the parent is the previous entry, otherwise replacing this page; never pushed). Every sub-page lights a tab: the one its URL starts with, or its parent tab (`AppLayout`'s `parentTab`: Fiche, Modifier and Dictionnaire → Bibliothèque; Mémo and À demander → Leçons) | Leçon, Lesson form, Fiche, Item edit, Proposer l'arabe, Mémo, Situation, Constructeur, À demander, Dictionnaire, Alphabet, Nombres |
-| **L3 · Sub-sub-page** | `AppLayout` | Back link to its L2 parent | Construire un nombre |
+| **L2 · Sub-page** | `AppLayout` | `PageHeader` with a back link that goes *up* (back in history when the parent is the previous entry, otherwise replacing this page; never pushed). Every sub-page lights a tab: the one its URL starts with, or its parent tab (`AppLayout`'s `parentTab`: Fiche, Modifier and Dictionnaire → Bibliothèque; Mémo and À demander → Leçons) | Leçon, Lesson form, Fiche, Item edit, Proposer l'arabe, Mémo, Situation, Constructeur, À demander, Dictionnaire, Alphabet, Nombres, Écrire l’arabe |
+| **L3 · Sub-sub-page** | `AppLayout` | Back link to its L2 parent | Construire un nombre; the Écriture sub-screens (Découvrir une lettre, S’exercer, Quelle lettre ?, Premiers mots, Repères, Faire le point) |
 | **Focus** | `FocusLayout` | No nav, no update toast; close (✕) / back only. Full screen, one task | Révision (+ end-of-session), Écoute et répète (start, rounds, summary), Bienvenue (first opening only) |
 | **Overlay · global** | Portal, any screen | Bottom sheet; Android back / browser back closes it | Quick Add (+ "replace the draft?"), install sheet, update toast (AppLayout only), toasts |
 | **Overlay · local** | Inside one screen | Bottom sheet on phone, side panel ≥ 900 px; open state often in the URL | Letter fiche, number fiche, library "Filtres" sheet (+ theme manager), Modifier's section sheets, situation menu, pronunciation "Critères" |
@@ -64,6 +64,13 @@ click away on desktop.
 | [Écoute et répète](pronunciation.md) | `/pratiquer/prononciation` | Focus | Consolidate, Feed | `features/pronunciation/*` |
 | [Alphabet arabe](alphabet.md) | `/pratiquer/alphabet` | L2 | Consolidate | `features/alphabet/*` |
 | [Nombres](numbers.md) | `/pratiquer/nombres` | L2 | Consolidate | `features/numbers/NumbersPage.tsx`, `NumberSheet.tsx` |
+| [Écrire l’arabe](writing.md) | `/pratiquer/ecriture` | L2 | Consolidate | `features/writing/WritingPage.tsx` |
+| [Découvrir une lettre](writing-letter.md) | `/pratiquer/ecriture/lettre/:letterId` | L3 | Consolidate | `features/writing/LetterPage.tsx` |
+| [S’exercer à écrire](writing-exercise.md) | `/pratiquer/ecriture/exercice` (`?lettre=`, `?revision`, `?dictee=1,2`) | L3 | Consolidate | `features/writing/ExercisePage.tsx` |
+| [Quelle lettre ?](writing-recognize.md) | `/pratiquer/ecriture/points?etape=N` | L3 | Consolidate | `features/writing/RecognizePage.tsx` |
+| [Tes premiers mots](writing-words.md) | `/pratiquer/ecriture/mots?etape=N` | L3 | Consolidate | `features/writing/WordsPage.tsx` |
+| [Repères](writing-landmarks.md) | `/pratiquer/ecriture/reperes` | L3 | Consolidate | `features/writing/LandmarksPage.tsx` |
+| [Faire le point](writing-placement.md) | `/pratiquer/ecriture/faire-le-point` | L3 | Consolidate | `features/writing/PlacementPage.tsx` |
 | [Construire un nombre](number-builder.md) | `/pratiquer/nombres/construire` | L3 | Consolidate | `features/numbers/NumberBuilderPage.tsx` |
 | [Réglages](settings.md) | `/reglages` | L1 | Keep data safe | `features/settings/SettingsPage.tsx` |
 | [Bienvenue](welcome.md) | `/bienvenue` | Focus (first opening) | Before the first lesson | `features/welcome/WelcomePage.tsx` |
@@ -129,6 +136,20 @@ flowchart LR
   P --> AL[Alphabet]
   P --> N[Nombres]
   N --> NB[Construire un nombre]
+  P --> WR[Écrire l'arabe]
+  WR -->|Continuer avec| WL[Découvrir une lettre]
+  WR -->|Réviser| WE[S'exercer]
+  WR --> WK[Repères]
+  WR --> WP[Faire le point]
+  WR -->|étape acquise| WW[Premiers mots]
+  WL -->|M'exercer| WE
+  WE -->|lettre suivante| WL
+  WE -->|reconnaître les points| WQ[Quelle lettre ?]
+  WE -->|premiers mots| WW
+  WQ --> WW
+  WW --> WK
+  WP -->|dictée| WE
+  WL --> F
 
   SIT -->|Me tester| REV
   SIT -->|Demander au prof| ASK
@@ -153,7 +174,7 @@ question-bubble icon (the list itself keeps the noun *À demander*): Leçons' "P
 Situation (AskBox), Constructeur, Dictionnaire (per result and "Introuvable"), Fiche (dictionary words; a verb
 tense's conjugation line), Nombres (number fiche), Écoute et répète (feedback and summary), Révision (read-only
 fiche drawer: AskBox; *Cette carte résiste* › Demander au prof; Fin de séance › À retravailler › Demander au
-prof — both keep the item id), Leçon (a note's question icon), À demander itself. **Not** yet from: Alphabet.
+prof — both keep the item id), Leçon (a note's question icon), À demander itself. **Not** yet from: Alphabet, Écriture.
 
 ## Observations for re-layering
 
