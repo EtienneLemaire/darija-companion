@@ -9,7 +9,7 @@ test('numbers grid, number sheet and builder', async ({ page }) => {
   await page.getByRole('link', { name: /Nombres/ }).click();
   await expect(page).toHaveURL(/\/pratiquer\/nombres$/);
   await expect(page.getByRole('heading', { name: 'Nombres' })).toBeVisible();
-  await expect(page.getByRole('button', { name: '2, jouj' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '2, zouj' })).toBeVisible();
 
   await page.getByRole('radio', { name: 'Dizaines' }).click();
   await expect(page.getByText('Toutes finissent en -in.')).toBeVisible();
@@ -37,9 +37,11 @@ test('numbers grid, number sheet and builder', async ({ page }) => {
   const field = page.getByLabel('Un nombre ou un prix');
   await field.fill('135');
   await expect(page.getByText('mya u khamsa u tlatin')).toBeVisible();
-  await expect(page.getByText('135 dh = 2700 ryal')).toBeVisible();
-  await field.fill('1200');
-  await expect(page.getByText('Écris un nombre entier entre 0 et 999.')).toBeVisible();
+  await expect(page.getByText('135 dh = 2 700 ryal')).toBeVisible();
+  await field.fill('25 350');
+  await expect(page.getByText('khamsa u 3shrin alf u tlt mya u khamsin')).toBeVisible();
+  await field.fill('1000000');
+  await expect(page.getByText('Écris un nombre entier entre 0 et 999 999.')).toBeVisible();
 
   await expect(page.getByText('25 dh')).toBeVisible();
   await page.getByRole('button', { name: 'Voir la réponse' }).click();

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   BUILDER_MAX,
+  formatNumber,
   numberParts,
   randomPrice,
   ryalLine,
@@ -11,8 +12,9 @@ import { Button, cx, Page, PageHeader, PageTitle, TextField } from '../../ui';
 import s from './Numbers.module.css';
 
 function parse(raw: string): number | undefined {
-  const t = raw.trim();
-  if (!/^\d{1,3}$/.test(t)) return undefined;
+  // "25 000", "25.000" and "25000" are the same number.
+  const t = raw.replace(/[\s.]/g, '');
+  if (!/^\d{1,6}$/.test(t)) return undefined;
   const n = Number(t);
   return n <= BUILDER_MAX ? n : undefined;
 }
@@ -38,8 +40,8 @@ export function NumberBuilderPage() {
         <section className={s.card} aria-label="Constructeur">
           <TextField
             label="Un nombre ou un prix"
-            hint={`De 0 à ${BUILDER_MAX}`}
-            error={n === undefined ? `Écris un nombre entier entre 0 et ${BUILDER_MAX}.` : undefined}
+            hint={`De 0 à ${formatNumber(BUILDER_MAX)}`}
+            error={n === undefined ? `Écris un nombre entier entre 0 et ${formatNumber(BUILDER_MAX)}.` : undefined}
             inputMode="numeric"
             enterKeyHint="done"
             autoComplete="off"
@@ -57,13 +59,20 @@ export function NumberBuilderPage() {
                     {i > 0 && <span className={s.join}>u</span>}
                     <span className={s.piece}>
                       <span className={s.pieceWord}>{p.word}</span>
-                      <span className={s.pieceValue}>{p.value}</span>
+                      <span className={s.pieceValue}>{formatNumber(p.value)}</span>
                     </span>
                   </li>
                 ))}
               </ol>
               {parts.length > 1 && (
                 <p className={s.note}>L’unité vient avant la dizaine, reliée par u (« et »).</p>
+              )}
+              {n >= 3000 && (
+                <p className={s.note}>
+                  {n < 11000
+                    ? 'De 3 000 à 10 000 : forme courte + alaf (tlt alaf).'
+                    : 'À partir de 11 000, alf reste au singulier (3shrin alf).'}
+                </p>
               )}
               <div className={s.ryal}>
                 <span className={s.eyebrow}>Au souk, en ryal</span>
