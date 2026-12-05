@@ -33,7 +33,7 @@ to them during the lesson), and **they answer the *À demander* list** at the ne
 | **L1 · Tab** | `AppLayout` | Bottom nav (< 900 px) / sidebar (≥ 900 px), always visible | Accueil, Leçons, Bibliothèque, Pratiquer, Réglages |
 | **L2 · Sub-page** | `AppLayout` | `PageHeader` with a back link that goes *up* (back in history when the parent is the previous entry, otherwise replacing this page; never pushed). Every sub-page lights a tab: the one its URL starts with, or its parent tab (`AppLayout`'s `parentTab`: Fiche, Modifier and Dictionnaire → Bibliothèque; Mémo and À demander → Leçons) | Leçon, Lesson form, Fiche, Item edit, Proposer l'arabe, Mémo, Situation, Constructeur, À demander, Dictionnaire, Alphabet, Nombres |
 | **L3 · Sub-sub-page** | `AppLayout` | Back link to its L2 parent | Construire un nombre |
-| **Focus** | `FocusLayout` | No nav, no update toast; close (✕) / back only. Full screen, one task | Révision (+ end-of-session), Écoute et répète (start, rounds, summary) |
+| **Focus** | `FocusLayout` | No nav, no update toast; close (✕) / back only. Full screen, one task | Révision (+ end-of-session), Écoute et répète (start, rounds, summary), Bienvenue (first opening only) |
 | **Overlay · global** | Portal, any screen | Bottom sheet; Android back / browser back closes it | Quick Add (+ "replace the draft?"), install sheet, update toast (AppLayout only), toasts |
 | **Overlay · local** | Inside one screen | Bottom sheet on phone, side panel ≥ 900 px; open state often in the URL | Letter fiche, number fiche, library "Filtres" sheet (+ theme manager), Modifier's section sheets, situation menu, pronunciation "Critères" |
 | **Dev** | `AppLayout` | Réglages › Développement only | `/dev/ui`, `/dev/prononciation`, `/dev/alphabet` |
@@ -66,6 +66,7 @@ click away on desktop.
 | [Nombres](numbers.md) | `/pratiquer/nombres` | L2 | Consolidate | `features/numbers/NumbersPage.tsx`, `NumberSheet.tsx` |
 | [Construire un nombre](number-builder.md) | `/pratiquer/nombres/construire` | L3 | Consolidate | `features/numbers/NumberBuilderPage.tsx` |
 | [Réglages](settings.md) | `/reglages` | L1 | Keep data safe | `features/settings/SettingsPage.tsx` |
+| [Bienvenue](welcome.md) | `/bienvenue` | Focus (first opening) | Before the first lesson | `features/welcome/WelcomePage.tsx` |
 | [Outils de développement](dev-tools.md) | `/dev/ui`, `/dev/prononciation`, `/dev/alphabet` | Dev | — | `features/dev/*` |
 | [Shell and global overlays](shell.md) | — | — | — | `app/*`, `features/install/*` |
 
@@ -83,6 +84,8 @@ flowchart LR
     R[Réglages]
   end
 
+  H -.->|first opening, replace| W((Bienvenue))
+  W -->|darija chosen / plus tard| H
   H -->|Continuer| L[Leçon]
   H -->|Révision du jour| REV((Révision))
   H -->|+ Ajouter un mot| QA[[Ajout rapide]]

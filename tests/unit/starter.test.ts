@@ -87,6 +87,16 @@ describe('Vocabulaire de départ: content', () => {
 });
 
 describe('starterRepo', () => {
+  it('sees an empty notebook only before any item or set (the first-opening welcome)', async () => {
+    expect(await starterRepo.notebookEmpty()).toBe(true);
+    const mine = await itemsRepo.create({ type: 'word', french: 'thé', darijaLatin: 'atay' });
+    expect(await starterRepo.notebookEmpty()).toBe(false);
+    await itemsRepo.deletePermanently(mine.id);
+    expect(await starterRepo.notebookEmpty()).toBe(true);
+    await starterRepo.add('dz');
+    expect(await starterRepo.notebookEmpty()).toBe(false);
+  });
+
   it('adds a set with its verbs, links, answers and categories', async () => {
     const r = await starterRepo.add('ma');
     const pack = buildPack('ma');

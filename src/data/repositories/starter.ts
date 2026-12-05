@@ -43,6 +43,11 @@ export const starterRepo = {
     return (await loadPack()).packCounts();
   },
 
+  /** First opening: nothing in the notebook yet (not even archived) and no set added. */
+  async notebookEmpty(): Promise<boolean> {
+    return (await db.items.count()) === 0 && !(await getMeta());
+  },
+
   async status(): Promise<StarterStatus | null> {
     const meta = await getMeta();
     if (!meta) return null;

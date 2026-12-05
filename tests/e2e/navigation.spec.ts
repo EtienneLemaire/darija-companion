@@ -445,3 +445,19 @@ test('library row → fiche → Modifier, then Back, Back returns to the library
   await page.goBack();
   await expect(page).toHaveURL(/\/bibliotheque\?q=ghali$/);
 });
+
+test.describe('first opening', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test('the welcome screen replaces Home: once answered, Back never returns to it', async ({ page }) => {
+    await page.goto('/');
+    await expect(page).toHaveURL(/\/bienvenue$/);
+    await page.getByRole('button', { name: 'Importer plus tard' }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await nav(page, 'Réglages');
+    await expect(page).toHaveURL(/\/reglages$/);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole('heading', { name: 'Ahlan.' })).toBeVisible();
+  });
+});

@@ -212,6 +212,9 @@ export const useLastBackupAt = () => useLiveQuery(() => backupRepo.lastBackupAt(
 /** Vocabulaire de départ added to the notebook; null = none. */
 export const useStarterStatus = () => useLiveQuery(() => starterRepo.status(), []);
 
+/** Nothing in the notebook and no Vocabulaire de départ: the welcome screen may be offered. */
+export const useNotebookEmpty = () => useLiveQuery(() => starterRepo.notebookEmpty(), []);
+
 /** True when the viewport matches (e.g. the desktop library from 900px). */
 export function useMediaQuery(query: string): boolean {
   const get = () => typeof window !== 'undefined' && !!window.matchMedia?.(query).matches;

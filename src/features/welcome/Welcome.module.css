@@ -1,0 +1,53 @@
+/* Focus screen: no bottom nav, so no room kept for it. */
+.page {
+  padding-bottom: calc(var(--safe-bottom) + 24px);
+  min-height: 100dvh;
+  justify-content: center;
+}
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.lead {
+  margin: 0;
+  font-size: 16px;
+  color: var(--text-2);
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.text {
+  margin: 0;
+  font-size: 15px;
+  color: var(--text-2);
+  line-height: 1.5;
+}
+.question {
+  margin: 4px 0 0;
+  font-weight: 600;
+  font-size: 15px;
+}
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.later {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: center;
+}

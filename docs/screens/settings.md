@@ -27,7 +27,8 @@ rhythm and display, installing the web app, and the credits.
   with the starter themes, the situations and a "Mots de base" theme. They arrive as new cards through the
   daily limit, **after** the new cards of the learner's own items (lessons first). Once added: count and how
   many were already reviewed, and "Retirer ceux pas encore révisés" (confirm), which also lets the learner
-  switch to the other darija.
+  switch to the other darija. The same set is offered once at the first opening ([Bienvenue](welcome.md));
+  "Importer plus tard" there points here.
 - **Arabic suggestions** on/off, with an explanation of how they work and that nothing is saved without a tap.
 - On the web: "Installer l'application"; storage status ("Stockage protégé ✓" or "Stockage non garanti —
   exporte régulièrement").

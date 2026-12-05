@@ -30,6 +30,7 @@ import { ToAskPage } from '../features/practice/ToAskPage';
 import { PronunciationPage } from '../features/pronunciation/PronunciationPage';
 import { ReviewPage } from '../features/review/ReviewPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
+import { WelcomePage } from '../features/welcome/WelcomePage';
 import { useTrackHistory } from '../platform/navigation';
 import { ToastProvider } from '../ui';
 import { AppLayout } from './AppLayout';
@@ -61,6 +62,7 @@ const router = createBrowserRouter(
       <Route element={<FocusLayout />}>
         <Route path="revision" element={<ReviewRoute />} />
         <Route path="pratiquer/prononciation" element={<PronunciationPage />} />
+        <Route path="bienvenue" element={<WelcomePage />} />
       </Route>
       <Route element={<AppLayout />}>
         <Route index element={<HomePage />} />

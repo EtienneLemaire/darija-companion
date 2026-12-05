@@ -67,12 +67,13 @@ Choices worth keeping:
 
 ## Links
 
-- **Arrives from:** app start; the "Accueil" tab; close (✕) of a Révision session; "Retour à l'accueil" of
+- **Arrives from:** app start; [Bienvenue](welcome.md) (first opening); the "Accueil" tab; close (✕) of a Révision session; "Retour à l'accueil" of
   Not Found; Dictionnaire back when opened directly.
 - **Leads to:** [Révision](review.md) (`/revision` or `/revision?nouvelles=N`), [Leçon](lesson.md),
   [Lesson form](lesson-form.md) (empty state), [Ajout rapide](quick-add.md), [Situation](situation.md),
   [Bibliothèque](library.md) (search, focused), [Réglages](settings.md) (backup), install sheet
-  ([shell](shell.md)).
+  ([shell](shell.md)). At the first opening (empty notebook, welcome not answered) it redirects to
+  [Bienvenue](welcome.md) instead of showing itself.
 
 ## Notes for later
 

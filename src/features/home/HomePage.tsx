@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Navigate } from 'react-router-dom';
 import { formatLongDate, formatShortDate, lessonNumberLabel } from '../../domain/dates';
 import {
   BACKUP_REMINDER_SNOOZE_DAYS,
@@ -9,6 +10,7 @@ import {
   useBackupReminder,
   useCurrentLesson,
   useLessonSummaries,
+  useNotebookEmpty,
   useSituationSummaries,
 } from '../../hooks/data';
 import { isMobile, runtime } from '../../platform/runtime';
@@ -28,6 +30,7 @@ import {
 import { useQuickAdd } from '../capture/QuickAddContext';
 import { BACKUP_REMINDER_KEY, dismissNow, INSTALL_HINT_KEY, readDismissedAt } from '../install/dismissals';
 import { useInstall } from '../install/useInstall';
+import { welcomeDone } from '../welcome/welcome';
 import { ReviewHero } from './ReviewHero';
 import s from './HomePage.module.css';
 
@@ -56,6 +59,10 @@ export function HomePage() {
     dismissNow(key, now);
     set(now);
   };
+
+  // First opening: offer the Vocabulaire de départ first (once).
+  const empty = useNotebookEmpty();
+  if (empty && !welcomeDone()) return <Navigate to="/bienvenue" replace />;
 
   const latest = summaries?.[0];
   // From Home, new items go to the current lesson (inferred from the dates, §3.2), if any.
