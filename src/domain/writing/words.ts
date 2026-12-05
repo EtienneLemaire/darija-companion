@@ -5,6 +5,9 @@ import type { WordPart } from './steps';
 
 // Vowel marks, superscript alif, tatweel: not letters to write.
 const TRANSPARENT = /[ً-ٰٟـ]/;
+// Hamza seats (and wasla): letterOf folds them into alif / waw / ya, but the steps don't teach them.
+// Other aliases are mere spelling variants from some keyboards (ک ی گ) and count as their letter.
+const HAMZA_SEATS = new Set(['أ', 'إ', 'آ', 'ٱ', 'ؤ', 'ئ']);
 
 /**
  * True when every letter of `arabic` is in `allowed` (letter ids): one word only (no space), at most
@@ -16,9 +19,9 @@ export function writableWith(arabic: string, allowed: ReadonlySet<string>, maxLe
   let n = 0;
   for (const ch of text) {
     if (TRANSPARENT.test(ch)) continue;
+    if (HAMZA_SEATS.has(ch)) return false;
     const l = letterOf(ch);
-    // أ إ آ fold into alif in letterOf, but they carry a hamza the steps don't teach.
-    if (!l || l.char !== ch || !allowed.has(l.id)) return false;
+    if (!l || !allowed.has(l.id)) return false;
     n++;
   }
   return n > 0 && n <= maxLetters;

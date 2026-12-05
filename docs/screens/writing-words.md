@@ -8,7 +8,7 @@
 
 ## Goal
 
-Write whole words with the letters of the steps so far, and see why the Arabic is shorter than the Latin.
+Write whole words with the letters learnt so far, and see why the Arabic is shorter than the Latin.
 
 ## For the learner
 
@@ -22,8 +22,13 @@ Write whole words with the letters of the steps so far, and see why the Arabic i
 ## Content and UX choices
 
 - The learner's own words first: not archived, not sentences, one word, Arabic typed or confirmed (never
-  `arabicOrigin: 'suggested'`), only letters already reached. Then the steps' built-in words (dar; bant,
-  bab, zit, bit; khobz, 7bib; 7lib, bzzaf, fin), short vowels written `a`.
+  `arabicOrigin: 'suggested'`). Then the steps' built-in words (dar; bant, bab, zit, bit; khobz, 7bib;
+  7lib, bzzaf, fin), short vowels written `a`.
+- Both use only the **learnt** letters of steps 1 to N (`?etape=N`, all steps when absent), not every
+  letter of those steps: the page can be opened before the earlier steps are done (a dictation validates
+  groups one by one, the end-of-path button opens step 7).
+- Keyboard spelling variants count as their letter (ک → ك, ی → ي, گ → ڭ); hamza seats (أ إ آ ؤ ئ) and ة
+  are never offered, the steps don't teach them.
 
 ## Links
 

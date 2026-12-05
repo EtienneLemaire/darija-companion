@@ -2,9 +2,11 @@ import { useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { contextualForms } from '../../domain/arabic/forms';
 import { letterById } from '../../domain/arabic/letters';
-import { lettersUpTo, stepByNumber, WRITING_STEPS, type WordPart } from '../../domain/writing/steps';
+import { knownLettersUpTo } from '../../domain/writing/progress';
+import { stepByNumber, WRITING_STEPS, type WordPart } from '../../domain/writing/steps';
 import { joinsSentence, partsSentences, writableWith } from '../../domain/writing/words';
 import { useWritableWords } from '../../hooks/data';
+import { useWritingProgress } from '../../platform/writingProgress';
 import {
   Button,
   cx,
@@ -38,7 +40,9 @@ interface Word {
 export function WordsPage() {
   const [params] = useSearchParams();
   const step = stepByNumber(Number(params.get('etape'))) ?? WRITING_STEPS[WRITING_STEPS.length - 1];
-  const letters = useMemo(() => lettersUpTo(step.n), [step.n]);
+  const progress = useWritingProgress();
+  // Only the letters actually learnt: a step's page can be opened before the earlier steps are done.
+  const letters = useMemo(() => knownLettersUpTo(progress, step.n), [progress, step.n]);
   const notebook = useWritableWords(letters);
   const words = useMemo<Word[]>(() => {
     const allowed = new Set(letters);
@@ -72,8 +76,8 @@ export function WordsPage() {
         <header className={s.header}>
           <PageTitle>Tes premiers mots</PageTitle>
           <p className={s.intro}>
-            Avec les lettres {step.n === 1 ? 'de l’étape 1' : `des étapes 1 à ${step.n}`}, tu peux déjà écrire
-            ces mots.
+            Avec les lettres que tu as apprises
+            {step.n === 1 ? ' à l’étape 1' : ` dans les étapes 1 à ${step.n}`}, tu peux déjà écrire ces mots.
           </p>
         </header>
 

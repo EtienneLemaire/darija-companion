@@ -7,6 +7,7 @@ import {
   dueLetters,
   emptyProgress,
   isLearnt,
+  knownLettersUpTo,
   levelOf,
   markKnown,
   markMissed,
@@ -129,6 +130,23 @@ describe('writing words', () => {
     expect(writableWith('أب', two)).toBe(false);
     expect(writableWith('بنت بنت', two)).toBe(false);
     expect(writableWith('زيتونة', new Set(lettersUpTo(7)))).toBe(false);
+  });
+
+  it('counts keyboard variants as their letter, but never a hamza seat', () => {
+    const all = new Set(lettersUpTo(7));
+    expect(writableWith('بیت', new Set(lettersUpTo(2)))).toBe(true); // Persian ya
+    expect(writableWith('کبیر', all)).toBe(true); // Persian kaf
+    expect(writableWith('گال', all)).toBe(true); // گ for ڭ
+    expect(writableWith('گال', new Set(lettersUpTo(6)))).toBe(false); // gaf is step 7
+    for (const w of ['أب', 'إبن', 'آب', 'ٱبن', 'رؤوس', 'بئر']) expect(writableWith(w, all), w).toBe(false);
+  });
+
+  it('offers only the learnt letters of the steps reached', () => {
+    let p = markKnown(emptyProgress(), stepByNumber(2)!.letters, T);
+    expect(knownLettersUpTo(p, 2)).toEqual([...stepByNumber(2)!.letters]);
+    p = markKnown(p, stepByNumber(1)!.letters, T);
+    expect(knownLettersUpTo(p, 2)).toEqual(lettersUpTo(2));
+    expect(knownLettersUpTo(p, 1)).toEqual(lettersUpTo(1));
   });
 
   it('explains short vowels, doubled consonants and joins', () => {

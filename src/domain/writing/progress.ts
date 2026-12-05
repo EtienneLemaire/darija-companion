@@ -1,7 +1,7 @@
 // Writing progress, letter by letter: the help fades (guidé → copie → mémoire), then a learnt letter comes
 // back to be rewritten from memory after a day, a week, a month. Pure functions over a plain object; the
 // platform layer keeps it in localStorage (device-local, like the pronunciation history).
-import { WRITING_STEPS, type WritingStep } from './steps';
+import { lettersUpTo, WRITING_STEPS, type WritingStep } from './steps';
 
 export type HelpLevel = 'guide' | 'copie' | 'memoire';
 export const LEVELS: readonly HelpLevel[] = ['guide', 'copie', 'memoire'];
@@ -132,6 +132,11 @@ export const nextLetter = (p: WritingProgress, step: WritingStep): string | unde
 /** Every learnt letter. */
 export const learntLetters = (p: WritingProgress): string[] =>
   Object.keys(p.letters).filter((id) => isLearnt(p, id));
+
+/** « Tes premiers mots »: the learnt letters among those of steps 1 to `n`. */
+export function knownLettersUpTo(p: WritingProgress, n: number): string[] {
+  return lettersUpTo(n).filter((id) => isLearnt(p, id));
+}
 
 /** « Faire le point »: two letters dictated per group checked. */
 export function dictationFor(steps: readonly number[]): string[] {

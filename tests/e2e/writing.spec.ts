@@ -69,6 +69,16 @@ test('Faire le point: a dictation validates a group, the path moves on; then Bac
 });
 
 test('reconnaître les points, then the first words with the short vowel not written', async ({ page }) => {
+  // Steps 1 and 2 learnt: the words only use learnt letters.
+  await page.addInitScript(() => {
+    const ids = ['alif', 'dal', 'dhal', 'ra', 'zay', 'waw', 'ba', 'ta', 'nun', 'ya', 'tha'];
+    const lp = { level: 'memoire', streak: 0, lastAt: 0, learntAt: 0, reviewStep: 1, dueAt: 9e15 };
+    if (!localStorage.getItem('darija.writing.v1'))
+      localStorage.setItem(
+        'darija.writing.v1',
+        JSON.stringify({ letters: Object.fromEntries(ids.map((id) => [id, lp])) }),
+      );
+  });
   await page.goto('/pratiquer/ecriture/points?etape=2');
   await expect(page.getByText('Question 1 sur 5')).toBeVisible();
   for (let i = 0; i < 5; i++) {
@@ -83,6 +93,13 @@ test('reconnaître les points, then the first words with the short vowel not wri
   await tryOnce(page, true);
   await page.getByRole('button', { name: /bab/ }).click();
   await expect(page.getByRole('heading', { name: 'bab', exact: true })).toBeVisible();
+});
+
+test('the first words never use a letter not learnt yet', async ({ page }) => {
+  // Nothing learnt: step 2's page has no word to offer.
+  await page.goto('/pratiquer/ecriture/mots?etape=2');
+  await expect(page.getByText('Pas encore de mot à écrire avec ces lettres')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'bant', exact: true })).toHaveCount(0);
 });
 
 test('Repères', async ({ page }) => {
