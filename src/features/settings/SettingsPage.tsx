@@ -327,7 +327,7 @@ function BackupSection() {
           Partager mon carnet
         </Button>
         <p className={s.text}>
-          Les enregistrements contiennent la voix de ton prof : demande-lui avant de partager.
+          Les enregistrements contiennent la voix de ton prof ou d’un natif : demande-lui avant de partager.
         </p>
       </div>
 

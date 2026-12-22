@@ -35,7 +35,7 @@ rhythm and display, installing the web app, and the credits.
 
 ## For the teacher
 
-- Sharing warns: "Les enregistrements contiennent la voix de ton prof : demande-lui avant de partager."
+- Sharing warns: "Les enregistrements contiennent la voix de ton prof ou d’un natif : demande-lui avant de partager."
 - The Vocabulaire de départ is written by the app, not by a teacher, and says so: "fais-les vérifier en cours,
   et corrige-les si ton prof les dit autrement". Editing an item keeps it in the notebook for good.
 

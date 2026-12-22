@@ -144,7 +144,7 @@ export function PronunciationLab() {
           <div className={s.demoBody}>
             <p>
               {lab.result.ok
-                ? `${lab.result.verdict} · distance ${lab.result.distance.toFixed(3)} (comme le prof ≤ ${PASS}, presque ≤ ${CLOSE})${lab.result.tempo ? ` · ${lab.result.tempo}` : ''}`
+                ? `${lab.result.verdict} · distance ${lab.result.distance.toFixed(3)} (comme le prof ≤ ${PASS}, presque ≤ ${CLOSE})${lab.result.tempo ? ` · ${lab.result.tempo}` : ''}${lab.result.spot ? ` · écart : ${lab.result.spot.place}, ${Math.round(lab.result.spot.learner.fromMs)}–${Math.round(lab.result.spot.learner.toMs)} ms` : ''}`
                 : `Non jugée : ${lab.result.reason}`}{' '}
               · {lab.result.elapsedMs} ms
             </p>

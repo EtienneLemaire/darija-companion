@@ -17,8 +17,8 @@ Tools to build, test and calibrate the app on a real phone. Not part of the lear
   "Charger 2 000 éléments (performance)", "Tout effacer" (confirm).
 - **Galerie des composants** (`/dev/ui`): every `src/ui` component, to compare with the Claude Design screens
   on the phone.
-- **Labo prononciation** (`/dev/prononciation`): record a take against an item's clip, see the distance and
-  verdict of [Écoute et répète](pronunciation.md), save the WAVs as « bien dit » or « mal dit exprès » in the
+- **Labo prononciation** (`/dev/prononciation`): record a take against an item's clip, see the distance,
+  verdict and passage that differs of [Écoute et répète](pronunciation.md), save the WAVs as « bien dit » or « mal dit exprès » in the
   git-ignored `fixtures-local/pronunciation/` to check the thresholds on one's own voice.
 - **Studio alphabet** (`/dev/alphabet`, temporary): record the name of every letter once (mic processing off,
   then the notebook clips' trim / normalise / Opus 24 kbps), listen, redo, send one `<letter id>.webm` per

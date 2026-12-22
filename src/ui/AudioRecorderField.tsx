@@ -56,7 +56,7 @@ export function AudioRecorderField({
           <span className={s.hint}>
             {unsupported
               ? 'Micro indisponible ici (il faut l’application ou une adresse localhost).'
-              : 'Idéalement, fais-la enregistrer par ton prof.'}
+              : 'Idéalement, fais-la enregistrer par ton prof ou un natif.'}
           </span>
         </>
       )}

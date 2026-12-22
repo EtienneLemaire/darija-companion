@@ -29,3 +29,6 @@ fixtures-local/
 
 # Python cache (scripts/voice-model)
 __pycache__/
+
+# Personal Claude Code settings
+.claude/settings.local.json

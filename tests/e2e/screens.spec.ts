@@ -151,6 +151,19 @@ test('screenshots of the designed screens with sample data', async ({ page }) =>
   await expect(page.getByText('Je veux le thé')).toBeVisible();
   await page.getByRole('button', { name: 'Voir les exemples enregistrés' }).click();
   await shot('16-constructeur');
+  await page.goto('/pratiquer/conjugaison');
+  await expect(page.getByText('vouloir')).toBeVisible();
+  await shot('16b-conjugaison');
+  await page.getByLabel('Ta réponse en darija').fill('bghit');
+  await page.getByRole('button', { name: 'Afficher la réponse' }).click();
+  await shot('16c-conjugaison-reponse');
+  await page.getByRole('button', { name: /^Hésité/ }).click();
+  for (let i = 0; i < 5; i++) {
+    await page.getByRole('button', { name: 'Afficher la réponse' }).click();
+    await page.getByRole('button', { name: /^Su/ }).click();
+  }
+  await expect(page.getByRole('heading', { name: 'Série terminée' })).toBeVisible();
+  await shot('16d-conjugaison-fin');
 
   await page.goto('/reglages');
   await shot('17-reglages');

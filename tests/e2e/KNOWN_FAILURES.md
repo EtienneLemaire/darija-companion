@@ -18,7 +18,7 @@ here.
 | `audio.spec.ts` › record on the edit page, play on the item page, icon in the library | No microphone: WebKit on Windows has no `getUserMedia` / `MediaRecorder`, the record button never shows ("Enregistrer la prononciation"). Times out (120 s). |
 | `audio.spec.ts` › review: no audio before the reveal on fr_dj, with the prompt on dj_fr | Same: it records a take first. Times out (120 s). |
 | `audio.spec.ts` › export with audio → wipe → replace import | Same: it records a take first. Times out (120 s). |
-| `pronunciation.spec.ts` › Pratiquer shows the mode, disabled without any recording | Pratiquer says "Micro indisponible sur cet appareil." instead of "Fais enregistrer des mots par ton prof pour commencer." |
+| `pronunciation.spec.ts` › Pratiquer shows the mode, disabled without any recording | Pratiquer says "Micro indisponible sur cet appareil." instead of "Fais enregistrer des mots par ton prof ou un natif pour commencer." |
 | `pronunciation.spec.ts` › a round: silent take not counted, 4 attempts… | No microphone: "Ton prof parle" never shows. |
 | `pronunciation.spec.ts` › a take like the teacher passes at once; Passer skips | No microphone. |
 | `pronunciation.spec.ts` › without the speech model, the series is still there… | No microphone. |

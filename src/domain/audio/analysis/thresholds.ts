@@ -29,4 +29,17 @@ export const T = {
   /** Learner / teacher speech length: tips only, about 1 % of correct takes get one. */
   tooFastR: 0.65,
   tooSlowR: 1.8,
+  /**
+   * Where a failed take differs (`locate.ts`), measured in §12: the alignment is smoothed over this
+   * many steps and its worst moment is the spot…
+   */
+  spotSmoothSteps: 9,
+  /** …unless this share of the speech is further than `spotFarCost`: then it's the whole word. */
+  spotFarCost: 0.4,
+  spotMaxShare: 0.6,
+  /** First and last part of the speech called « début » and « fin ». */
+  spotEdge: 0.3,
+  /** Half the passage replayed. Measured for words only; wider in a sentence, to hear the word around. */
+  spotHalfWordMs: 150,
+  spotHalfSentenceMs: 300,
 } as const;

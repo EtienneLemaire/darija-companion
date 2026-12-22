@@ -15,14 +15,17 @@ Make the learner **say words aloud after the teacher's recording**, and say whet
 
 - Listens to the teacher, repeats, sees how close it sounds on a meter: "Comme le prof", "Presque" or "Pas
   encore", with the previous try marked to see the progress. Up to 4 tries per item, 8 items per series.
-- Can always hear both versions one after the other ("Les deux"): the ear finds *what* differs.
+- When it isn't a pass, is told **where** it moves away from the teacher ("vers le début / le milieu / la fin") and can
+  replay just that passage, teacher then self. The ear finds *what* differs; no letter is named.
+- Can always hear both versions one after the other ("Les deux").
 - Is told plainly what can slip through: a single different letter (ح said h), a doubled consonant too short.
 - Chooses what to practise: Tout / Dernière leçon (only if it has recordings) / Mots / Phrases.
 
 ## For the teacher
 
-- **Only the teacher's recordings are used**: the entry in Pratiquer is disabled until the teacher has
-  recorded items ("Fais enregistrer des mots par ton prof pour commencer."). The learner's takes stay in
+- **Only the notebook's recordings are used**, by the teacher or another native speaker (the screen says "prof" for
+  both): the entry in Pratiquer is disabled until there is one ("Fais enregistrer des mots par ton prof ou un natif
+  pour commencer."). The learner's takes stay in
   memory, are never saved and never exported.
 - Items not managed after 4 tries: "On le garde pour plus tard" + **"À demander au prof"** (preview of the
   question). The summary offers the same per item, so the teacher can model it at the
@@ -39,8 +42,10 @@ Make the learner **say words aloud after the teacher's recording**, and say whet
   "Ton prof parle" → mic "À toi · 0:02" (auto-stop: "Je m'arrête tout seul quand tu as fini") → "Je compare…",
   plus "Réécouter" and "Passer".
 - **Feedback**: success hero or one short message, the closeness meter (pass mark, previous try), a "Conseil"
-  line on speed only (never blocks), replay teacher / self / both, retry, next, skip. It never says *where* the
-  difference is: measured, that was right only half the time.
+  line on speed only (never blocks), replay teacher / self / both, retry, next, skip. When the
+  difference is mostly in one place, the message says where and offers **"Écouter ce passage : prof, puis moi"**
+  (0.3 s of each); when the whole word is off, it says nothing about the place. Measured: the passage is the right one
+  94 % of the time on altered clean words, less on real mistakes, so it's worded as a lead ("surtout vers").
 - **Summary** ("Série terminée"): "5 / 8" in game mode (or "8 éléments écoutés" in compare mode), a lead
   ("5 sur 8 comme le prof. 3 du premier coup. 3 à garder pour la prochaine leçon."), one row per item with
   dots and "À demander", **Terminer** / **Encore une série**.

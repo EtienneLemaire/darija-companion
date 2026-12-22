@@ -11,7 +11,7 @@ test('Pratiquer shows the mode, disabled without any recording', async ({ page }
   await loadSample(page);
   await page.goto('/pratiquer');
   await expect(page.getByRole('heading', { name: "S'entraîner" })).toBeVisible();
-  await expect(page.getByText('Fais enregistrer des mots par ton prof pour commencer.')).toBeVisible();
+  await expect(page.getByText('Fais enregistrer des mots par ton prof ou un natif pour commencer.')).toBeVisible();
   await expect(page.getByRole('link', { name: /Écoute et répète/ })).toHaveCount(0);
 });
 
@@ -21,7 +21,7 @@ test('a round: silent take not counted, 4 attempts, À demander, summary', async
   await scriptTakes(page, [TAKES.silent, TAKES.wrong]);
   await importCarnet(page);
   await page.goto('/pratiquer');
-  await expect(page.getByText('1 élément enregistré par ton prof')).toBeVisible();
+  await expect(page.getByText('1 élément enregistré')).toBeVisible();
   await startSeries(page);
 
   // The teacher's clip plays, then the take starts.
@@ -54,6 +54,43 @@ test('a round: silent take not counted, 4 attempts, À demander, summary', async
   await page.getByRole('button', { name: 'Terminer' }).click();
   await page.goto('/a-demander');
   await expect(page.getByText('Prononciation de « sb3a » ?')).toBeVisible();
+});
+
+test('one wrong sound: says where, and plays that passage in both recordings', async ({ page }) => {
+  xfailOnIphone('No microphone in WebKit on Windows (KNOWN_FAILURES.md)');
+  await page.addInitScript(() => {
+    const played: Array<{ from: number; length: number }> = [];
+    (window as unknown as { __played: typeof played }).__played = played;
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (when = 0, from = 0, length = 0) {
+      played.push({ from, length });
+      return start.call(this, when, from, length);
+    };
+  });
+  await scriptTakes(page, [TAKES.near, TAKES.good]);
+  await importCarnet(page);
+  await startSeries(page);
+  await finishTake(page);
+  await expect(page.getByText('Presque', { exact: true })).toBeVisible();
+  await expect(page.getByText("C'est surtout vers la fin que ça s'éloigne du prof.")).toBeVisible();
+
+  await page.getByRole('button', { name: /Écouter ce passage/ }).click();
+  const played = () =>
+    page.evaluate(
+      () => (window as unknown as { __played: Array<{ from: number; length: number }> }).__played,
+    );
+  await expect.poll(async () => (await played()).length).toBe(2);
+  for (const p of await played()) {
+    expect(p.from).toBeGreaterThan(0);
+    expect(p.length).toBeGreaterThan(0.2);
+    expect(p.length).toBeLessThanOrEqual(0.301);
+  }
+
+  // A pass has nothing to point at.
+  await page.getByRole('button', { name: 'Réessayer' }).click();
+  await finishTake(page);
+  await expect(page.getByText('Comme le prof', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Écouter ce passage/ })).toHaveCount(0);
 });
 
 test('a take like the teacher passes at once; Passer skips', async ({ page }) => {

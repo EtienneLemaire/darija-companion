@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { toAskRepo, type PronunciationItem } from '../../data';
-import { MIC_PROCESSING, T, type Verdict } from '../../domain/audio/analysis';
+import { MIC_PROCESSING, T, type Passage, type Verdict } from '../../domain/audio/analysis';
 import { createAutoStop, type AutoStop } from '../../domain/audio/autostop';
 import { askText } from '../../domain/pronunciation/messages';
 import { createPicker, type PoolFilter } from '../../domain/pronunciation/picker';
@@ -13,7 +13,7 @@ import {
 } from '../../domain/pronunciation/session';
 import { useItemAudioFor, useSettings } from '../../hooks/data';
 import type { AnalysisClient, TeacherInfo } from '../../platform/analysis';
-import { player } from '../../platform/player';
+import { player, type PlayableClip } from '../../platform/player';
 import { readHistory, recordResult, recordSkip } from '../../platform/pronunciationHistory';
 import { RecorderError, type Recorder, type Recording } from '../../platform/recorder';
 import {
@@ -50,6 +50,14 @@ const micMessage = (e: unknown) =>
     : e instanceof Error
       ? e.message
       : 'Micro indisponible.';
+
+/** One passage of a clip. Its times count from the clip as played (after the trim, if it has one). */
+const cut = (c: PlayableClip, p: Passage): PlayableClip => ({
+  data: c.data,
+  mime: c.mime,
+  trimStartMs: (c.trimStartMs ?? 0) + p.fromMs,
+  trimEndMs: (c.trimStartMs ?? 0) + p.toMs,
+});
 
 const clock = (ms: number) => {
   const sec = Math.floor(Math.max(0, ms) / 1000);
@@ -376,18 +384,27 @@ export function Game({
     clearTimeout(bothTimer.current);
     if (take) void player.play({ data: take.data, mime: take.mime }, SELF_KEY).catch(() => undefined);
   };
-  const playBoth = () => {
-    if (!clip) return;
+  /** The teacher, then the learner: whole, or only the passage that differs. */
+  const playPair = (prof: PlayableClip, self: PlayableClip | null) => {
     clearTimeout(bothTimer.current);
     let started = false;
     const unsub = player.subscribe((k) => {
       if (k === TEACHER_KEY) started = true;
       else if (started) {
         unsub();
-        if (k === null && take) bothTimer.current = window.setTimeout(playSelf, BOTH_GAP_MS);
+        if (k === null && self)
+          bothTimer.current = window.setTimeout(
+            () => void player.play(self, SELF_KEY).catch(() => undefined),
+            BOTH_GAP_MS,
+          );
       }
     });
-    void player.play(clip, TEACHER_KEY).catch(() => unsub());
+    void player.play(prof, TEACHER_KEY).catch(() => unsub());
+  };
+  const playBoth = () => clip && playPair(clip, take);
+  const playSpot = () => {
+    const spot = result?.ok ? result.spot : undefined;
+    if (clip && take && spot) playPair(cut(clip, spot.teacher), cut(take, spot.learner));
   };
   useEffect(() => () => clearTimeout(bothTimer.current), []);
 
@@ -473,6 +490,7 @@ export function Game({
           onPlayTeacher={playTeacher}
           onPlaySelf={playSelf}
           onPlayBoth={playBoth}
+          onPlaySpot={playSpot}
           onRetry={retry}
           onNext={next}
           onSkip={skip}

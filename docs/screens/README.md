@@ -33,7 +33,7 @@ to them during the lesson), and **they answer the *À demander* list** at the ne
 | **L1 · Tab** | `AppLayout` | Bottom nav (< 900 px) / sidebar (≥ 900 px), always visible | Accueil, Leçons, Bibliothèque, Pratiquer, Réglages |
 | **L2 · Sub-page** | `AppLayout` | `PageHeader` with a back link that goes *up* (back in history when the parent is the previous entry, otherwise replacing this page; never pushed). Every sub-page lights a tab: the one its URL starts with, or its parent tab (`AppLayout`'s `parentTab`: Fiche, Modifier and Dictionnaire → Bibliothèque; Mémo and À demander → Leçons) | Leçon, Lesson form, Fiche, Item edit, Proposer l'arabe, Mémo, Situation, Constructeur, À demander, Dictionnaire, Alphabet, Nombres, Écrire l’arabe |
 | **L3 · Sub-sub-page** | `AppLayout` | Back link to its L2 parent | Construire un nombre; the Écriture sub-screens (Découvrir une lettre, S’exercer, Quelle lettre ?, Premiers mots, Repères, Faire le point) |
-| **Focus** | `FocusLayout` | No nav, no update toast; close (✕) / back only. Full screen, one task | Révision (+ end-of-session), Écoute et répète (start, rounds, summary), Bienvenue (first opening only) |
+| **Focus** | `FocusLayout` | No nav, no update toast; close (✕) / back only. Full screen, one task | Révision (+ end-of-session), Écoute et répète (start, rounds, summary), Conjugaison (series, summary), Bienvenue (first opening only) |
 | **Overlay · global** | Portal, any screen | Bottom sheet; Android back / browser back closes it | Quick Add (+ "replace the draft?"), install sheet, update toast (AppLayout only), toasts |
 | **Overlay · local** | Inside one screen | Bottom sheet on phone, side panel ≥ 900 px; open state often in the URL | Letter fiche, number fiche, library "Filtres" sheet (+ theme manager), Modifier's section sheets, situation menu, pronunciation "Critères" |
 | **Dev** | `AppLayout` | Réglages › Développement only | `/dev/ui`, `/dev/prononciation`, `/dev/alphabet` |
@@ -61,6 +61,7 @@ click away on desktop.
 | [Constructeur de phrases](sentence-builder.md) | `/pratiquer/constructeur` | L2 | Consolidate, Feed | `features/practice/SentenceBuilderPage.tsx` |
 | [À demander](to-ask.md) | `/a-demander` | L2 (tab Leçons) | Feed | `features/practice/ToAskPage.tsx`, `AskBox.tsx` |
 | [Dictionnaire](dictionary.md) | `/dictionnaire` | L2 (tab Bibliothèque) | Consolidate, Feed | `features/dictionary/DictionaryPage.tsx` |
+| [Conjugaison](conjugation.md) | `/pratiquer/conjugaison` | Focus | Consolidate, Feed | `features/practice/ConjugationPage.tsx` |
 | [Écoute et répète](pronunciation.md) | `/pratiquer/prononciation` | Focus | Consolidate, Feed | `features/pronunciation/*` |
 | [Alphabet arabe](alphabet.md) | `/pratiquer/alphabet` | L2 | Consolidate | `features/alphabet/*` |
 | [Nombres](numbers.md) | `/pratiquer/nombres` | L2 | Consolidate | `features/numbers/NumbersPage.tsx`, `NumberSheet.tsx` |
@@ -132,6 +133,7 @@ flowchart LR
   P -->|Revoir mes erreurs| REV
   P --> SIT
   P --> SB[Constructeur]
+  P --> CJ((Conjugaison))
   P --> PR((Écoute et répète))
   P --> AL[Alphabet]
   P --> N[Nombres]
@@ -154,6 +156,7 @@ flowchart LR
   SIT -->|Me tester| REV
   SIT -->|Demander au prof| ASK
   SB -->|Demander au prof| ASK
+  CJ -->|Demander au prof| ASK
   D -->|Ajouter au carnet| QA
   D -->|Demander au prof| ASK
   D -->|chercher dans ta bibliothèque| B
@@ -171,7 +174,7 @@ flowchart LR
 
 Writes to *À demander* (the "feed the next lesson" exits), every one labelled **"Demander au prof"** with the
 question-bubble icon (the list itself keeps the noun *À demander*): Leçons' "Prochaine leçon" card (AskBox),
-Situation (AskBox), Constructeur, Dictionnaire (per result and "Introuvable"), Fiche (dictionary words; a verb
+Situation (AskBox), Constructeur, Conjugaison (each form, after the reveal, and summary), Dictionnaire (per result and "Introuvable"), Fiche (dictionary words; a verb
 tense's conjugation line), Nombres (number fiche), Écoute et répète (feedback and summary), Révision (read-only
 fiche drawer: AskBox; *Cette carte résiste* › Demander au prof; Fin de séance › À retravailler › Demander au
 prof — both keep the item id), Leçon (a note's question icon), À demander itself. **Not** yet from: Alphabet, Écriture.
@@ -192,7 +195,7 @@ left it.
 5. **Situations are both a theme and a page.** They're now created on Pratiquer ("+ Nouvelle situation"),
    renamed / deleted on their page ("Gérer"), and themes are managed from the library's Filtres sheet; Réglages
    no longer manages them. Attached to items in Quick Add / Modifier; tested through Révision (`?situation=`).
-6. **Focus screens return to their caller**: Révision and Écoute et répète go back to the screen they were
+6. **Focus screens return to their caller**: Révision, Conjugaison and Écoute et répète go back to the screen they were
    opened from; their fixed places (`/`, the situation, `/pratiquer`) are only the fallback when the app was
    opened on them.
 7. **Overlays with state in the URL** (`?lettre=`, `?nombre=`, `?sel=`, library filters) can be linked to

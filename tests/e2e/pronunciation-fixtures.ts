@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
 import { encodeWav } from '../../src/domain/audio/wav';
 import { RATE, silence } from '../unit/synth';
+import { oneWrongSound } from '../unit/takes';
 
 /**
  * Pronunciation e2e fixtures: a "carnet" with one item and its clip, and takes for the scripted fake
@@ -17,6 +18,8 @@ export const TAKES = {
   good: voice('seven-b').toString('base64'),
   /** Another word. */
   wrong: voice('open-b').toString('base64'),
+  /** The right word with one wrong sound: « presque », and the passage to replay. */
+  near: Buffer.from(encodeWav(oneWrongSound().samples, RATE)).toString('base64'),
   silent: Buffer.from(encodeWav(silence(1200), RATE)).toString('base64'),
 };
 

@@ -15,3 +15,16 @@ export function leechQuestion(darija: string, arabic: string | undefined, french
 export function reworkQuestion(darija: string, arabic: string | undefined, french: string): string {
   return `${head(darija, arabic, french)} : à revoir avec toi`;
 }
+
+/** Pratiquer › Conjugaison: one form to check, with what the learner typed when it differs. */
+export function conjugationQuestion(q: {
+  verb: string;
+  french: string;
+  person: string;
+  tense: string;
+  form: string;
+  mine?: string;
+}): string {
+  const mine = q.mine?.trim();
+  return `Conjugaison : ${q.verb} — ${q.french}, ${q.person}, ${q.tense} : ${q.form} ?${mine ? ` (ma version : ${mine})` : ''}`;
+}

@@ -377,6 +377,24 @@
 .findingTitle {
   font-weight: 600;
 }
+.spotBtn {
+  align-self: flex-start;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 0 14px;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--accent-text-strong);
+  font: 600 14px var(--font-ui);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.spotBtn svg {
+  flex: none;
+  fill: currentColor;
+}
 .note {
   background: var(--surface);
   border: 1px dashed var(--border-dashed);

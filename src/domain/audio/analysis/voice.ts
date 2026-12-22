@@ -37,11 +37,15 @@ const LEARNER_STEP = 2;
 /** Share of the path that counts: one wrong sound is short and would vanish in a plain average. */
 const WORST_SHARE = 0.25;
 
-/**
- * How differently two takes sound: 0 = identical, about 1 = unrelated. The takes are aligned (DTW on
- * cosine distances, so speaking slower costs nothing), then the worst quarter of the path is averaged.
- */
-export function voiceDistance(teacher: Voiceprint, learner: Voiceprint): number | null {
+/** One step of the alignment: a teacher frame facing a learner frame, and how far apart they sound. */
+export interface AlignedStep {
+  teacher: number;
+  learner: number;
+  cost: number;
+}
+
+/** Aligns two takes (DTW on cosine distances, so speaking slower costs nothing), first step first. */
+export function alignTakes(teacher: Voiceprint, learner: Voiceprint): AlignedStep[] | null {
   const { n, dim } = teacher;
   const m = learner.n;
   if (!n || !m || dim !== learner.dim) return null;
@@ -72,17 +76,27 @@ export function voiceDistance(teacher: Voiceprint, learner: Voiceprint): number 
     [prev, row] = [row, prev];
   }
 
-  const costs: number[] = [];
+  const steps: AlignedStep[] = [];
   let i = n - 1;
   let j = m - 1;
   for (;;) {
-    costs.push(dist[i * m + j]);
+    steps.push({ teacher: i, learner: j, cost: dist[i * m + j] });
     if (!i && !j) break;
     const step = from[i * m + j];
     if (step !== LEARNER_STEP) i--;
     if (step !== TEACHER_STEP) j--;
   }
-  costs.sort((a, b) => b - a);
+  return steps.reverse();
+}
+
+/**
+ * How differently two takes sound: 0 = identical, about 1 = unrelated. The average of the worst
+ * quarter of their alignment.
+ */
+export function voiceDistance(teacher: Voiceprint, learner: Voiceprint): number | null {
+  const steps = alignTakes(teacher, learner);
+  if (!steps) return null;
+  const costs = steps.map((s) => s.cost).sort((a, b) => b - a);
   const worst = costs.slice(0, Math.max(1, Math.floor(costs.length * WORST_SHARE)));
   return worst.reduce((sum, c) => sum + c, 0) / worst.length;
 }

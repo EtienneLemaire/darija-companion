@@ -109,6 +109,9 @@ export const useItemCards = (itemId: string | undefined) =>
 export const useMudari = (verbIds: string[]) =>
   useLiveQuery(() => itemsRepo.mudariOf(verbIds), [verbIds.join(',')]);
 
+/** Verbs with their saved forms (Pratiquer › Conjugaison). */
+export const useConjugationPool = () => useLiveQuery(() => itemsRepo.conjugationPool(), []);
+
 export const useStatusMap = (ids: string[]) => useLiveQuery(() => cardsRepo.statusMap(ids), [ids.join(',')]);
 
 /** The item's recording; null = none. */

@@ -101,6 +101,7 @@ speaking than recognising it (`dj_fr`); both directions exist because they are s
 | Flashcard `fr_dj` / `dj_fr` | Core memory | Prompt shows only the question; answer revealed by tap; learner self-rates |
 | Cloze | Words in context | One hidden word per known sentence |
 | Sentence builder | Reuse words in new sentences | Frame + slot (`Bghit ___`), built from the learner's own items |
+| Conjugation | Say the right person of a known verb | Verb + person + tense, saved forms only, `howa` is the hint and never asked; self-rated, no schedule |
 | Situations | Chunks for real scenes (café, souk, taxi, directions, family) | Phrases > lone words; a short dialogue is the end goal |
 | Writing in Arabic | Optional script practice | Visual comparison only, never grades the card |
 | Alphabet / keyboard | Learn letters while using them | Letter names and forms from `src/domain/arabic/letters.ts` |
@@ -128,11 +129,14 @@ Guidelines for any new exercise:
 Items can carry one recording of the right pronunciation ([AUDIO_PLAN.md](../../../AUDIO_PLAN.md)). The
 learning rules behind it:
 
-- **The teacher's voice is the reference**, like the teacher's spelling. The intended use is handing the phone
-  to the teacher during the lesson. Encourage that in the UI (*« Idéalement, fais-la enregistrer par ton
-  prof. »*); never present the learner's own take as the model.
-- **No generated audio.** No text-to-speech, no audio downloaded or bundled for the learner's items: it would
-  be MSA-flavoured or from another region, and it would compete with the teacher's version.
+- **A native speaker's voice is the reference**: the teacher, or any native of the variety being learnt (family,
+  friend, neighbour). The easiest is handing the phone to one of them. Encourage that in the UI (*« Idéalement,
+  fais-la enregistrer par ton prof ou un natif. »*); never present the learner's own take as the model.
+- **Published native recordings are allowed, as a stand-in.** Only real people saying that very word in Darija
+  (not MSA), as a clean single take, in the same variety as the item (Moroccan or Algerian), with a licence that
+  allows it and the speaker credited. The UI says whose voice it is and where they're from when known. It never
+  replaces a recording the learner made, and theirs replaces it. Unsure of the word or the variety: leave it out.
+- **No generated audio.** No text-to-speech: it would be MSA-flavoured and teach sounds nobody makes.
 - **Audio is optional everywhere.** An item without a recording works exactly as before; no exercise or card may
   require one, and features that use audio hide themselves when there is none.
 - **Active recall before listening.** On a card whose answer is the Darija (`fr_dj`, `cloze`), the recording
@@ -142,13 +146,13 @@ learning rules behind it:
   the learner's take with the teacher's clip, with a small speech model on the device (no transcription). It
   says « comme le prof », « presque » or « pas encore »; it never rates a card, never touches the schedule,
   and self-rating on cards stays with the learner. It says plainly that one wrong letter can slip through,
-  and never points at a letter. Any new check needs numbers on real recordings first
+  and never names a letter: it only replays the passage that differs most, as a lead. Any new check needs numbers on real recordings first
   ([PRONUNCIATION_PLAN.md](../../../PRONUNCIATION_PLAN.md) §12). Learner takes stay in memory: never stored,
   never exported.
 - **Don't cut sounds.** Automatic trimming keeps generous margins: Darija endings are often quiet (final `h`,
   `7`, `3`, unreleased stops), and a clipped ending teaches a wrong form.
-- **Shared recordings are someone's voice.** A notebook shared with other learners carries the teacher's voice;
-  the UI reminds the learner to ask the teacher first. Shared content arrives as new cards through
+- **Shared recordings are someone's voice.** A notebook shared with other learners carries the voice of
+  the teacher or another native; the UI reminds the learner to ask them first. Shared content arrives as new cards through
   `dailyNewLimit`, never with the sender's review state.
 
 ## Content written by Claude (seed, examples, templates, suggestions)
@@ -181,6 +185,6 @@ Worth surfacing in tips, notes or grammar callouts:
 - Active recall before reveal; learner self-rates.
 - Built on the learner's own items; the teacher's version is never overridden.
 - A path to *À demander* for doubts.
-- Audio, if any, is the teacher's recording: optional, after the reveal when it would give the answer, never
+- Audio, if any, is a native speaker's recording (the teacher or another): optional, after the reveal when it would give the answer, never
   generated and never used to grade.
 - Works offline, with no network.

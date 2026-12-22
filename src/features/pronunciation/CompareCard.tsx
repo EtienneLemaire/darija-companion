@@ -8,6 +8,10 @@ export function CompareCard({ bare }: { bare?: boolean }) {
       <p className={s.compareText}>
         Les sons de ta prise avec ceux du prof, du début à la fin. Ta voix et ta vitesse comptent peu.
       </p>
+      <p className={s.compareText}>
+        Si ça ne passe pas, je te fais réécouter le passage qui s'éloigne le plus. C'est une piste : ton
+        oreille décide.
+      </p>
       <p className={s.compareNote}>
         Je peux laisser passer une seule lettre différente (
         <span className="ar" lang="ar" dir="rtl">

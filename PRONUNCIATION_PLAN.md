@@ -552,10 +552,31 @@ If the model can't run on a device, the series falls back to listen and compare 
 Same clean words, altered (measured before compression, at 0.48): 0.7 × speed 87 %, 1.4 × speed 79 %, loud noise
 (10 dB) 79 %. A phone's bandwidth changed nothing.
 
+### Where it differs (`locate.ts`)
+
+When a take isn't a pass, the same alignment gives the passage that moves away the most: « vers le début / le milieu /
+la fin », and 0.3 s to replay in both recordings (0.6 s in a sentence, not measured). It never changes the verdict. The
+hint is dropped when most of the word differs.
+
+A first try (start / middle / end, checked against the spelling of rough clips) was right half the time and wasn't
+shown. Checked again on clean words (Arabic Speech Commands, learner ≠ teacher) that passed, then had 0.10–0.18 s
+replaced, cut or added in the learner's own voice, so the right answer is known:
+
+| Of the takes that no longer pass | |
+|---|---|
+| The passage holds the altered sound (app code, teacher clip trimmed as saved, 181 hints) | 94 % |
+| A random passage of the same length | 47 % |
+| A hint is given | about 80 % |
+| A hint is given for another word altogether (should be rare) | 16 % |
+
+The same edit with the *same* sound pasted back makes 1.5 % of takes fail: the edit itself isn't what is heard. On real
+mistakes (rough MSWC clips, one letter apart, not a pass) the spot is within a quarter of the word of the letter 67 %
+of the time, 41 % at random: a lead, hence « vers » and a passage to listen to.
+
 ### Limits
 
 - **One wrong letter often passes** (about 1 in 3): ح said h, a doubled consonant held too short. The screen says so.
-- **It can't say where the difference is.** Tried: right about half the time, so not shown.
+- **It can't name the wrong letter**, only the passage (above). A dropped sound is harder to place than a wrong one.
 - No learner of Darija was in the data, only native speakers. Check with the lab (`/dev/prononciation`): save takes
   « bien dit » and « mal dit exprès » in `fixtures-local/pronunciation/<date>/`, then run
   `tests/unit/pronunciation-calibration.test.ts`.

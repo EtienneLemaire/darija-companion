@@ -1,6 +1,12 @@
 import type { PronunciationItem } from '../../data';
 import { PASS_MARK } from '../../domain/audio/analysis';
-import { attemptLabel, TEMPO_TEXT, UNCOUNTED_TEXT, VERDICT_TEXT } from '../../domain/pronunciation/messages';
+import {
+  attemptLabel,
+  PLACE_TEXT,
+  TEMPO_TEXT,
+  UNCOUNTED_TEXT,
+  VERDICT_TEXT,
+} from '../../domain/pronunciation/messages';
 import { MAX_ATTEMPTS, type Round, type SessionState } from '../../domain/pronunciation/session';
 import { AttemptDots, Button, ClosenessMeter, Icon, type AttemptDot } from '../../ui';
 import type { Analysed } from './format';
@@ -8,8 +14,8 @@ import { ItemHead } from './parts';
 import s from './Pronunciation.module.css';
 
 /**
- * After a take (PRONUNCIATION_PLAN.md §12): how close it sounds, one short message, the two versions
- * to replay, then retry / skip / next.
+ * After a take (PRONUNCIATION_PLAN.md §12): how close it sounds, one short message (with the passage
+ * that differs most, when there is one), the two versions to replay, then retry / skip / next.
  */
 export function Feedback({
   item,
@@ -25,6 +31,7 @@ export function Feedback({
   onPlayTeacher,
   onPlaySelf,
   onPlayBoth,
+  onPlaySpot,
   onRetry,
   onNext,
   onSkip,
@@ -43,6 +50,8 @@ export function Feedback({
   onPlayTeacher: () => void;
   onPlaySelf: () => void;
   onPlayBoth: () => void;
+  /** The passage that differs most: the teacher's, then the learner's. */
+  onPlaySpot: () => void;
   onRetry: () => void;
   onNext: () => void;
   onSkip: () => void;
@@ -95,7 +104,13 @@ export function Feedback({
       {judged && !passed && (
         <div role="status" className={s.finding}>
           <span className={s.findingTitle}>{VERDICT_TEXT[judged.verdict].title}</span>
-          <span>{VERDICT_TEXT[judged.verdict].text}</span>
+          <span>{judged.spot ? PLACE_TEXT[judged.spot.place] : VERDICT_TEXT[judged.verdict].text}</span>
+          {judged.spot && (
+            <button type="button" className={s.spotBtn} onClick={onPlaySpot}>
+              <Icon name="play" size={16} />
+              Écouter ce passage : prof, puis moi
+            </button>
+          )}
         </div>
       )}
 

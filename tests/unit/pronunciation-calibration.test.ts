@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { CompareResult } from '../../src/domain/audio/analysis';
 import { createAnalysisCore } from '../../src/platform/analysisCore';
-import { loadVoiceModel, readWav } from './voice';
+import { readWav } from './takes';
+import { loadVoiceModel } from './voice';
 
 /**
  * Your own recordings against the thresholds: takes saved from the dev lab (`/dev/prononciation`) in
@@ -20,7 +21,8 @@ describe.skipIf(days.length === 0)('pronunciation calibration (fixtures-local)',
     const dir = join(ROOT, day);
     const embed = await loadVoiceModel();
     const core = createAnalysisCore(async () => embed);
-    const rows: Array<{ take: string; label: string; distance?: string; verdict: string }> = [];
+    const rows: Array<{ take: string; label: string; distance?: string; verdict: string; spot?: string }> =
+      [];
     for (const file of readdirSync(dir)) {
       const m = /^(.+)__(ok|wrong)__\d+\.wav$/.exec(file);
       if (!m) continue;
@@ -32,6 +34,7 @@ describe.skipIf(days.length === 0)('pronunciation calibration (fixtures-local)',
         label: m[2],
         distance: r.ok ? r.distance.toFixed(3) : undefined,
         verdict: r.ok ? r.verdict : r.reason,
+        spot: r.ok && r.spot ? `${r.spot.place} ${Math.round(r.spot.learner.fromMs)} ms` : undefined,
       });
     }
     console.table(rows);

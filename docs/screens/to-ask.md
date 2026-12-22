@@ -34,6 +34,7 @@ number to check.
 | Dictionnaire (not found) | « Comment dit-on « … » ? » |
 | Fiche (dictionary item) | « On dit « … » (…) pour « … » ? » |
 | Nombres (number fiche) | « Nombre 5 : khamsa » |
+| Conjugaison (after the reveal, summary) | « Conjugaison : kteb — écrire, 7na, accompli : ktebna ? (ma version : …) » |
 | Écoute et répète | the item + what differed |
 | Révision › Cette carte résiste › Demander au prof | « daba (دابا) — maintenant : je n'arrive pas à la retenir, une astuce ? » (`itemId`, reason `leech`) |
 | Révision › Fin de séance › À retravailler › Demander au prof | « flous (فلوس) — argent : à revoir avec toi » (`itemId`, reason `rework`) |

@@ -1,17 +1,15 @@
 import { findSpeechBounds, frameEnergies, type SpeechBounds } from '../bounds';
 import { finalise } from '../process';
+import { findSpot, type Located, type Spot } from './locate';
 import { CLOSE, PASS, T } from './thresholds';
-import { voiceDistance, type Voiceprint } from './voice';
+import { voiceDistance } from './voice';
 
 export { CLOSE, MIC_PROCESSING, PASS, T } from './thresholds';
+export type { Passage, Place, Spot } from './locate';
 export type { Voiceprint } from './voice';
 
 /** A take ready to compare. */
-export interface Take {
-  voice: Voiceprint;
-  /** Length of the speech, silences around it excluded. */
-  speechMs: number;
-}
+export type Take = Located;
 
 export type Verdict = 'same' | 'close' | 'different';
 export type Tempo = 'tooFast' | 'tooSlow';
@@ -26,6 +24,8 @@ export type CompareResult =
       /** The same on a 0–1 scale to draw, `PASS_MARK` being the pass. */
       closeness: number;
       tempo?: Tempo;
+      /** Not a pass, and the difference is mostly in one place. */
+      spot?: Spot;
     };
 
 /** Where the pass sits on the closeness scale. */
@@ -53,12 +53,15 @@ export function compareTakes(teacher: Take, learner: Take, kind: 'word' | 'sente
   const distance = voiceDistance(teacher.voice, learner.voice);
   if (distance === null) return { ok: false, reason: 'failed' };
   const tempo = r < T.tooFastR ? 'tooFast' : kind === 'sentence' && r > T.tooSlowR ? 'tooSlow' : undefined;
+  const verdict = distance <= PASS ? 'same' : distance <= CLOSE ? 'close' : 'different';
+  const spot = verdict === 'same' ? undefined : findSpot(teacher, learner, kind);
   return {
     ok: true,
-    verdict: distance <= PASS ? 'same' : distance <= CLOSE ? 'close' : 'different',
+    verdict,
     distance,
     closeness: closenessOf(distance),
     ...(tempo ? { tempo } : {}),
+    ...(spot ? { spot } : {}),
   };
 }
 
@@ -82,12 +85,17 @@ export function speechBounds(samples: Float32Array): SpeechBounds | null {
   return boundsOf(samples, false);
 }
 
+/** The speech with the margins `prepareTake` keeps. */
+export function keptBounds(samples: Float32Array): SpeechBounds | null {
+  return boundsOf(samples, true);
+}
+
 /**
  * Same trim + normalisation for both takes, 16 kHz mono: speech with its margins, peak-normalised.
  * `null` when nothing was said.
  */
 export function prepareTake(samples: Float32Array): Float32Array | null {
-  const bounds = boundsOf(samples, true);
+  const bounds = keptBounds(samples);
   if (!bounds) return null;
   const end = Math.min(bounds.end, bounds.start + (T.maxTakeMs / 1000) * T.sampleRate);
   return finalise(samples, { start: bounds.start, end }, T.sampleRate);

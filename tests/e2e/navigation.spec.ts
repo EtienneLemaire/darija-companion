@@ -476,3 +476,15 @@ test('Écriture: a sub-screen’s back link goes up to the path; Back then leave
   await page.goBack();
   await expect(page).toHaveURL(/\/pratiquer$/);
 });
+
+test('Conjugaison: ✕ goes back to Pratiquer; Back then leaves it', async ({ page }) => {
+  await loadSample(page);
+  await page.goto('/');
+  await nav(page, 'Pratiquer');
+  await page.getByRole('link', { name: /Conjugaison/ }).click();
+  await expect(page).toHaveURL(/\/pratiquer\/conjugaison$/);
+  await page.getByRole('button', { name: 'Quitter la conjugaison' }).click();
+  await expect(page).toHaveURL(/\/pratiquer$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/$/);
+});

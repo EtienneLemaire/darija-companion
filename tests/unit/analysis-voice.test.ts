@@ -11,7 +11,12 @@ const word = (...sounds: Array<[number, number]>): Voiceprint => {
   );
   return { n: data.length / DIM, dim: DIM, data: Float32Array.from(data) };
 };
-const take = (voice: Voiceprint, speechMs = voice.n * 20): Take => ({ voice, speechMs });
+const take = (voice: Voiceprint, speechMs = voice.n * 20): Take => ({
+  voice,
+  speechMs,
+  speechStartMs: 0,
+  voiceStartMs: 0,
+});
 
 describe('voiceDistance', () => {
   const abc = word([0, 10], [1, 10], [2, 10]);

@@ -23,7 +23,7 @@ exists.
 ## For the teacher
 
 - **Recording**: `AudioField` is where the phone is handed to the teacher to record the word ("Idéalement,
-  fais-la enregistrer par ton prof"). The take is saved only with the "Enregistrer" button.
+  fais-la enregistrer par ton prof ou un natif"). The take is saved only with the "Enregistrer" button.
 - **Teacher's form is protected**: the prof variant can't be edited or deleted; changing the displayed Darija
   shows "La forme du prof « … » est conservée."
 - **"Vérifiée par le prof"** checkbox on sentences.

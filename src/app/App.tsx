@@ -23,6 +23,7 @@ import { ItemEditPage } from '../features/library/ItemEditPage';
 import { LibraryPage } from '../features/library/LibraryPage';
 import { NumberBuilderPage } from '../features/numbers/NumberBuilderPage';
 import { NumbersPage } from '../features/numbers/NumbersPage';
+import { ConjugationPage } from '../features/practice/ConjugationPage';
 import { PracticePage } from '../features/practice/PracticePage';
 import { SentenceBuilderPage } from '../features/practice/SentenceBuilderPage';
 import { SituationPage } from '../features/practice/SituationPage';
@@ -69,6 +70,7 @@ const router = createBrowserRouter(
       <Route element={<FocusLayout />}>
         <Route path="revision" element={<ReviewRoute />} />
         <Route path="pratiquer/prononciation" element={<PronunciationPage />} />
+        <Route path="pratiquer/conjugaison" element={<ConjugationPage />} />
         <Route path="bienvenue" element={<WelcomePage />} />
       </Route>
       <Route element={<AppLayout />}>

@@ -13,7 +13,7 @@ const shot = async (page: Page, name: string) => {
 test('screenshots of the pronunciation screens', async ({ page }) => {
   xfailOnIphone('No microphone in WebKit on Windows (KNOWN_FAILURES.md)');
   test.setTimeout(60_000);
-  await scriptTakes(page, [TAKES.wrong, TAKES.good]);
+  await scriptTakes(page, [TAKES.wrong, TAKES.near, TAKES.good]);
   await importCarnet(page);
 
   await page.goto('/pratiquer');
@@ -30,6 +30,11 @@ test('screenshots of the pronunciation screens', async ({ page }) => {
   await finishTake(page);
   await expect(page.getByText('Pas encore', { exact: true })).toBeVisible();
   await shot(page, '33-prononciation-retour-erreur');
+
+  await page.getByRole('button', { name: 'Réessayer' }).click();
+  await finishTake(page);
+  await expect(page.getByRole('button', { name: /Écouter ce passage/ })).toBeVisible();
+  await shot(page, '33b-prononciation-passage');
 
   await page.getByRole('button', { name: 'Réessayer' }).click();
   await finishTake(page);

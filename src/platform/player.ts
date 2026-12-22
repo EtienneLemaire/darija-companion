@@ -18,6 +18,8 @@ let audio: HTMLAudioElement | null = null;
 let url: string | null = null;
 let ctx: AudioContext | null = null;
 let source: AudioBufferSourceNode | null = null;
+/** Fade at both ends of a kept part, so that cutting inside a sound doesn't click. */
+const CUT_FADE_S = 0.008;
 let playing: string | null = null;
 const listeners = new Set<Listener>();
 
@@ -63,7 +65,6 @@ export const player = {
         if (playing !== key) return; // another clip started meanwhile
         const node = ctx.createBufferSource();
         node.buffer = buffer;
-        node.connect(ctx.destination);
         const start = clip.trimStartMs / 1000;
         const end = clip.trimEndMs !== undefined ? clip.trimEndMs / 1000 : buffer.duration;
         node.onended = () => {
@@ -73,7 +74,16 @@ export const player = {
           }
         };
         source = node;
-        node.start(0, start, Math.max(0.01, end - start));
+        const length = Math.max(0.01, Math.min(end, buffer.duration) - start);
+        const gain = ctx.createGain();
+        const at = ctx.currentTime;
+        const fade = Math.min(CUT_FADE_S, length / 2);
+        gain.gain.setValueAtTime(0, at);
+        gain.gain.linearRampToValueAtTime(1, at + fade);
+        gain.gain.setValueAtTime(1, at + length - fade);
+        gain.gain.linearRampToValueAtTime(0, at + length);
+        node.connect(gain).connect(ctx.destination);
+        node.start(at, start, length);
         return;
       }
       audio ??= new Audio();

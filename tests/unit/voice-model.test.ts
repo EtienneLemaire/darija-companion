@@ -4,7 +4,8 @@ import type { CompareResult } from '../../src/domain/audio/analysis';
 import { createAnalysisCore } from '../../src/platform/analysisCore';
 import type { Embed } from '../../src/platform/voiceModel';
 import { silence } from './synth';
-import { loadVoiceModel, readWav } from './voice';
+import { oneWrongSound, readWav } from './takes';
+import { loadVoiceModel } from './voice';
 
 // The shipped model on real voices (tests/fixtures/voices): the same word by someone else passes,
 // another word doesn't. The measurements behind the thresholds are in PRONUNCIATION_PLAN.md §12.
@@ -39,6 +40,15 @@ describe('the shipped voice model', () => {
       const r = await compare(voice(word, 'a'), voice(other, 'b'));
       expect(r.ok && r.verdict === 'same').toBe(false);
     }
+  });
+
+  it('one wrong sound: the passage to replay holds it', async () => {
+    const { samples, wrongMs } = oneWrongSound();
+    const r = await compare(voice('seven', 'a'), samples);
+    expect(r).toMatchObject({ ok: true, spot: expect.anything() });
+    const { learner } = (r.ok ? r.spot : undefined)!;
+    expect(learner.fromMs).toBeLessThan(wrongMs);
+    expect(learner.toMs).toBeGreaterThan(wrongMs);
   });
 
   it('nothing said → silent', async () => {

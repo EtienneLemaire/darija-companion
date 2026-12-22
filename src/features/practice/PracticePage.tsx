@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { categoriesRepo } from '../../data';
+import { practisable } from '../../domain/conjugationPractice';
 import { WEEKDAY_NAMES } from '../../domain/lessonDay';
 import {
+  useConjugationPool,
   useMistakeCount,
   useNextLesson,
   useOpenQuestions,
@@ -37,6 +39,7 @@ export function PracticePage() {
             subtitle="« Je veux… », « Où est… ? » avec les mots que tu connais"
             trailing={chevron}
           />
+          <ConjugationEntry />
           <PronunciationEntry />
           <ItemRow
             to="/pratiquer/ecriture"
@@ -170,7 +173,9 @@ function BeforeLesson() {
       <ListGroup>
         <ItemRow
           to="/lecons"
-          title={known ? `Préparer ma leçon de ${WEEKDAY_NAMES[next.weekday!]}` : 'Préparer ma prochaine leçon'}
+          title={
+            known ? `Préparer ma leçon de ${WEEKDAY_NAMES[next.weekday!]}` : 'Préparer ma prochaine leçon'
+          }
           subtitle={
             questions === undefined
               ? undefined
@@ -201,6 +206,27 @@ function BeforeLesson() {
   );
 }
 
+/** Always shown; disabled while no verb has a form other than `howa`. */
+function ConjugationEntry() {
+  const pool = useConjugationPool();
+  const n = pool && practisable(pool).length;
+  const off = n === 0;
+  return (
+    <ItemRow
+      to={off ? undefined : '/pratiquer/conjugaison'}
+      title={off ? <span className={s.off}>Conjugaison</span> : 'Conjugaison'}
+      subtitle={
+        n === undefined
+          ? undefined
+          : off
+            ? 'Ajoute des formes (ana, nta…) à un verbe pour commencer.'
+            : `Retrouver la bonne forme, avec ${n > 1 ? `${n} verbes` : '1 verbe'} de ton carnet`
+      }
+      trailing={off ? undefined : chevron}
+    />
+  );
+}
+
 /**
  * PRONUNCIATION_PLAN.md §2: always shown; disabled without a recording or a microphone. "Expérimental"
  * is said on the pronunciation page itself.
@@ -214,10 +240,10 @@ function PronunciationEntry() {
     : n === undefined
       ? undefined
       : n === 0
-        ? 'Fais enregistrer des mots par ton prof pour commencer.'
+        ? 'Fais enregistrer des mots par ton prof ou un natif pour commencer.'
         : n === 1
-          ? '1 élément enregistré par ton prof'
-          : `${n} mots et phrases enregistrés par ton prof`;
+          ? '1 élément enregistré'
+          : `${n} mots et phrases enregistrés`;
   const disabled = !mic || n === 0;
   return (
     <ItemRow

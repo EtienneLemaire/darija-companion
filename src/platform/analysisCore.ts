@@ -1,5 +1,6 @@
 import {
   compareTakes,
+  keptBounds,
   prepareTake,
   soundRuns,
   speechBounds,
@@ -41,10 +42,16 @@ export function createAnalysisCore(loadModel: () => Promise<Embed> = bundledMode
 
   const read = async (samples: Float32Array): Promise<Take | null> => {
     const speech = speechBounds(samples);
+    const kept = keptBounds(samples);
     const prepared = prepareTake(samples);
-    if (!speech || !prepared) return null;
+    if (!speech || !kept || !prepared) return null;
     const embed = await loadModel();
-    return { voice: await embed(prepared), speechMs: toMs(speech.end - speech.start) };
+    return {
+      voice: await embed(prepared),
+      speechMs: toMs(speech.end - speech.start),
+      speechStartMs: toMs(speech.start),
+      voiceStartMs: toMs(kept.start),
+    };
   };
 
   return {

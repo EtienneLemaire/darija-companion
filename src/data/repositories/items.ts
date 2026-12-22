@@ -13,6 +13,7 @@ import {
 import { contextualForms } from '../../domain/arabic/forms';
 import { letterOf, type FormKey } from '../../domain/arabic/letters';
 import { clozeFor } from '../../domain/cloze';
+import type { PracticeVerb } from '../../domain/conjugationPractice';
 import { writableWith } from '../../domain/writing/words';
 import { lookupKey, normalizeArabic } from '../../domain/translit/key';
 import { matchesTemplate, SENTENCE_TEMPLATES } from '../../domain/templates';
@@ -30,6 +31,7 @@ import type {
   ItemType,
   Lesson,
   Variant,
+  Verb,
   VerbForm,
   VerbFormInput,
 } from '../../domain/types';
@@ -512,6 +514,27 @@ export const itemsRepo = {
   /** Inaccompli at `howa` (muḍāriʿ) of each verb that has one: `kteb / ykteb` headwords. */
   mudariOf(ids: string[]): Promise<Map<string, Mudari>> {
     return mudariOf(ids);
+  },
+
+  /** Live verbs with their saved forms (Pratiquer › Conjugaison). */
+  async conjugationPool(): Promise<PracticeVerb[]> {
+    const verbs = (await db.items.where('type').equals('verb').toArray()).filter(
+      (i): i is Verb => i.type === 'verb' && i.archivedAt === undefined,
+    );
+    const ids = verbs.map((v) => v.id);
+    const [forms, lessonLinks, statuses] = await Promise.all([
+      db.verbForms.where('verbId').anyOf(ids).toArray(),
+      db.lessonItems.where('itemId').anyOf(ids).toArray(),
+      cardsRepo.statusMap(ids),
+    ]);
+    const inLesson = new Set(lessonLinks.map((l) => l.itemId));
+    const byVerb = new Map<string, VerbForm[]>(ids.map((id) => [id, []]));
+    for (const f of forms) byVerb.get(f.verbId)?.push(f);
+    return verbs.map((verb) => ({
+      verb,
+      forms: byVerb.get(verb.id) ?? [],
+      met: inLesson.has(verb.id) || statuses.get(verb.id) !== 'new',
+    }));
   },
 
   async detail(id: string): Promise<ItemDetail | undefined> {
