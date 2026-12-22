@@ -13,11 +13,11 @@ export {
 } from './repositories/items';
 export { cardsRepo, type ReviewEntry, type SessionPlan, type RateResult } from './repositories/cards';
 export { categoriesRepo } from './repositories/categories';
-export { audioRepo, type PronunciationItem } from './repositories/audio';
+export { audioRepo, type ItemClip, type PronunciationItem } from './repositories/audio';
 export { settingsRepo } from './repositories/settings';
 export { toAskRepo } from './repositories/toAsk';
 export { starterRepo, type StarterStatus, type Dialect } from './repositories/starter';
-export { DIALECT_LABEL } from './repositories/starterMeta';
+export { DIALECT_LABEL, VOICE_SPEAKERS } from './repositories/starterMeta';
 export {
   backupRepo,
   backupFileName,

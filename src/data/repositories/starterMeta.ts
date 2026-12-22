@@ -9,6 +9,16 @@ export const DIALECT_LABEL: Record<Dialect, string> = {
   dz: 'Darija algérienne',
 };
 
+/** Everyone heard in ../starter/voices.json, credited in Réglages › À propos (checked by a unit test). */
+export const VOICE_SPEAKERS = [
+  'Fenakhay',
+  'Anass Sedrati',
+  'XANA000',
+  'Ideophagous',
+  'derdakiilias',
+  'Oumaima Loudini',
+] as const;
+
 export interface StarterMeta {
   dialect: Dialect;
   itemIds: string[];

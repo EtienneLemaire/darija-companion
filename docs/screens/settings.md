@@ -42,7 +42,7 @@ rhythm and display, installing the web app, and the credits.
 ## Content and UX choices
 
 Sections in order: Application (web, not installed) · **Sauvegarde** (export card, share card, import card) ·
-Révision · Vocabulaire de départ · Écriture arabe · À propos (version + runtime, data-stays-here line, DODa CC BY-NC 4.0 credit and speech-model credits (Whisper MIT, CC BY 4.0 datasets) — required) · Développement
+Révision · Vocabulaire de départ · Écriture arabe · À propos (version + runtime, data-stays-here line, DODa CC BY-NC 4.0 credit and speech-model credits (Whisper MIT, CC BY 4.0 datasets), speakers of the Moroccan set's voices (Lingua Libre, CC BY-SA 4.0 / CC0) — required) · Développement
 (hidden).
 
 - Import is two-step: choose a file → report (counts per table, warnings, or "Fichier refusé, rien n'a été
@@ -58,6 +58,8 @@ Révision · Vocabulaire de départ · Écriture arabe · À propos (version + r
   `e` (checked by a unit test). A word already in the notebook (same type, same Darija) isn't added twice; the
   set's sentences link to the learner's item. The `starterPack` meta row (exported with backups) remembers which
   items came from the set. "Retirer" deletes only the items never reviewed, not edited and not in a lesson.
+  108 words of the Moroccan set have a native speaker's voice ([voices.ts](../../src/data/starter/voices.ts)), looked
+  up when listening and never stored: not in backups or shared notebooks. The Algerian set has none.
 - **Tapping the version line 5 times** reveals the developer tools (always visible on the dev server).
 
 ## Links

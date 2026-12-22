@@ -119,7 +119,7 @@ export function PronunciationPage() {
           <Badge tone="neutral">Expérimental</Badge>
         </span>
         <h1 className={s.h1}>Écoute et répète</h1>
-        <p className={s.lead}>Ton prof dit un mot, tu le répètes, et je te dis si ça sonne pareil.</p>
+        <p className={s.lead}>Ton prof ou un natif dit un mot, tu le répètes, et je te dis si ça sonne pareil.</p>
       </div>
 
       <CompareCard />

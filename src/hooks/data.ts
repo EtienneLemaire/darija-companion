@@ -114,27 +114,31 @@ export const useConjugationPool = () => useLiveQuery(() => itemsRepo.conjugation
 
 export const useStatusMap = (ids: string[]) => useLiveQuery(() => cardsRepo.statusMap(ids), [ids.join(',')]);
 
-/** The item's recording; null = none. */
+/** The clip to listen to (the item's recording, else the starter set's voice); null = none. */
 export const useItemAudio = (itemId: string | undefined) =>
+  useLiveQuery(async () => (itemId ? ((await audioRepo.toPlay(itemId)) ?? null) : null), [itemId]);
+
+/** The item's own recording only, for the form that edits it; null = none. */
+export const useOwnRecording = (itemId: string | undefined) =>
   useLiveQuery(async () => (itemId ? ((await audioRepo.forItem(itemId)) ?? null) : null), [itemId]);
 
 /**
- * The recording of `itemId`, or undefined while it loads. Unlike `useItemAudio`, a result left over
+ * The clip to listen to for `itemId`, or undefined while it loads. Unlike `useItemAudio`, a result left over
  * from the previous id (useLiveQuery keeps it while the new query runs) is never returned: a
  * screen that acts on "no recording" must not act on another item's answer.
  */
 export function useItemAudioFor(itemId: string | undefined) {
   const res = useLiveQuery(
-    async () => (itemId ? { itemId, clip: (await audioRepo.forItem(itemId)) ?? null } : undefined),
+    async () => (itemId ? { itemId, clip: (await audioRepo.toPlay(itemId)) ?? null } : undefined),
     [itemId],
   );
   return res && res.itemId === itemId ? res.clip : undefined;
 }
 
-/** Ids of the items that have a recording (library icon). Never loads the audio. */
+/** Ids of the items that can be listened to (library icon). Never loads the audio. */
 export const useItemIdsWithAudio = () => useLiveQuery(() => audioRepo.itemIdsWithAudio(), []);
 
-/** Items with a recording, for the pronunciation game (no audio bytes). */
+/** Items that can be listened to, for the pronunciation game (no audio bytes). */
 export const usePronunciationPool = () => useLiveQuery(() => audioRepo.practicePool(), []);
 
 /** Total size of the recordings (export checkbox label). */

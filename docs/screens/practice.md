@@ -24,8 +24,8 @@ above the fold on a phone ([SIMPLIFICATION_PLAN.md](../../SIMPLIFICATION_PLAN.md
 
 - "Préparer ma leçon de *mardi*" row: "N questions pour le prof, dont N carte(s) qui résiste(nt)" (questions
   written from the review's *Cette carte résiste*); "Ce que tu veux demander au prof" when empty.
-- "Écoute et répète" is fed only by the notebook's recordings, by the teacher or another native speaker ("N mots et
-  phrases enregistrés"; when none: "Fais enregistrer des mots par ton prof ou un natif pour commencer.").
+- "Écoute et répète" is fed by the notebook's recordings, by the teacher or another native speaker, and by the
+  Moroccan starter set's bundled voices ("N mots et phrases enregistrés"; when none: "Fais enregistrer des mots par ton prof ou un natif pour commencer.").
 
 ## Content and UX choices
 

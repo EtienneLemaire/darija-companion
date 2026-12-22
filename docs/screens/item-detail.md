@@ -15,7 +15,9 @@ where it is in the review schedule. The reference card the learner comes back to
 
 - Sees the item the way it's learned: **Latin Darija big**, Arabic secondary, French gloss; verbs as
   `kteb / ykteb`; gender for words.
-- Hears the teacher's recording (if any).
+- Hears the word: its own recording, or, for a word of the Moroccan Vocabulaire de départ that has none, a native
+  speaker's bundled voice, credited next to the button ("Voix : Fenakhay (Maroc)", linked to the original; plain
+  text in the review drawer). Recording the word in [Modifier](item-edit.md) replaces it.
 - Explores: conjugation, examples using the word, words used in a sentence, related items, possible reply.
 - Knows its review state ("3 révisions · prochaine dans 4 jours") and can reset it.
 - Adds a missing conjugated form inline, or the Arabic from a suggestion.

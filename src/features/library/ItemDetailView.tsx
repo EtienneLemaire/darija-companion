@@ -85,7 +85,7 @@ export function ItemDetailView({ detail, readOnly = false }: { detail: ItemDetai
           </button>
         )}
         <div className={s.badges}>
-          <ItemAudioButton itemId={item.id} />
+          <ItemAudioButton itemId={item.id} credit={readOnly ? 'text' : 'link'} />
           {isProfForm && (
             <Badge tone="tint" large>
               Forme du prof

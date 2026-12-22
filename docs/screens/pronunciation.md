@@ -23,8 +23,9 @@ Make the learner **say words aloud after the teacher's recording**, and say whet
 
 ## For the teacher
 
-- **Only the notebook's recordings are used**, by the teacher or another native speaker (the screen says "prof" for
-  both): the entry in Pratiquer is disabled until there is one ("Fais enregistrer des mots par ton prof ou un natif
+- **The notebook's recordings come first**, by the teacher or another native speaker (the screen says "prof" for
+  both). A word of the Moroccan Vocabulaire de départ without one uses its bundled voice (Lingua Libre), and the
+  round then names the speaker ("Fenakhay parle"). With neither: the entry in Pratiquer is disabled until there is a recording ("Fais enregistrer des mots par ton prof ou un natif
   pour commencer."). The learner's takes stay in
   memory, are never saved and never exported.
 - Items not managed after 4 tries: "On le garde pour plus tard" + **"À demander au prof"** (preview of the
@@ -39,7 +40,7 @@ Make the learner **say words aloud after the teacher's recording**, and say whet
   leaving and when the app goes to the background.
 - **Round**: ✕ / series progress "3 / 8" / ⓘ (Critères sheet, same text). Item headword (+ Arabic if shown by default),
   teacher and learner strips with a playhead, attempt dots "Essai 2 sur 4", a central control that goes
-  "Ton prof parle" → mic "À toi · 0:02" (auto-stop: "Je m'arrête tout seul quand tu as fini") → "Je compare…",
+  "Ton prof parle" (or the speaker's name) → mic "À toi · 0:02" (auto-stop: "Je m'arrête tout seul quand tu as fini") → "Je compare…",
   plus "Réécouter" and "Passer".
 - **Feedback**: success hero or one short message, the closeness meter (pass mark, previous try), a "Conseil"
   line on speed only (never blocks), replay teacher / self / both, retry, next, skip. When the

@@ -22,6 +22,7 @@ here.
 | `pronunciation.spec.ts` › a round: silent take not counted, 4 attempts… | No microphone: "Ton prof parle" never shows. |
 | `pronunciation.spec.ts` › a take like the teacher passes at once; Passer skips | No microphone. |
 | `pronunciation.spec.ts` › without the speech model, the series is still there… | No microphone. |
+| `starter.spec.ts` › the Moroccan set can be listened to, and practised aloud… | Slow IndexedDB (adding the set takes over 60 s), then no microphone. |
 | `screens-pronunciation.spec.ts` › screenshots of the pronunciation screens | No microphone: "J'ai fini" never shows. |
 
 The three audio tests still run to their 120 s timeout on `iphone`. `test.fixme()` instead of `test.fail()`
@@ -42,6 +43,7 @@ another job (Vitest) loads the machine. Marking them XFAIL would make them fail 
 | `situation.spec.ts` › prepare a situation… | `iphone` | Under load. |
 | `review.spec.ts` › daily review…, `review-v2.spec.ts` › typed answer… | `iphone` | Under load; pass when run alone. |
 | `navigation.spec.ts` › lesson form: Annuler and Enregistrer… | `pixel7` | Under load. |
+| `navigation.spec.ts` › library row → fiche → Modifier, then Back, Back… | `pixel7` | About 1 run in 100: Back right after a sheet opens leaves the form instead of closing the sheet. |
 
 ## Unit test
 

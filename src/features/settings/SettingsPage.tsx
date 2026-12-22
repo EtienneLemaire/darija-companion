@@ -13,6 +13,7 @@ import {
   starterRepo,
   DIALECT_LABEL,
   TABLE_LABEL,
+  VOICE_SPEAKERS,
   type Dialect,
   wipeAllData,
   type ImportResult,
@@ -131,6 +132,21 @@ export function SettingsPage() {
         <p>
           Comparaison de la prononciation : Whisper (© OpenAI, licence MIT), adapté avec le Multilingual Spoken
           Words Corpus (MLCommons) et l'Arabic Speech Commands Dataset (A. Ghandoura), CC BY 4.0.
+        </p>
+        <p className={s.text}>
+          Voix du vocabulaire marocain : {VOICE_SPEAKERS.join(', ')}, sur{' '}
+          <a
+            href="https://commons.wikimedia.org/wiki/Category:Lingua_Libre_pronunciation-ary"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Lingua Libre
+          </a>{' '}
+          (Wikimedia Commons),{' '}
+          <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" target="_blank" rel="noreferrer">
+            CC BY-SA 4.0
+          </a>{' '}
+          ou CC0. Extraits coupés et mis au même volume, sous la même licence.
         </p>
       </Section>
 

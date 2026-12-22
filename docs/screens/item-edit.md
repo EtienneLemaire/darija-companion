@@ -24,6 +24,8 @@ exists.
 
 - **Recording**: `AudioField` is where the phone is handed to the teacher to record the word ("Idéalement,
   fais-la enregistrer par ton prof ou un natif"). The take is saved only with the "Enregistrer" button.
+  Only the item's own recording shows here, never the starter set's bundled voice: the field stays an invitation to
+  record, and a take replaces that voice.
 - **Teacher's form is protected**: the prof variant can't be edited or deleted; changing the displayed Darija
   shows "La forme du prof « … » est conservée."
 - **"Vérifiée par le prof"** checkbox on sentences.

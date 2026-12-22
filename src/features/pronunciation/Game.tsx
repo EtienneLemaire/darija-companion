@@ -106,6 +106,7 @@ export function Game({
   const round = state.round;
   const itemId = round?.itemId;
   const item = itemId ? items.get(itemId) : undefined;
+  const speaker = item?.voice ? `${item.voice} parle` : 'Ton prof parle';
   const kind = item?.type === 'sentence' ? 'sentence' : 'word';
   // undefined while loading, never the previous item's answer: a stale "no recording" would skip
   // the round at once, then the next one, and so on through the whole pool.
@@ -553,7 +554,7 @@ export function Game({
                 </button>
                 {state.phase === 'listening' ? (
                   <div className={s.center}>
-                    <div className={s.status} role="status" aria-label="Ton prof parle">
+                    <div className={s.status} role="status" aria-label={speaker}>
                       <svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true" className={s.ring}>
                         <circle cx="48" cy="48" r="45" className={s.ringBg} />
                         <circle
@@ -567,7 +568,7 @@ export function Game({
                       </svg>
                       <Icon name="speaker" size={34} className={s.statusIcon} />
                     </div>
-                    <span className={s.statusLabel}>Ton prof parle</span>
+                    <span className={s.statusLabel}>{speaker}</span>
                   </div>
                 ) : state.phase === 'recording' ? (
                   <div className={s.center}>

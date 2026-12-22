@@ -12,7 +12,7 @@ import {
   type Tense,
   type Variant,
 } from '../../domain/types';
-import { useCategories, useItemAudio, useItemCards, useItemDetail, useLessons } from '../../hooks/data';
+import { useCategories, useItemCards, useItemDetail, useLessons, useOwnRecording } from '../../hooks/data';
 import { afterOverlaysClosed } from '../../platform/backButton';
 import { reviewLine } from './reviewLine';
 import { useArabicSources, useArabicSuggestion } from '../../hooks/useArabicSuggestion';
@@ -59,7 +59,7 @@ const DISCARD =
 export function ItemEditPage() {
   const { itemId } = useParams();
   const detail = useItemDetail(itemId);
-  const clip = useItemAudio(itemId);
+  const clip = useOwnRecording(itemId);
   if (detail === undefined || clip === undefined) return null;
   if (!detail) return <NotFound what="Cet élément" />;
   return <EditForm key={detail.item.id} detail={detail} savedClip={clip} />;
