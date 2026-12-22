@@ -1,6 +1,6 @@
 import type { PronunciationItem } from '../../data';
-import type { Finding } from '../../domain/audio/analysis';
-import { attemptLabel, capitalise, findingShort } from '../../domain/pronunciation/messages';
+import type { Verdict } from '../../domain/audio/analysis';
+import { attemptLabel, VERDICT_TEXT } from '../../domain/pronunciation/messages';
 import { MAX_ATTEMPTS, type RoundResult, type SessionState } from '../../domain/pronunciation/session';
 import { AttemptDots, Button, Icon, IconButton, type AttemptDot } from '../../ui';
 import { cx } from '../../ui/cx';
@@ -12,7 +12,7 @@ export function Summary({
   results,
   items,
   mode,
-  lastFinding,
+  lastVerdict,
   asked,
   onAsk,
   onQuit,
@@ -21,7 +21,7 @@ export function Summary({
   results: RoundResult[];
   items: Map<string, PronunciationItem>;
   mode: SessionState['mode'];
-  lastFinding: Map<string, Finding | null>;
+  lastVerdict: Map<string, Verdict>;
   asked: Set<string>;
   onAsk: (itemId: string) => void;
   onQuit: () => void;
@@ -69,13 +69,14 @@ export function Summary({
           {results.map((r, i) => {
             const it = items.get(r.itemId);
             if (!it) return null;
-            const finding = lastFinding.get(r.itemId);
+            const verdict = lastVerdict.get(r.itemId);
             const showAsk = mode === 'compare' || !r.passed;
-            const note = finding
-              ? capitalise(findingShort(finding))
-              : r.attempts === 0
+            const note =
+              r.attempts === 0
                 ? 'Passé sans essai'
-                : 'Pas encore réussi';
+                : verdict === 'close'
+                  ? VERDICT_TEXT.close.title
+                  : 'Pas encore réussi';
             return (
               <li key={`${r.itemId}-${i}`} className={s.resultRow}>
                 <div className={s.resultMain}>
@@ -94,9 +95,7 @@ export function Summary({
                 </div>
                 {showAsk && (
                   <div className={s.resultNote}>
-                    <span>
-                      {mode === 'game' ? note : finding ? capitalise(findingShort(finding)) : it.darijaLatin}
-                    </span>
+                    <span>{mode === 'game' ? note : it.darijaLatin}</span>
                     <button
                       type="button"
                       className={s.askBtn}

@@ -49,6 +49,18 @@ test('works offline after the first visit: deep links, Arabic suggestions, saved
   await expect(page.getByRole('link', { name: /l-flous/ })).toBeVisible();
 });
 
+test('« Écoute et répète » works offline: the speech model and its runtime are precached', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  const cached = await page.evaluate(async () => {
+    const urls: string[] = [];
+    for (const name of await caches.keys())
+      for (const req of await (await caches.open(name)).keys()) urls.push(new URL(req.url).pathname);
+    return urls;
+  });
+  expect(cached.filter((u) => /\.(onnx|wasm)$/.test(u))).toHaveLength(2);
+});
+
 test('back closes a bottom sheet before leaving the page', async ({ page }) => {
   await page.goto('/reglages');
   await page.goto('/');

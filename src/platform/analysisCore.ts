@@ -1,71 +1,79 @@
 import {
-  analyseTake,
   compareTakes,
   prepareTake,
+  soundRuns,
+  speechBounds,
   T,
-  teacherUsable,
   type CompareResult,
   type Seg,
-  type TakeAnalysis,
+  type Take,
 } from '../domain/audio/analysis';
-import { findSpeechBounds } from '../domain/audio/bounds';
-import { finalise } from '../domain/audio/process';
-import { spellingHints } from '../domain/pronunciation/spelling';
+import type { Embed } from './voiceModel';
 
 /**
- * The analysis steps behind the worker (PRONUNCIATION_PLAN.md §4.1), also run in-thread when a
- * worker can't start. Teacher analyses are cached per clip for the session.
+ * The analysis behind the worker (PRONUNCIATION_PLAN.md §12), also run in-thread when a worker can't
+ * start. Teacher takes are kept per clip for the session.
  */
-
 export interface TeacherInfo {
   usable: boolean;
-  /** Speech span of the teacher clip, ms (0 when unusable). */
+  /** Speech in the teacher's clip, ms (0 when unusable). */
   spanMs: number;
-  /** Where the speech starts in the clip as played, ms (for the playhead). */
+  /** Where it starts in the clip as played, ms (for the playhead). */
   spanStartMs: number;
-  /** Syllable nuclei as fractions of the speech span (listening strip). */
-  nuclei: Seg[];
+  /** Bursts of sound as fractions of the speech (listening strip). */
+  runs: Seg[];
 }
 
 export type AnalysisRequest =
+  | { type: 'ready' }
   | { type: 'teacher'; key: string; samples: Float32Array }
-  | { type: 'compare'; key: string; samples: Float32Array; latin: string; kind: 'word' | 'sentence' }
-  | { type: 'forget' };
+  | { type: 'compare'; key: string; samples: Float32Array; kind: 'word' | 'sentence' };
 
 export type AnalysisResponse = TeacherInfo | (CompareResult & { elapsedMs: number }) | null;
 
-export function createAnalysisCore() {
-  const teachers = new Map<string, TakeAnalysis | null>();
+const toMs = (samples: number) => (samples / T.sampleRate) * 1000;
+
+/** Imported on demand: without the model, clips can still be prepared and listened to. */
+const bundledModel = () => import('./voiceModel').then((m) => m.voiceModel());
+
+export function createAnalysisCore(loadModel: () => Promise<Embed> = bundledModel) {
+  const teachers = new Map<string, Promise<Take | null>>();
+
+  const read = async (samples: Float32Array): Promise<Take | null> => {
+    const speech = speechBounds(samples);
+    const prepared = prepareTake(samples);
+    if (!speech || !prepared) return null;
+    const embed = await loadModel();
+    return { voice: await embed(prepared), speechMs: toMs(speech.end - speech.start) };
+  };
+
   return {
-    handle(req: AnalysisRequest): AnalysisResponse {
-      if (req.type === 'forget') {
-        teachers.clear();
+    async handle(req: AnalysisRequest): Promise<AnalysisResponse> {
+      if (req.type === 'ready') {
+        await loadModel();
         return null;
       }
       if (req.type === 'teacher') {
-        // = prepareTake, keeping the trim offset to place the playhead on the clip as played.
-        const bounds = findSpeechBounds(req.samples, T.sampleRate);
-        const a = bounds ? analyseTake(finalise(req.samples, bounds, T.sampleRate)) : null;
-        teachers.set(req.key, a);
-        if (!a || !bounds) return { usable: false, spanMs: 0, spanStartMs: 0, nuclei: [] };
-        const hop = a.features.hopMs;
-        const len = Math.max(1, a.span.end - a.span.start);
+        const speech = speechBounds(req.samples);
+        if (!speech) return { usable: false, spanMs: 0, spanStartMs: 0, runs: [] };
+        // Not awaited: the clip is read while it plays.
+        const take = read(req.samples);
+        take.catch(() => undefined);
+        teachers.set(req.key, take);
         return {
-          usable: teacherUsable(a),
-          spanMs: len * hop,
-          spanStartMs: (bounds.start / T.sampleRate) * 1000 + a.span.start * hop,
-          nuclei: a.nuclei.map((n) => ({
-            from: (n.start - a.span.start) / len,
-            to: (n.end - a.span.start) / len,
-          })),
+          usable: true,
+          spanMs: toMs(speech.end - speech.start),
+          spanStartMs: toMs(speech.start),
+          runs: soundRuns(req.samples, speech),
         };
       }
       const t0 = performance.now();
-      const teacher = teachers.get(req.key);
-      if (!teacher) return { ok: false, reason: 'align', elapsedMs: 0 };
-      const prepared = prepareTake(req.samples);
-      const learner = prepared ? analyseTake(prepared) : null;
-      const result = compareTakes(teacher, learner, spellingHints(req.latin), { kind: req.kind });
+      const [teacher, learner] = await Promise.all([teachers.get(req.key), read(req.samples)]);
+      const result: CompareResult = !learner
+        ? { ok: false, reason: 'silent' }
+        : !teacher
+          ? { ok: false, reason: 'failed' }
+          : compareTakes(teacher, learner, req.kind);
       return { ...result, elapsedMs: Math.round(performance.now() - t0) };
     },
   };

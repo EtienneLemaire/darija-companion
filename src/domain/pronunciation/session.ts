@@ -10,7 +10,7 @@ export const SESSION_LENGTH = 8;
 export type Phase = 'loading' | 'listening' | 'recording' | 'analysing' | 'feedback' | 'summary';
 
 /** Why a take wasn't judged (not counted as an attempt). */
-export type Uncounted = 'silent' | 'partial' | 'align';
+export type Uncounted = 'silent' | 'partial' | 'failed';
 
 /** What the reducer needs of an analysis result. */
 export type TakeOutcome = { ok: false; reason: Uncounted } | { ok: true; passed: boolean };

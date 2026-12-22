@@ -45,15 +45,8 @@ export { AudioRecorderField, type RecorderViewState } from './AudioRecorderField
 export { ConjugatedForm, ConjugationTable, conjugationRows } from './ConjugationTable';
 export { ProgressBar, ReviewCard, ReviewExample, RatingBar } from './Review';
 export { AnswerTiles } from './AnswerTiles';
-export {
-  TakeStrips,
-  AttemptDots,
-  SeriesProgress,
-  type StripBar,
-  type StripMark,
-  type StripLegend,
-  type AttemptDot,
-} from './TakeStrips';
+export { TakeStrips, AttemptDots, SeriesProgress, type StripBar, type AttemptDot } from './TakeStrips';
 export { ToastProvider, useToast, type ToastAction } from './Toast';
 export { WritingPad, type WritingPadHandle } from './WritingPad';
+export { ClosenessMeter } from './ClosenessMeter';
 export { cx } from './cx';

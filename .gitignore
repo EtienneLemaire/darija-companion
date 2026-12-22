@@ -26,3 +26,6 @@ keystore/
 
 # Pronunciation calibration takes (PRONUNCIATION_PLAN.md §6): voices never go into git
 fixtures-local/
+
+# Python cache (scripts/voice-model)
+__pycache__/

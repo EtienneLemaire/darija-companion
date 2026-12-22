@@ -42,7 +42,7 @@ rhythm and display, installing the web app, and the credits.
 ## Content and UX choices
 
 Sections in order: Application (web, not installed) · **Sauvegarde** (export card, share card, import card) ·
-Révision · Vocabulaire de départ · Écriture arabe · À propos (version + runtime, data-stays-here line, DODa CC BY-NC 4.0 credit — required) · Développement
+Révision · Vocabulaire de départ · Écriture arabe · À propos (version + runtime, data-stays-here line, DODa CC BY-NC 4.0 credit and speech-model credits (Whisper MIT, CC BY 4.0 datasets) — required) · Développement
 (hidden).
 
 - Import is two-step: choose a file → report (counts per table, warnings, or "Fichier refusé, rien n'a été

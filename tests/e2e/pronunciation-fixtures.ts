@@ -1,29 +1,27 @@
+import { readFileSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
 import { encodeWav } from '../../src/domain/audio/wav';
-import { noise, padded, RATE, silence, vowel } from '../unit/synth';
+import { RATE, silence } from '../unit/synth';
 
 /**
- * Pronunciation e2e fixtures (PRONUNCIATION_PLAN.md §7): synthetic tones only, no voice, generated
- * here instead of committed. A "carnet" with one item and its clip, and WAV takes for the scripted
- * fake recorder.
+ * Pronunciation e2e fixtures: a "carnet" with one item and its clip, and takes for the scripted fake
+ * recorder. Real voices from a public dataset (tests/fixtures/voices), so the bundled speech model
+ * runs for real in the browser.
  */
 
-const b64 = (x: Float32Array) => Buffer.from(encodeWav(x, RATE)).toString('base64');
-
-/** Teacher: two syllables. */
-const teacher = padded(vowel(200, 150), noise(80), vowel(250, 150));
+const voice = (name: string) => readFileSync(`tests/fixtures/voices/${name}.wav`);
+const teacher = voice('seven-a');
 
 export const TAKES = {
-  /** Same rhythm in another "voice": passes. */
-  good: b64(padded(vowel(200, 210), noise(80), vowel(250, 210))),
-  /** One syllable too many: blocks the round. */
-  extra: b64(padded(vowel(200, 210), noise(80), vowel(80, 210), noise(70), vowel(250, 210))),
-  silent: b64(silence(1200)),
+  /** The same word by someone else: passes. */
+  good: voice('seven-b').toString('base64'),
+  /** Another word. */
+  wrong: voice('open-b').toString('base64'),
+  silent: Buffer.from(encodeWav(silence(1200), RATE)).toString('base64'),
 };
 
 export function carnet() {
   const now = Date.UTC(2026, 10, 1);
-  const wav = Buffer.from(encodeWav(teacher, RATE));
   return {
     app: 'darija-companion',
     schemaVersion: 2,
@@ -33,11 +31,11 @@ export function carnet() {
       lessons: [],
       items: [
         {
-          id: 'e2e-mama',
+          id: 'e2e-sb3a',
           type: 'word',
-          french: 'maman',
-          darijaLatin: 'mama',
-          searchTokens: ['mama', 'maman'],
+          french: 'sept',
+          darijaLatin: 'sb3a',
+          searchTokens: ['sb3a', 'sept'],
           createdAt: now,
           updatedAt: now,
         },
@@ -52,11 +50,11 @@ export function carnet() {
         {
           id: 'e2e-clip',
           ownerType: 'item',
-          ownerId: 'e2e-mama',
+          ownerId: 'e2e-sb3a',
           mime: 'audio/wav',
-          durationMs: Math.round((teacher.length / RATE) * 1000),
-          bytes: wav.byteLength,
-          data: wav.toString('base64'),
+          durationMs: Math.round(((teacher.byteLength - 44) / 2 / RATE) * 1000),
+          bytes: teacher.byteLength,
+          data: teacher.toString('base64'),
           createdAt: now,
           updatedAt: now,
         },

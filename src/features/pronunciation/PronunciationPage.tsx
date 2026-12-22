@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { hasBlockingCheck, MIC_PROCESSING } from '../../domain/audio/analysis';
+import { MIC_PROCESSING } from '../../domain/audio/analysis';
 import { eligible, matchesFilter, type PoolFilter } from '../../domain/pronunciation/picker';
-import { MAX_ATTEMPTS, SESSION_LENGTH } from '../../domain/pronunciation/session';
+import { MAX_ATTEMPTS, SESSION_LENGTH, type SessionState } from '../../domain/pronunciation/session';
 import { usePronunciationPool } from '../../hooks/data';
+import { createAnalysisClient, type AnalysisClient } from '../../platform/analysis';
 import { useLeave } from '../../platform/navigation';
 import { readHistory } from '../../platform/pronunciationHistory';
 import { createRecorder, isRecordingSupported, RecorderError, type Recorder } from '../../platform/recorder';
@@ -28,16 +29,36 @@ export function PronunciationPage() {
   const leave = useLeave();
   const pool = usePronunciationPool();
   const [filter, setFilter] = useState<PoolFilter>('all');
-  const [game, setGame] = useState<{ key: number; filter: PoolFilter } | null>(null);
+  const [game, setGame] = useState<{ key: number; filter: PoolFilter; mode: SessionState['mode'] } | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
   const [opening, setOpening] = useState(false);
   const recorder = useRef<Recorder | null>(null);
-  const mode = hasBlockingCheck() ? 'game' : 'compare';
 
   // close() releases the stream; the recorder can open again (« Encore une série »).
   const closeMic = useCallback(() => recorder.current?.close(), []);
   // Leaving the screen (back button included) closes the mic.
   useEffect(() => closeMic, [closeMic]);
+
+  // The speech model loads while the learner reads this screen. A device that can't run it still gets
+  // the series, to listen and compare by ear.
+  const analysis = useRef<{ client: AnalysisClient; works: Promise<boolean> } | null>(null);
+  const startAnalysis = useCallback(() => {
+    const client = createAnalysisClient();
+    const works = client.ready().then(
+      () => true,
+      () => false,
+    );
+    return { client, works };
+  }, []);
+  useEffect(() => {
+    analysis.current = startAnalysis();
+    return () => {
+      analysis.current?.client.dispose();
+      analysis.current = null;
+    };
+  }, [startAnalysis]);
 
   const history = useMemo(() => readHistory(), [game?.key]); // eslint-disable-line react-hooks/exhaustive-deps
   const latestLessonId = pool?.latestLessonId;
@@ -53,7 +74,9 @@ export function PronunciationPage() {
     try {
       recorder.current ??= createRecorder();
       await recorder.current.open({ processing: MIC_PROCESSING });
-      setGame((g) => ({ key: (g?.key ?? 0) + 1, filter: f }));
+      analysis.current ??= startAnalysis();
+      const mode = (await analysis.current.works) ? 'game' : 'compare';
+      setGame((g) => ({ key: (g?.key ?? 0) + 1, filter: f, mode }));
     } catch (e) {
       setError(
         e instanceof RecorderError && e.kind === 'denied'
@@ -67,7 +90,7 @@ export function PronunciationPage() {
     }
   };
 
-  if (game && pool && recorder.current)
+  if (game && pool && recorder.current && analysis.current)
     return (
       <Game
         key={game.key}
@@ -75,7 +98,8 @@ export function PronunciationPage() {
         filter={game.filter}
         latestLessonId={latestLessonId}
         recorder={recorder.current}
-        mode={mode}
+        client={analysis.current.client}
+        mode={game.mode}
         onQuit={quit}
         onAgain={() => void start(game.filter)}
         onFinished={closeMic}
@@ -95,9 +119,7 @@ export function PronunciationPage() {
           <Badge tone="neutral">Expérimental</Badge>
         </span>
         <h1 className={s.h1}>Écoute et répète</h1>
-        <p className={s.lead}>
-          Ton prof dit un mot, tu le répètes, et je te dis si le rythme et les syllabes collent.
-        </p>
+        <p className={s.lead}>Ton prof dit un mot, tu le répètes, et je te dis si ça sonne pareil.</p>
       </div>
 
       <CompareCard />
@@ -126,9 +148,7 @@ export function PronunciationPage() {
             ? ' '
             : total === 0
               ? 'Aucun enregistrement pour ce choix.'
-              : mode === 'game'
-                ? `${total} élément${total > 1 ? 's' : ''} · jusqu'à ${MAX_ATTEMPTS} essais chacun`
-                : `${total} élément${total > 1 ? 's' : ''} à écouter et répéter`}
+              : `${total} élément${total > 1 ? 's' : ''} · jusqu'à ${MAX_ATTEMPTS} essais chacun`}
         </p>
         <Button
           variant="primary"

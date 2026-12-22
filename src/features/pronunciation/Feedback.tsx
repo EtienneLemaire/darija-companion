@@ -1,22 +1,15 @@
 import type { PronunciationItem } from '../../data';
-import {
-  attemptLabel,
-  findingLine,
-  findingMessage,
-  shownFindings,
-  SUCCESS,
-  UNCOUNTED_TEXT,
-} from '../../domain/pronunciation/messages';
+import { PASS_MARK } from '../../domain/audio/analysis';
+import { attemptLabel, TEMPO_TEXT, UNCOUNTED_TEXT, VERDICT_TEXT } from '../../domain/pronunciation/messages';
 import { MAX_ATTEMPTS, type Round, type SessionState } from '../../domain/pronunciation/session';
-import { AttemptDots, Button, Icon, TakeStrips, type AttemptDot } from '../../ui';
+import { AttemptDots, Button, ClosenessMeter, Icon, type AttemptDot } from '../../ui';
 import type { Analysed } from './format';
 import { ItemHead } from './parts';
 import s from './Pronunciation.module.css';
-import { stripsView } from './strips';
 
 /**
- * After a take (PRONUNCIATION_PLAN.md §3.3): the strips, at most 2 short messages (erreur first,
- * numbered like the markers), the teacher's version to replay, then retry / skip / next.
+ * After a take (PRONUNCIATION_PLAN.md §12): how close it sounds, one short message, the two versions
+ * to replay, then retry / skip / next.
  */
 export function Feedback({
   item,
@@ -24,6 +17,7 @@ export function Feedback({
   round,
   mode,
   result,
+  previous,
   hasTake,
   asked,
   askPreview,
@@ -40,6 +34,8 @@ export function Feedback({
   round: Round;
   mode: SessionState['mode'];
   result: Analysed | null;
+  /** Closeness of the previous take on this item. */
+  previous?: number;
   hasTake: boolean;
   asked: boolean;
   askPreview: string;
@@ -51,13 +47,9 @@ export function Feedback({
   onNext: () => void;
   onSkip: () => void;
 }) {
-  const judged = result?.ok ? result : null;
-  const shown = judged ? shownFindings(judged.findings) : [];
-  const errors = shown.filter((f) => f.level === 'erreur');
-  const hints = mode === 'compare' ? shown : shown.filter((f) => f.level === 'conseil');
+  const judged = mode === 'game' && result?.ok ? result : null;
   const passed = mode === 'game' && round.passed;
   const outOfTries = mode === 'game' && !round.passed && round.attempts >= MAX_ATTEMPTS;
-  const view = judged ? stripsView(judged.strips, mode === 'game' ? shown : []) : null;
 
   const replay = (
     <div role="group" aria-label="Réécouter" className={s.replay}>
@@ -86,34 +78,13 @@ export function Feedback({
             <Icon name="check" size={22} strokeWidth={2.2} />
           </span>
           <span className={s.heroBody}>
-            <span className={s.heroTitle}>{SUCCESS.title}</span>
-            <span className={s.heroText}>{SUCCESS.text}</span>
+            <span className={s.heroTitle}>{VERDICT_TEXT.same.title}</span>
+            <span className={s.heroText}>{VERDICT_TEXT.same.text}</span>
           </span>
         </div>
       )}
 
-      {view && (
-        <TakeStrips
-          title={view.title}
-          aside={
-            typeof view.aside === 'string' ? (
-              view.aside
-            ) : (
-              <>
-                prof <strong>{view.aside.teacher}</strong> · toi{' '}
-                <strong className={view.aside.learner !== view.aside.teacher ? s.differs : undefined}>
-                  {view.aside.learner}
-                </strong>
-              </>
-            )
-          }
-          teacher={view.teacher}
-          learner={view.learner}
-          marks={view.marks}
-          band={view.band}
-          legend={view.legend}
-        />
-      )}
+      {judged && <ClosenessMeter value={judged.closeness} mark={PASS_MARK} previous={previous} />}
 
       {round.note && (
         <div role="status" className={s.note}>
@@ -121,30 +92,21 @@ export function Feedback({
         </div>
       )}
 
-      {mode === 'game' &&
-        errors.map((f, i) => {
-          const m = findingMessage(f);
-          return (
-            <div key={i} role="status" className={s.finding}>
-              <span className={s.findingNum} aria-hidden="true">
-                {i + 1}
-              </span>
-              <span className={s.findingBody}>
-                <span className={s.findingTitle}>{m.title}</span>
-                <span>{m.text}</span>
-              </span>
-            </div>
-          );
-        })}
+      {judged && !passed && (
+        <div role="status" className={s.finding}>
+          <span className={s.findingTitle}>{VERDICT_TEXT[judged.verdict].title}</span>
+          <span>{VERDICT_TEXT[judged.verdict].text}</span>
+        </div>
+      )}
 
-      {hints.map((f, i) => (
-        <div key={i} className={s.hint}>
+      {judged?.tempo && (
+        <div className={s.hint}>
           <Icon name="timer" size={18} className={s.hintIcon} />
           <span>
-            <strong>Conseil</strong> · {findingLine(f)}
+            <strong>Conseil</strong> · {TEMPO_TEXT[judged.tempo]}
           </span>
         </div>
-      ))}
+      )}
 
       {outOfTries && (
         <div className={s.keep}>

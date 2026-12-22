@@ -1,0 +1,67 @@
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  padding: 20px 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.track {
+  position: relative;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--surface-sunken);
+}
+.fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 6px;
+  background: var(--accent-dot);
+}
+.passed {
+  background: var(--primary);
+}
+.mark {
+  position: absolute;
+  top: -5px;
+  width: 2px;
+  height: 22px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--text);
+}
+.previous {
+  position: absolute;
+  top: 2px;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border-radius: 4px;
+  background: var(--surface);
+  box-shadow: 0 0 0 2px var(--muted);
+}
+.labels {
+  position: relative;
+  display: flex;
+  min-height: 16px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
+}
+.previousLabel::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 2px var(--muted);
+}
+.markLabel {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  color: var(--text-2);
+  font-weight: 600;
+}

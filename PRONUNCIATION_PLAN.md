@@ -3,6 +3,10 @@
 Companion to [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) and [AUDIO_PLAN.md](AUDIO_PLAN.md). Builds on the
 teacher recordings (`audioClips`) and turns AUDIO_PLAN §10 *"Moi" recording to compare* into a game.
 
+> **The analysis changed (December 2026): read §12 first.** The rhythm and syllable checks of §3.3, §4 and §6
+> were measured on real voices and carried no information, so they were removed. The game flow (§2, §3.1, §3.2,
+> §3.4–3.6) still holds; "no ML model, no new dependency" below does not.
+
 **Goal:** a new practice mode in *Pratiquer*. The app plays the teacher's recording of a random item, the
 learner repeats it, the app says what differs, and the learner tries again: **up to 4 attempts per item**, and
 *Passer* is always available. A session is a short series of items with a score at the end.
@@ -514,6 +518,51 @@ record calibration takes needs a version bump, like any APK). Phases 1 and 2 eac
 - **Open:** session length 8, and whether the take should start automatically on retries or wait for a tap.
   Start with automatic and 8, adjust after a week of use.
 
+## 12. What the game does now
+
+### Why the first version failed
+
+It counted bursts of energy ("syllables") and never compared the sounds. Its thresholds had never been measured.
+On 40 Arabic words said by 12 people (teacher and learner always different), it passed the right word 23 % of the
+time and another word 24 % of the time. Two more causes: takes without silence around the speech were called silent,
+and teacher clips with some background noise were dropped from the game without a word.
+
+### Now
+
+1. Both takes are trimmed and normalised the same way (`prepareTake`); a loud take without silence is kept whole.
+2. A small speech model in the analysis worker turns each into one vector per 20 ms
+   ([scripts/voice-model](scripts/voice-model/README.md); `src/platform/voiceModel.ts`, WebAssembly through
+   `onnxruntime-web`).
+3. `voiceDistance` aligns them (speaking slower costs little) and averages the **worst quarter** of the path: one
+   wrong sound is short and would vanish in a plain average.
+4. Distance ≤ `PASS` → « Comme le prof »; ≤ `CLOSE` → « Presque » (retry); above → « Pas encore ». A meter shows it,
+   with the previous try. Speed is only a tip.
+
+If the model can't run on a device, the series falls back to listen and compare (§3.6).
+
+### Measured (shipped file, learner ≠ teacher; words and people not used to build it)
+
+| Accepted at `PASS` | same word | one letter apart | another word |
+|---|---|---|---|
+| **Old version**, clean words | 23 % | – | 24 % |
+| Clean words (Arabic Speech Commands) | 95 % | – | 4 % |
+| Moroccan words (Lingua Libre; only 26 files, 7 people) | 92 % | 39 % | 5 % |
+| Words cut out of sentences (MSWC, rough) | 69 % | 26 % | 2 % |
+
+Same clean words, altered (measured before compression, at 0.48): 0.7 × speed 87 %, 1.4 × speed 79 %, loud noise
+(10 dB) 79 %. A phone's bandwidth changed nothing.
+
+### Limits
+
+- **One wrong letter often passes** (about 1 in 3): ح said h, a doubled consonant held too short. The screen says so.
+- **It can't say where the difference is.** Tried: right about half the time, so not shown.
+- No learner of Darija was in the data, only native speakers. Check with the lab (`/dev/prononciation`): save takes
+  « bien dit » and « mal dit exprès » in `fixtures-local/pronunciation/<date>/`, then run
+  `tests/unit/pronunciation-calibration.test.ts`.
+
+Tried without gain: bigger models (Whisper base, HuBERT base), and judging the distance relative to the teacher's
+other words.
+
 ## Learning checklist (darija-pedagogy)
 
 - The teacher's clip is the reference; the spelling only helps place and name problems; nothing is rewritten.
@@ -521,7 +570,6 @@ record calibration takes needs a version bump, like any APK). Phases 1 and 2 eac
 - No effect on cards, ratings or the schedule; no new cards, `dailyNewLimit` untouched; self-rating stays with
   the learner.
 - Audio stays optional: the mode is disabled without recordings; items without a clip are never involved.
-- Feedback: short, kind, French, at most 2 points, with the teacher's version replayable; only checks that
-  passed calibration can block a round.
+- Feedback: short, kind, French, with the teacher's version replayable; the pass threshold is measured (§12).
 - A path to *À demander* after 4 attempts and from the summary, with a complete question.
-- Learner takes are never stored or exported; offline, no model, no network.
+- Learner takes are never stored or exported; everything runs on the device, offline.

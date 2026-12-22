@@ -87,52 +87,10 @@
   border-radius: var(--r-xl);
   padding: 16px;
 }
-.compareRow {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-}
-.compareIcon {
-  width: 40px;
-  height: 40px;
-  flex: none;
-  border-radius: 10px;
-  background: var(--primary-tint);
-  color: var(--primary-strong);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 16px;
-}
-.rhythm {
-  display: flex;
-  gap: 3px;
-}
-.rhythm span {
-  width: 6px;
-  height: 10px;
-  border-radius: 3px;
-  background: var(--primary);
-}
-.rhythm span:nth-child(2) {
-  width: 12px;
-}
 .compareText {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-.compareTitle {
+  margin: 0;
   font-size: 15px;
-  line-height: 20px;
-  font-weight: 600;
-}
-.compareSub {
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--muted);
+  line-height: 22px;
 }
 .compareNote {
   margin: 0;
@@ -405,38 +363,16 @@
   line-height: 20px;
   color: var(--primary-tint-2);
 }
-.differs {
-  color: var(--accent-text);
-}
 .finding {
   background: var(--accent-bg);
   color: var(--accent-text-strong);
   border-radius: var(--r-xl);
   padding: 14px 16px;
   display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  font-size: 15px;
-  line-height: 22px;
-}
-.findingNum {
-  width: 22px;
-  height: 22px;
-  flex: none;
-  border-radius: 11px;
-  background: var(--accent-text);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-top: 1px;
-}
-.findingBody {
-  display: flex;
   flex-direction: column;
   gap: 2px;
+  font-size: 15px;
+  line-height: 22px;
 }
 .findingTitle {
   font-weight: 600;

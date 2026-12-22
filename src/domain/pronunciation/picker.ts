@@ -21,10 +21,10 @@ export interface HistoryEntry {
 }
 
 /**
- * Version of the clip checks (decoding, `maxClipMs`, `teacherUsable`). Bump it whenever they change:
+ * Version of the clip checks (decoding, `maxClipMs`, `speechBounds`). Bump it whenever they change:
  * skips recorded under another version are ignored, so a clip rejected by an older check is tried again.
  */
-export const SKIP_CHECKS_VERSION = 2;
+export const SKIP_CHECKS_VERSION = 3;
 
 export type PronunciationHistory = Record<string, HistoryEntry>;
 

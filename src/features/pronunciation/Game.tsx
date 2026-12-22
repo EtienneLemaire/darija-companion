@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { toAskRepo, type PronunciationItem } from '../../data';
-import { MIC_PROCESSING, T, type Finding } from '../../domain/audio/analysis';
+import { MIC_PROCESSING, T, type Verdict } from '../../domain/audio/analysis';
 import { createAutoStop, type AutoStop } from '../../domain/audio/autostop';
-import { askText, shownFindings } from '../../domain/pronunciation/messages';
+import { askText } from '../../domain/pronunciation/messages';
 import { createPicker, type PoolFilter } from '../../domain/pronunciation/picker';
 import {
   initialSession,
@@ -12,7 +12,7 @@ import {
   type SessionState,
 } from '../../domain/pronunciation/session';
 import { useItemAudioFor, useSettings } from '../../hooks/data';
-import { createAnalysisClient, type AnalysisClient, type TeacherInfo } from '../../platform/analysis';
+import type { AnalysisClient, TeacherInfo } from '../../platform/analysis';
 import { player } from '../../platform/player';
 import { readHistory, recordResult, recordSkip } from '../../platform/pronunciationHistory';
 import { RecorderError, type Recorder, type Recording } from '../../platform/recorder';
@@ -66,6 +66,7 @@ export function Game({
   filter,
   latestLessonId,
   recorder,
+  client,
   mode,
   onQuit,
   onAgain,
@@ -75,6 +76,7 @@ export function Game({
   filter: PoolFilter;
   latestLessonId?: string;
   recorder: Recorder;
+  client: AnalysisClient;
   mode: SessionState['mode'];
   onQuit: () => void;
   onAgain: () => void;
@@ -93,15 +95,6 @@ export function Game({
   const stateRef = useRef(state);
   stateRef.current = state;
 
-  const client = useRef<AnalysisClient | null>(null);
-  useEffect(() => {
-    client.current = createAnalysisClient();
-    return () => {
-      client.current?.dispose();
-      client.current = null;
-    };
-  }, []);
-
   const round = state.round;
   const itemId = round?.itemId;
   const item = itemId ? items.get(itemId) : undefined;
@@ -113,7 +106,9 @@ export function Game({
   const [teacher, setTeacher] = useState<{ itemId: string; info: TeacherInfo } | null>(null);
   const [take, setTake] = useState<Recording | null>(null);
   const [result, setResult] = useState<Analysed | null>(null);
-  const [lastFinding, setLastFinding] = useState<Map<string, Finding | null>>(new Map());
+  /** Closeness of the take before this one, on the same item. */
+  const [previous, setPrevious] = useState<number | undefined>();
+  const [lastVerdict, setLastVerdict] = useState<Map<string, Verdict>>(new Map());
   const [asked, setAsked] = useState<Set<string>>(new Set());
   const [micReady, setMicReady] = useState(true);
   const [micError, setMicError] = useState<string | null>(null);
@@ -152,13 +147,14 @@ export function Game({
       try {
         const { decodeForAnalysis } = await import('../../platform/audioCodec');
         const samples = await decodeForAnalysis(clip);
-        if (cancelled || !client.current) return;
-        const info = await client.current.teacher(itemId, samples);
+        if (cancelled) return;
+        const info = await client.teacher(itemId, samples);
         if (cancelled) return;
         if (!info.usable) return skip('unusable');
         setTeacher({ itemId, info });
         setTake(null);
         setResult(null);
+        setPrevious(undefined);
         dispatch({ type: 'clipReady' });
       } catch {
         skip('unusable');
@@ -167,7 +163,7 @@ export function Game({
     return () => {
       cancelled = true;
     };
-  }, [state.phase, itemId, clip, items]);
+  }, [state.phase, itemId, clip, items, client]);
 
   // ---- Recording: live level → auto-stop and the learner's live strip.
   const takeToken = useRef(0);
@@ -196,12 +192,10 @@ export function Game({
 
   const finish = useCallback((res: Analysed, forItem: string) => {
     setResult(res);
-    if (res.ok) setLastFinding((m) => new Map(m).set(forItem, shownFindings(res.findings)[0] ?? null));
+    if (res.ok) setLastVerdict((m) => new Map(m).set(forItem, res.verdict));
     dispatch({
       type: 'analysed',
-      outcome: res.ok
-        ? { ok: true, passed: !res.findings.some((f) => f.level === 'erreur') }
-        : { ok: false, reason: res.reason },
+      outcome: res.ok ? { ok: true, passed: res.verdict === 'same' } : { ok: false, reason: res.reason },
     });
   }, []);
 
@@ -219,16 +213,11 @@ export function Game({
     try {
       const { decodeForAnalysis } = await import('../../platform/audioCodec');
       const samples = await decodeForAnalysis(rec);
-      if (token !== takeToken.current || !client.current) return;
-      const res = await client.current.compare(
-        it.id,
-        samples,
-        it.darijaLatin,
-        it.type === 'sentence' ? 'sentence' : 'word',
-      );
+      if (token !== takeToken.current) return;
+      const res = await client.compare(it.id, samples, it.type === 'sentence' ? 'sentence' : 'word');
       if (token === takeToken.current) finish(res, it.id);
     } catch {
-      if (token === takeToken.current) finish({ ok: false, reason: 'align', elapsedMs: 0 }, it.id);
+      if (token === takeToken.current) finish({ ok: false, reason: 'failed', elapsedMs: 0 }, it.id);
     }
   };
 
@@ -406,7 +395,7 @@ export function Game({
     const it = items.get(id);
     if (!it || asked.has(id)) return;
     try {
-      await toAskRepo.add(askText(it.darijaLatin, lastFinding.get(id)));
+      await toAskRepo.add(askText(it.darijaLatin));
       setAsked((a) => new Set(a).add(id));
       toast('Ajouté à « À demander »');
     } catch (e) {
@@ -421,6 +410,7 @@ export function Game({
   const retry = () => {
     player.stop();
     setTake(null);
+    if (result?.ok) setPrevious(result.closeness);
     setResult(null);
     dispatch({ type: 'retry' });
   };
@@ -442,7 +432,7 @@ export function Game({
         results={state.results}
         items={items}
         mode={mode}
-        lastFinding={lastFinding}
+        lastVerdict={lastVerdict}
         asked={asked}
         onAsk={(id) => void ask(id)}
         onQuit={onQuit}
@@ -475,9 +465,10 @@ export function Game({
           round={round}
           mode={mode}
           result={result}
+          previous={previous}
           hasTake={!!take}
           asked={asked.has(item.id)}
-          askPreview={askText(item.darijaLatin, lastFinding.get(item.id))}
+          askPreview={askText(item.darijaLatin)}
           onAsk={() => void ask(item.id)}
           onPlayTeacher={playTeacher}
           onPlaySelf={playSelf}
@@ -490,7 +481,7 @@ export function Game({
         <>
           <ItemHead item={item} showArabic={showArabic} large />
           <TakeStrips
-            teacher={(teacher?.info.nuclei ?? []).map((n) => ({
+            teacher={(teacher?.info.runs ?? []).map((n) => ({
               ...n,
               tone: state.phase === 'listening' && n.to > progress ? 'teacherAhead' : 'teacher',
             }))}

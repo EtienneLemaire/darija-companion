@@ -21,6 +21,7 @@ here.
 | `pronunciation.spec.ts` › Pratiquer shows the mode, disabled without any recording | Pratiquer says "Micro indisponible sur cet appareil." instead of "Fais enregistrer des mots par ton prof pour commencer." |
 | `pronunciation.spec.ts` › a round: silent take not counted, 4 attempts… | No microphone: "Ton prof parle" never shows. |
 | `pronunciation.spec.ts` › a take like the teacher passes at once; Passer skips | No microphone. |
+| `pronunciation.spec.ts` › without the speech model, the series is still there… | No microphone. |
 | `screens-pronunciation.spec.ts` › screenshots of the pronunciation screens | No microphone: "J'ai fini" never shows. |
 
 The three audio tests still run to their 120 s timeout on `iphone`. `test.fixme()` instead of `test.fail()`

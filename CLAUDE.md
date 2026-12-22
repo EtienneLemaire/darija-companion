@@ -53,12 +53,14 @@ Layers, with dependencies pointing down:
   lazily imported), `player.ts` (one shared player app-wide). The recorder also has a session mode
   (`open()` / `close()`: one stream for many takes) and a dev-only scripted fake (`window.__darijaFakeRecorder`)
   for e2e.
-- Pronunciation game ([PRONUNCIATION_PLAN.md](PRONUNCIATION_PLAN.md)): pure analysis in `src/domain/audio/analysis`
-  (16 kHz: FFT/MFCC/YIN features, syllable nuclei, DTW, `compare.ts`; every constant and check level in
-  `thresholds.ts`, still the plan's uncalibrated starting values), run in `src/platform/analysisWorker.ts`; game
-  logic in `src/domain/pronunciation` (spelling hints, session reducer, picker, French messages). History in
-  `localStorage` only. Calibration: `/dev/prononciation` → WAVs in git-ignored `fixtures-local/pronunciation/`,
-  reported by `tests/unit/pronunciation-calibration.test.ts`.
+- Pronunciation game ([PRONUNCIATION_PLAN.md](PRONUNCIATION_PLAN.md) §12): the learner's take is compared with
+  the teacher's clip by a bundled speech model (`src/assets/voice/voice.onnx`, built by
+  [scripts/voice-model](scripts/voice-model/README.md), run by `onnxruntime-web` in
+  `src/platform/analysisWorker.ts`), then aligned and scored in `src/domain/audio/analysis`. `PASS` / `CLOSE` in
+  `thresholds.ts` are measured for that exact file: a new model means measuring again. Game logic in
+  `src/domain/pronunciation` (session reducer, picker, French messages). History in `localStorage` only. Own
+  recordings to check it: `/dev/prononciation` → WAVs in git-ignored `fixtures-local/pronunciation/`, reported by
+  `tests/unit/pronunciation-calibration.test.ts`.
 
 Rules enforced or relied on:
 - ESLint `no-restricted-imports` forbids importing `dexie` or `data/db` outside `src/data/**` and `tests/**`.
@@ -79,8 +81,9 @@ Rules enforced or relied on:
   `localStorage`, not `sessionStorage`.
 - All assets (fonts via `@fontsource`, lexicon) are bundled — nothing may be fetched from the network at runtime
   (the service worker's update check is the only exception; `vercel.json`'s CSP enforces it). The service worker
-  precaches the whole build: keep `maximumFileSizeToCacheInBytes` in `vite.config.ts` above the lexicon chunk
-  (~2.1 MB), or it is silently left out and Arabic suggestions break offline.
+  precaches the whole build: keep `maximumFileSizeToCacheInBytes` in `vite.config.ts` above the biggest file
+  (the speech runtime, ~15 MB), or it is silently left out and that feature breaks offline. WebAssembly needs
+  `'wasm-unsafe-eval'` in that CSP.
 - The update toast lives in `AppLayout` only, never on `FocusLayout` screens (review, exercises).
 - Navigation ([src/platform/navigation.ts](src/platform/navigation.ts)): screens leave through `useLeave()`:
   `back(fallback)` (to the caller), `up(parent)` (back in history if the parent is the previous entry,

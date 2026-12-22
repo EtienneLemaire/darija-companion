@@ -2,16 +2,17 @@ import type { CompareResult } from '../domain/audio/analysis';
 import type { AnalysisRequest, AnalysisResponse, TeacherInfo } from './analysisCore';
 
 /**
- * Pronunciation analysis client (PRONUNCIATION_PLAN.md §4–5). Decoding stays on the main thread
+ * Pronunciation analysis client (PRONUNCIATION_PLAN.md §5, §12). Decoding stays on the main thread
  * (OfflineAudioContext); the samples are transferred to a Web Worker that runs the analysis. If no
  * worker can start, the same code runs in-thread.
  */
 export interface AnalysisClient {
+  /** Resolves once the speech model is loaded; rejects when this device can't run it. */
+  ready(): Promise<void>;
   teacher(key: string, samples: Float32Array): Promise<TeacherInfo>;
   compare(
     key: string,
     samples: Float32Array,
-    latin: string,
     kind: 'word' | 'sentence',
   ): Promise<CompareResult & { elapsedMs: number }>;
   dispose(): void;
@@ -28,7 +29,7 @@ export function createAnalysisClient(): AnalysisClient {
   }
   let seq = 0;
   const pending = new Map<number, { resolve: (v: AnalysisResponse) => void; reject: (e: Error) => void }>();
-  let local: Promise<{ handle(req: AnalysisRequest): AnalysisResponse }> | null = null;
+  let local: Promise<{ handle(req: AnalysisRequest): Promise<AnalysisResponse> }> | null = null;
   const inThread = () => (local ??= import('./analysisCore').then((m) => m.createAnalysisCore()));
 
   const failAll = () => {
@@ -63,11 +64,14 @@ export function createAnalysisClient(): AnalysisClient {
   };
 
   return {
+    async ready() {
+      await send({ type: 'ready' });
+    },
     async teacher(key, samples) {
       return (await send({ type: 'teacher', key, samples })) as TeacherInfo;
     },
-    async compare(key, samples, latin, kind) {
-      return (await send({ type: 'compare', key, samples, latin, kind })) as CompareResult & {
+    async compare(key, samples, kind) {
+      return (await send({ type: 'compare', key, samples, kind })) as CompareResult & {
         elapsedMs: number;
       };
     },

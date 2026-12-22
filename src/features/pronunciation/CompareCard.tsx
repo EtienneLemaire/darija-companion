@@ -1,50 +1,20 @@
 import s from './Pronunciation.module.css';
 
-/**
- * "Ce que je compare" (start screen, and the ⓘ of a round): the three measured things, and the
- * one-line reminder that the sounds themselves are not judged (PRONUNCIATION_PLAN.md §3.1).
- */
+/** "Ce que je compare" (start screen, and the ⓘ of a round), limits included. */
 export function CompareCard({ bare }: { bare?: boolean }) {
   return (
     <div className={bare ? s.compareBare : s.compare}>
-      {!bare && <span className={s.label}>Critères</span>}
-      <div className={s.compareRow}>
-        <span className={s.compareIcon} aria-hidden="true">
-          <span className={s.rhythm}>
-            <span />
-            <span />
-            <span />
-          </span>
-        </span>
-        <span className={s.compareText}>
-          <span className={s.compareTitle}>Le rythme</span>
-          <span className={s.compareSub}>Trop vite, une pause en trop, un passage étiré</span>
-        </span>
-      </div>
-      <div className={s.compareRow}>
-        <span className={s.compareIcon} aria-hidden="true">
-          mm
-        </span>
-        <span className={s.compareText}>
-          <span className={s.compareTitle}>Les consonnes doublées</span>
-          <span className={s.compareSub}>mmi, 3llem : tenues aussi longtemps que le prof</span>
-        </span>
-      </div>
-      <div className={s.compareRow}>
-        <span className={s.compareIcon} aria-hidden="true">
-          kt
-        </span>
-        <span className={s.compareText}>
-          <span className={s.compareTitle}>Les syllabes</span>
-          <span className={s.compareSub}>Pas de « e » glissé : kteb, pas keteb</span>
-        </span>
-      </div>
+      {!bare && <span className={s.label}>Ce que je compare</span>}
+      <p className={s.compareText}>
+        Les sons de ta prise avec ceux du prof, du début à la fin. Ta voix et ta vitesse comptent peu.
+      </p>
       <p className={s.compareNote}>
-        Je ne juge pas les sons eux-mêmes (
+        Je peux laisser passer une seule lettre différente (
         <span className="ar" lang="ar" dir="rtl">
-          ع ح ق
-        </span>
-        , kh…) : écoute aussi la différence.
+          ح
+        </span>{' '}
+        dit h, ou une consonne doublée trop courte) : écoute aussi la différence. Tes prises restent sur ton
+        téléphone et ne sont pas gardées.
       </p>
     </div>
   );

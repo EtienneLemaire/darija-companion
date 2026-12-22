@@ -112,7 +112,7 @@ Guidelines for any new exercise:
   not an afterthought to words.
 - **Say it aloud.** Prompts like *« Dis-le à voix haute »* stay, with or without a recording: the learner
   speaks first, then listens to the reference (see *Pronunciation and audio* below). Don't add features that
-  pretend to judge pronunciation.
+  claim to judge more than was measured.
 - **Feedback is short, kind and in French.** Show the right form, what differed, and bring the item back
   later rather than lecturing.
 - **Self-rating stays with the learner** (the app shows Oublié / Hésité / Su). Automatic checks can inform,
@@ -138,12 +138,13 @@ learning rules behind it:
 - **Active recall before listening.** On a card whose answer is the Darija (`fr_dj`, `cloze`), the recording
   is only available after the reveal, otherwise it gives the answer away. On a card whose prompt is the Darija
   (`dj_fr`), it may play with the prompt. Flow: say it → reveal → listen → self-rate.
-- **Listening to the learner is limited to what's measurable.** The *Prononciation* mode compares the
-  learner's take with the teacher's clip for rhythm, consonant length and syllable count only, by signal
-  processing (no speech recognition, no model). It gives hints and a game score; it never rates a card,
-  never touches the schedule, and self-rating on cards stays with the learner. It says plainly that it
-  doesn't judge the sounds themselves, and a check only blocks a round if it passed calibration on real
-  recordings. Learner takes stay in memory: never stored, never exported.
+- **Listening to the learner is limited to what was measured.** *Écoute et répète* compares the sounds of
+  the learner's take with the teacher's clip, with a small speech model on the device (no transcription). It
+  says « comme le prof », « presque » or « pas encore »; it never rates a card, never touches the schedule,
+  and self-rating on cards stays with the learner. It says plainly that one wrong letter can slip through,
+  and never points at a letter. Any new check needs numbers on real recordings first
+  ([PRONUNCIATION_PLAN.md](../../../PRONUNCIATION_PLAN.md) §12). Learner takes stay in memory: never stored,
+  never exported.
 - **Don't cut sounds.** Automatic trimming keeps generous margins: Darija endings are often quiet (final `h`,
   `7`, `3`, unreleased stops), and a clipped ending teaches a wrong form.
 - **Shared recordings are someone's voice.** A notebook shared with other learners carries the teacher's voice;

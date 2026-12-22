@@ -128,6 +128,10 @@ export function SettingsPage() {
           </a>
           , CC BY-NC 4.0 (© 2024 Aissam &amp; Hamza).
         </p>
+        <p>
+          Comparaison de la prononciation : Whisper (© OpenAI, licence MIT), adapté avec le Multilingual Spoken
+          Words Corpus (MLCommons) et l'Arabic Speech Commands Dataset (A. Ghandoura), CC BY 4.0.
+        </p>
       </Section>
 
       {devtools && <DevTools />}

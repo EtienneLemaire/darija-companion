@@ -40,10 +40,12 @@ export default defineConfig({
         // download).
         // (manifest.webmanifest is added by the plugin itself.)
         // webm: the letter names of the alphabet fiche.
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,json,webm}'],
+        // onnx, wasm: the speech model of « Écoute et répète » and its runtime.
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,json,webm,onnx,wasm}'],
         // Required: the lexicon chunk is ~2.1 MB, over Workbox's 2 MiB default, and would be
-        // silently left out (Arabic suggestions broken offline).
-        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+        // silently left out (Arabic suggestions broken offline). The biggest file is the speech
+        // runtime (~15 MB, ~4 MB compressed on the wire).
+        maximumFileSizeToCacheInBytes: 20 * 1024 * 1024,
         navigateFallback: '/index.html',
         cleanupOutdatedCaches: true,
       },
@@ -52,6 +54,7 @@ export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   server: { host: true, port: 5173 },
   build: { target: 'es2020', outDir: 'dist' },
+  worker: { format: 'es' },
   test: {
     environment: 'jsdom',
     include: ['tests/unit/**/*.test.ts', 'tests/unit/**/*.test.tsx'],

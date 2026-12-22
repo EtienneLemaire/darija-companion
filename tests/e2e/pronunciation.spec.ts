@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test';
 import { loadSample, xfailOnIphone } from './helpers';
 import { finishTake, importCarnet, scriptTakes, startSeries, TAKES } from './pronunciation-fixtures';
 
-// Pronunciation game (PRONUNCIATION_PLAN.md §7): the flow only. The analysis is unit-tested; the
-// takes come from the dev-only scripted fake recorder, so nothing depends on mic timing.
+// Pronunciation game: the whole flow with the real speech model. The takes come from the dev-only
+// scripted fake recorder, so nothing depends on mic timing.
 test.use({ launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] } });
 
 test('Pratiquer shows the mode, disabled without any recording', async ({ page }) => {
@@ -18,7 +18,7 @@ test('Pratiquer shows the mode, disabled without any recording', async ({ page }
 test('a round: silent take not counted, 4 attempts, À demander, summary', async ({ page }) => {
   xfailOnIphone('No microphone in WebKit on Windows (KNOWN_FAILURES.md)');
   test.setTimeout(90_000);
-  await scriptTakes(page, [TAKES.silent, TAKES.extra]);
+  await scriptTakes(page, [TAKES.silent, TAKES.wrong]);
   await importCarnet(page);
   await page.goto('/pratiquer');
   await expect(page.getByText('1 élément enregistré par ton prof')).toBeVisible();
@@ -33,12 +33,12 @@ test('a round: silent take not counted, 4 attempts, À demander, summary', async
   await expect(page.getByText("Je n'ai rien entendu, rapproche-toi du micro.")).toBeVisible();
   await expect(page.getByText('Prochain essai : 1 sur 4')).toBeVisible();
 
-  // Four counted attempts with one syllable too many.
+  // Four counted attempts with another word.
   for (let n = 1; n <= 4; n++) {
     await page.getByRole('button', { name: 'Réessayer' }).click();
     await finishTake(page);
-    await expect(page.getByText(/Une syllabe en trop/)).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Comparaison avec le prof' })).toBeVisible();
+    await expect(page.getByText('Pas encore', { exact: true })).toBeVisible();
+    await expect(page.getByRole('meter', { name: 'Ressemblance avec le prof' })).toBeVisible();
     if (n < 4) await expect(page.getByText(`Prochain essai : ${n + 1} sur 4`)).toBeVisible();
   }
   await expect(page.getByText('On le garde pour plus tard.')).toBeVisible();
@@ -53,7 +53,7 @@ test('a round: silent take not counted, 4 attempts, À demander, summary', async
   // The question reached the list for the next lesson; no review was touched.
   await page.getByRole('button', { name: 'Terminer' }).click();
   await page.goto('/a-demander');
-  await expect(page.getByText(/Prononciation de « mama » : une syllabe en trop/)).toBeVisible();
+  await expect(page.getByText('Prononciation de « sb3a » ?')).toBeVisible();
 });
 
 test('a take like the teacher passes at once; Passer skips', async ({ page }) => {
@@ -62,7 +62,7 @@ test('a take like the teacher passes at once; Passer skips', async ({ page }) =>
   await importCarnet(page);
   await startSeries(page);
   await finishTake(page);
-  await expect(page.getByText('Comme le prof')).toBeVisible();
+  await expect(page.getByText('Comme le prof', { exact: true })).toBeVisible();
   await expect(page.getByText('Réussi au 1er essai')).toBeVisible();
   await page.getByRole('button', { name: 'Suivant' }).click();
   await expect(page.getByRole('heading', { name: '1 / 1' })).toBeVisible();
@@ -72,4 +72,18 @@ test('a take like the teacher passes at once; Passer skips', async ({ page }) =>
   await page.getByRole('button', { name: 'Passer' }).click();
   await expect(page.getByRole('heading', { name: '0 / 1' })).toBeVisible();
   await expect(page.getByText('Passé sans essai')).toBeVisible();
+});
+
+test('without the speech model, the series is still there to listen and compare', async ({ page }) => {
+  xfailOnIphone('No microphone in WebKit on Windows (KNOWN_FAILURES.md)');
+  await page.route(/voice.*\.onnx/, (route) => route.abort());
+  await scriptTakes(page, [TAKES.wrong]);
+  await importCarnet(page);
+  await startSeries(page);
+  await finishTake(page);
+  await expect(page.getByRole('button', { name: 'Les deux' })).toBeVisible();
+  await expect(page.getByText('Pas encore', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('meter')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Suivant' }).click();
+  await expect(page.getByRole('heading', { name: '1 élément écouté' })).toBeVisible();
 });
